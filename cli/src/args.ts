@@ -2,6 +2,7 @@ import type { Action, Rule } from "@rkw/core"
 import { getAddress, isAddress, type Address } from "viem"
 
 export const usage = `Usage: bun run cli/src/index.ts <command>
+  fee-wallet [--wait]              Create the fee wallet if needed, print its address and balance
   deploy
   fund <tinybars>                  Send HBAR from the fee payer to ACCOUNT
   status                           Balances, signers and pending swaps (pendingId for owner approve)
@@ -27,6 +28,9 @@ export class CliError extends Error {
 export class UsageError extends CliError {}
 export class ConfigurationError extends CliError {}
 export class VerificationError extends CliError {}
+export class FeePayerError extends ConfigurationError {}
+
+export const feeWalletCommand = "bun run cli/src/index.ts fee-wallet"
 
 export function address(value: string, label: string): Address {
   if (!isAddress(value)) throw new UsageError(`${label} must be an EVM address`)
@@ -81,10 +85,13 @@ function owner(name: string, args: string[]): Action {
 }
 
 type Command = { name: "help" | "deploy" | "status" | "topic" | "replay" } | { name: "owner", action: Action }
-  | { name: "fund", tinybars: bigint }
+  | { name: "fund", tinybars: bigint } | { name: "fee-wallet", wait: boolean }
 
 export function parse(args: string[]): Command {
   const [name, sub, ...rest] = args
+  if (name === "fee-wallet" && (args.length === 1 || (args.length === 2 && sub === "--wait"))) {
+    return { name, wait: args.length === 2 }
+  }
   if (args.length === 1) {
     if (name === "--help" || name === "-h" || name === "help") return { name: "help" }
     if (name === "deploy" || name === "status") return { name }

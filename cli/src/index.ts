@@ -6,6 +6,11 @@ async function main() {
     console.log(usage)
     return
   }
+  if (command.name === "fee-wallet") {
+    const { feeWallet } = await import("./feewallet")
+    await feeWallet(command.wait)
+    return
+  }
   if (command.name === "topic") {
     const { createTopic } = await import("./topic")
     await createTopic()

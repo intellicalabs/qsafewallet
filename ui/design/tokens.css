@@ -1,0 +1,52 @@
+/* Rotor design tokens. One source for the landing page, the mock and the app. */
+:root {
+  /* Surfaces: warm beige, light theme only */
+  --bg: #f3ede2;
+  --bg-deep: #ebe3d5;
+  --surface: #faf6ee;
+  --raised: #fffdf8;
+  --line: #e2d9c9;
+  --line-strong: #cfc4b0;
+
+  /* Ink */
+  --ink: #1b1915;
+  --ink-2: #4a453c;
+  --muted: #7d766a;
+  --on-ink: #f7f2e8;
+
+  /* One accent, used sparingly: primary actions are ink, not colour */
+  --accent: #26503a;
+  --accent-soft: #dfe8dc;
+  --warn: #9a6a14;
+  --warn-soft: #f3e6c8;
+  --danger: #a23a2a;
+  --danger-soft: #f3dcd5;
+
+  /* Type: serif display for headlines and large numbers, quiet sans for interface */
+  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-ui: "Inter Tight", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 112px;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+
+  /* Depth is a hairline and a soft shadow, never a glow */
+  --shadow-1: 0 1px 0 rgba(27, 25, 21, 0.04), 0 8px 24px -12px rgba(27, 25, 21, 0.12);
+  --shadow-2: 0 1px 0 rgba(27, 25, 21, 0.05), 0 24px 60px -24px rgba(27, 25, 21, 0.22);
+
+  --measure: 62ch;
+  --page: 1120px;
+}

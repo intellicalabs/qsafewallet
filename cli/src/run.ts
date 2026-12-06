@@ -1,24 +1,18 @@
 import { createSigner, fileStore, HBAR, hederaTestnet, readAccount, readHistory, rotatingAccountAbi, tinybarToWei } from "@rkw/core"
 import {
-  BaseError, ContractFunctionRevertedError, createPublicClient, createWalletClient, decodeErrorResult, decodeFunctionData,
-  getAddress, http, isAddress, isHex, type Hex,
+  BaseError, ContractFunctionRevertedError, createPublicClient, decodeErrorResult, decodeFunctionData,
+  getAddress, http, isAddress, isHex,
 } from "viem"
-import { privateKeyToAccount } from "viem/accounts"
 import { hederaTestnet as chain } from "viem/chains"
 import { CliError, ConfigurationError, VerificationError, type parse } from "./args"
 import { associationSlots, loadBytecode, mirrorRecord, prepareOwner } from "./deploy"
+import { setEnvValue } from "./env"
+import { loadFeePayer } from "./feewallet"
 
 function required(name: string): string {
   const value = process.env[name]?.trim()
   if (!value) throw new ConfigurationError(`Set ${name} before running this command`)
   return value
-}
-
-function payer(rpc: string) {
-  const key = required("FEE_PAYER_KEY").replace(/^0x/i, "")
-  if (!/^[\da-f]{64}$/i.test(key)) throw new ConfigurationError("FEE_PAYER_KEY must encode a 32 byte ECDSA private key")
-  const account = privateKeyToAccount(`0x${key}` as Hex)
-  return createWalletClient({ chain, transport: http(rpc), account })
 }
 
 function print(value: unknown) {
@@ -41,11 +35,11 @@ const constructorAbi = [{
 }] as const
 
 export async function run(command: ReturnType<typeof parse>) {
-  const rpc = process.env.RPC_URL ?? hederaTestnet.rpcUrl
-  const mirror = process.env.MIRROR_URL ?? hederaTestnet.mirrorUrl
+  const rpc = process.env.RPC_URL || hederaTestnet.rpcUrl
+  const mirror = process.env.MIRROR_URL || hederaTestnet.mirrorUrl
   const client = createPublicClient({ chain, transport: http(rpc) })
   if (command.name === "deploy") {
-    const wallet = payer(rpc)
+    const wallet = await loadFeePayer(rpc, client)
     const bytecode = await loadBytecode()
     const first = await prepareOwner(required("SEED_PATH"))
     const hash = await wallet.deployContract({ abi: constructorAbi, bytecode,
@@ -57,6 +51,8 @@ export async function run(command: ReturnType<typeof parse>) {
     const slots = await associationSlots(mirror, receipt.contractAddress)
     console.log(`max_automatic_token_associations=${slots}`)
     if (slots !== -1) console.error(`Association slots are limited. Run: owner associate ${hederaTestnet.usdc}`)
+    await setEnvValue("ACCOUNT", receipt.contractAddress)
+    console.error("Wrote ACCOUNT to .env")
     console.log(receipt.contractAddress)
     return
   }
@@ -66,7 +62,7 @@ export async function run(command: ReturnType<typeof parse>) {
   switch (command.name) {
     case "owner": {
       const signer = createSigner({ store: fileStore(required("SEED_PATH")), publicClient: client,
-        walletClient: payer(rpc), account, signerId: 0 })
+        walletClient: await loadFeePayer(rpc, client), account, signerId: 0 })
       print(await signer.submit(command.action))
       break
     }
@@ -74,7 +70,7 @@ export async function run(command: ReturnType<typeof parse>) {
       print(await readAccount(client, account, [HBAR, hederaTestnet.usdc, hederaTestnet.sauce]))
       break
     case "fund": {
-      const wallet = payer(rpc)
+      const wallet = await loadFeePayer(rpc, client)
       const hash = await wallet.sendTransaction({ to: account, value: tinybarToWei(command.tinybars), gas: 200_000n })
       console.error(`Funding transaction ${hash}`)
       const receipt = await client.waitForTransactionReceipt({ hash })
@@ -91,7 +87,7 @@ export async function run(command: ReturnType<typeof parse>) {
       if (!isHex(input)) throw new VerificationError("Mirror result lacks the reveal input for " + latest.tx)
       const call = decodeFunctionData({ abi: rotatingAccountAbi, data: input })
       if (call.functionName !== "reveal") throw new VerificationError(`Transaction ${latest.tx} did not call reveal directly`)
-      const wallet = payer(rpc)
+      const wallet = await loadFeePayer(rpc, client)
       let simulated: string
       try {
         await client.simulateContract({ address: account, abi: rotatingAccountAbi, functionName: "reveal",

@@ -97,7 +97,9 @@ One ENS name for the wallet and one subname per signer. An app resolves a name w
 
 ## Setup and run
 
-Requires Bun and Foundry. Copy `.env.example` to `.env` at the repository root and fill it in. Every process reads it from there.
+Requires Bun and Foundry. Every process reads `.env` at the repository root.
+
+The tool assigns its own fee wallet. `bun run cli/src/index.ts fee-wallet` creates `.env` from `.env.example` (mode 0600), generates the fee payer key, and prints only the wallet's EVM address and balance. Send HBAR to that address (the faucet at `https://portal.hedera.com/faucet` accepts it), then run `bun run cli/src/index.ts fee-wallet --wait`. It waits for the balance and writes the Hedera account id. The tool also writes `ACCOUNT` (deploy) and `AUDIT_TOPIC_ID` (topic create). You supply only `LLM_API_KEY` and the plain settings. See `DEMO.md` step 0 for the HBAR budget.
 
 ```
 bun install
@@ -115,7 +117,7 @@ Then, in this order:
 5. **Gateway.** Run the name gateway of `names/` at a public HTTPS address.
 6. **UI.** Build and host the Vite app in `ui/` as static files.
 
-Other CLI commands: `owner send | swap | associate | add-agent | remove-agent | approve`, `topic create`, `attack replay`. Other agent command: `agent once --force '<swap as JSON>'`.
+Other CLI commands: `fee-wallet [--wait]`, `owner send | swap | associate | add-agent | remove-agent | approve`, `topic create`, `attack replay`. Other agent command: `agent once --force '<swap as JSON>'`.
 
 The spec names these commands but does not fix the exact entry file of each. Check each package for its script before running.
 

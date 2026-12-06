@@ -2,22 +2,48 @@
 
 Run from the repository root. All commands use Bun. Hedera testnet only. HashScan base: `https://hashscan.io/testnet`.
 
-## 0. Keys and HBAR
+## 0. Fee wallet and HBAR
 
-1. Open `https://portal.hedera.com`, create a testnet account, copy the account id (`0.0.x`) and the ECDSA key. The faucet gives 100 HBAR per address per day. Make two or three accounts before the demo (a token sale costs about 2.7 HBAR of gas).
-2. Install: `bun install`
-3. Copy the template: `cp .env.example .env`
-4. Fill `.env`:
-   - `RPC_URL=https://testnet.hashio.io/api`
-   - `MIRROR_URL=https://testnet.mirrornode.hedera.com`
-   - `FEE_PAYER_KEY`: ECDSA private key (hex, 32 bytes) of the funded account
+The tool creates its own fee wallet. Nobody pastes a key.
+
+1. Install: `bun install`
+2. Create the fee wallet:
+   ```sh
+   bun run cli/src/index.ts fee-wallet
+   ```
+   It creates `.env` from `.env.example` if absent (mode 0600), writes a new key as `FEE_PAYER_KEY` and `HEDERA_OPERATOR_KEY`, and prints the EVM address and its balance. It never prints the key. A second run reuses the key.
+3. Fund the printed address: paste it at `https://portal.hedera.com/faucet` (100 HBAR per address per day), or send HBAR to it from any Hedera account. The first transfer creates a hollow Hedera account for the address.
+4. Wait for the HBAR:
+   ```sh
+   bun run cli/src/index.ts fee-wallet --wait
+   ```
+   It checks every 3 seconds, prints the balance once it is above zero, then the Hedera account id (`0.0.x`) and writes it as `HEDERA_OPERATOR_ID`.
+5. Fill the rest of `.env`:
    - `SEED_PATH`: a fresh path for the owner store, for example `.secrets/owner.json`
-   - `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY`: the Hedera account id and its key
-   - `LLM_API_KEY`, `LLM_MODEL`
+   - `LLM_API_KEY` (the only value you supply), `LLM_MODEL`
    - `AGENT_ID=1`, `AGENT_TICK_SECONDS=60`, `SLIPPAGE_BPS=100`
-   - Leave `ACCOUNT` and `AUDIT_TOPIC_ID` empty for now. Steps 2 and 4 give them.
+   - `RPC_URL` and `MIRROR_URL` may stay empty: the tool then uses `https://testnet.hashio.io/api` and `https://testnet.mirrornode.hedera.com`.
+   - `ACCOUNT` and `AUDIT_TOPIC_ID` stay empty. Steps 2 and 4 write them.
 
-Expect: the account shows its HBAR balance. Look: `/account/0.0.x`.
+Every command that pays fees stops with `FeePayerError` naming `bun run cli/src/index.ts fee-wallet` when the key is missing or the balance is zero.
+
+Expect: the address shows its HBAR balance. Look: `/account/<address>`.
+
+### HBAR budget
+
+Measured: the deploy estimate is 2374887 gas, the gas price is 1770 gwei. A commit is sent with 150000 gas and a reveal with 4000000 gas. At full gas that is 0.2655 HBAR per commit and 7.08 HBAR per reveal, so about 7.3 HBAR per action. The demo runs about 12 actions, so plan roughly 90 HBAR of fees. Deploy costs about 4.2 HBAR (5.31 HBAR at its 3000000 gas limit). Each `fund` costs up to 0.354 HBAR of gas. Add whatever is deposited into the wallet.
+
+Fund 150 HBAR when possible. The steps below deposit 60 HBAR in step 3 and 5 HBAR in step 9. At full gas the whole runbook then needs about 158 HBAR (88 fees, 4.2 deploy, 0.7 funding gas, 65 deposited), so with exactly 150 HBAR skip step 10b (about 14.7 HBAR).
+
+With only the 100 HBAR of one faucet claim, cut as follows:
+- Skip step 10b (the second agent, two actions, about 14.7 HBAR).
+- Deposit 10 HBAR instead of 60, a factor of 1/6, and scale every amount below by the same factor:
+  - Step 3: `fund 1000000000`.
+  - Step 6, agent 1: HBAR 83333333 per action and 500000000 per day, USDC 1666666 per action and 10000000 per day.
+  - Step 9: `fund 83333333`.
+  - Step 10b, if run anyway: HBAR 33333333 per action and 166666666 per day, USDC 666666 per action and 3333333 per day.
+
+This leaves about 10 actions (about 73 HBAR at full gas), deploy, two funding transfers and the 10.8 HBAR deposited, about 90 HBAR in all.
 
 ## 1. Build and test contracts
 ```sh
@@ -29,7 +55,7 @@ Expect: build succeeds, all tests pass. `deploy` reads `contracts/out/RotatingAc
 ```sh
 bun run cli/src/index.ts deploy
 ```
-Expect: a line `Deployment transaction 0x...` on stderr, then `max_automatic_token_associations=N`, then the contract address. Put the address in `.env` as `ACCOUNT`. Deploy refuses a `SEED_PATH` that already holds a seed. Look: `/contract/<ACCOUNT>`, check the admin key is empty and the association count.
+Expect: a line `Deployment transaction 0x...` on stderr, then `max_automatic_token_associations=N`, `Wrote ACCOUNT to .env`, then the contract address. The deploy writes the address into `.env` as `ACCOUNT` once the admin key and association checks pass. It is also the fee wallet's first signed EVM transaction, which completes the hollow account and gives it its key. Deploy refuses a `SEED_PATH` that already holds a seed. Look: `/contract/<ACCOUNT>`, check the admin key is empty and the association count.
 
 ## 3. Fund the account
 
@@ -48,7 +74,7 @@ Expect: JSON with the account's HBAR, USDC and SAUCE balances, its signers, and 
 ```sh
 bun run cli/src/index.ts topic create
 ```
-Expect: one line, the topic id (`0.0.n`). Put it in `.env` as `AUDIT_TOPIC_ID`. Look: `/topic/<AUDIT_TOPIC_ID>`, empty for now.
+Expect: `Wrote AUDIT_TOPIC_ID to .env` on stderr, then one line, the topic id (`0.0.n`). Run it after step 2: a hollow account has no key until it sends one EVM transaction, and topic create refuses until then. Look: `/topic/<AUDIT_TOPIC_ID>`, empty for now.
 
 ## 5. Enroll the agent
 
@@ -158,7 +184,7 @@ Expect: Vite prints a local URL. The page shows balances, the agent with its pol
 - Reveal withheld by the relay: the client retries every 3 seconds. Wait, or retry the command.
 - SaucerSwap call fails (never proven from a contract): fall back to a small constant price pool of our own and a plain ERC-20.
 - `ecrecover` on one time keys: step 6 proves it in a real transaction. A revert there means check the mirror node EVM.
-- Gas or faucet limit (100 HBAR per address per day): use the second or third funded account.
+- Gas or faucet limit (100 HBAR per address per day): send more HBAR to the fee wallet address from another Hedera account, or follow the 100 HBAR cuts in step 0.
 - Relay rate limits (about 100 `eth_call` per address per minute): slow polling, pause the UI, retry.
 - ENS subname does not inherit the resolver: register `owner` and each agent as real subnames.
 - Same seed used from two stores: use one store per seed.
