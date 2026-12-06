@@ -1,6 +1,6 @@
 # qsafewallet: build context
 
-Shared facts for every qsafewallet implementer. Read this and the SPEC.md sections your task names. Nothing else is required reading.
+Shared facts for anyone working on qsafewallet: layout, the public API of `@rkw/core` and the testnet addresses. Design is in `SPEC.md`.
 
 ## Layout
 

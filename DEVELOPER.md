@@ -28,7 +28,7 @@ Copy `.env.example` to `.env` at the repository root only when you run the agent
 | `names/` | `@rkw/names` | ENS CCIP-Read gateway (`src/`) and the offchain resolver contracts (`contracts/`) |
 | `ui/` | `@rkw/ui` | Vite and React wallet, `mock/` for design |
 
-Other root files: `SPEC.md` full design, `DEMO.md` runbook, `PITCH.md` pitch, `reports/` and `research_notes/` background.
+Other root files: `SPEC.md` full design, `DEMO.md` runbook, `PITCH.md` pitch.
 
 ## Checks
 

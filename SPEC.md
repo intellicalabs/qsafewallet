@@ -2,7 +2,7 @@
 
 Status: draft for build. Date: 2026-12-06. Event: ETHGlobal Agentic Markets. Target prizes: Hedera "Smartest DeFi Agent" and ENS "Best Integration of AI Agents with ENSv2".
 
-This is the cut down build. The full design is `../finalized_idea/rotating-key-wallet/SPEC.md`, called "the full draft" below. Anything not written here is out of the MVP. Research behind the choices is in `research_notes/Rotating key wallet MVP feasibility/` and `reports/Rotating key wallet MVP feasibility.md`.
+This is the cut down build of a larger design, called "the full draft" below. Anything not written here is out of the MVP.
 
 ## 1. What it is
 
