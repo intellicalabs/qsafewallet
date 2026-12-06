@@ -19,6 +19,8 @@ Note: coin type 60 means "Ethereum mainnet". The wallet name serves the Hedera a
 - `src/gateway.ts`: the HTTP handler (`Bun.serve`), GET and POST forms, open CORS.
 - `src/resolve.ts`: resolves the names on Sepolia with viem and prints each address and `key.index`.
 - `test/gateway.test.ts`: calls the handler against a stubbed chain and checks the signature and answers.
+- `script/deploy-resolver.ts`: deploys `contracts/OffchainResolver.sol` on Sepolia.
+- `test/e2e.local.ts`: proves gateway, resolver and CCIP-Read together on Anvil.
 
 ## Environment
 
@@ -63,20 +65,27 @@ The resolver URL template is `https://<gateway-host>/{sender}/{data}.json`. With
 
 The signed answer was checked against `OffchainResolver.sol` and `SignatureVerifier.sol` in both `ensdomains/offchain-resolver` and `ensdomains/ccip-tools`, which agree. The response is `abi.encode(bytes result, uint64 expires, bytes sig)`. The signed hash is `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))`, where `callData` is the full `resolve(bytes name, bytes data)` call data from `OffchainLookup`, not the inner record call. The signature is 65 bytes `(r, s, v)`, which OpenZeppelin `ECDSA.recover` accepts in every version.
 
-Option A, the ccip-tools deploy page **(unverified)**:
-
-1. Open `https://ccip-tools.pages.dev` with the Sepolia wallet.
-2. Deploy `OffchainResolver` with the URL template above and the gateway signer address from step 1. The ccip-tools contract is a clone set up with `initialize(string url, address[] signers)`, called by `OffchainResolverFactory.createOffchainResolver(string url, address[] signers)` (confirmed from source; the page itself was not used).
-
-Option B, Foundry from `ensdomains/offchain-resolver` **(unverified)**:
-
-1. Clone `https://github.com/ensdomains/offchain-resolver` and take `packages/contracts/contracts/OffchainResolver.sol` and `SignatureVerifier.sol`.
-2. Deploy with constructor arguments `(string url, address[] signers)` (confirmed from source; the deploy was not run):
+The repository vendors the resolver unchanged in `names/contracts/` and deploys it with its own script. Build first, then run from the repository root:
 
 ```sh
-forge create OffchainResolver --rpc-url $SEPOLIA_RPC_URL --private-key $DEPLOYER_KEY \
-  --constructor-args "https://<gateway-host>/{sender}/{data}.json" "[<gateway signer address>]"
+(cd names && forge build)
+SEPOLIA_RPC_URL=<sepolia rpc> \
+SEPOLIA_DEPLOYER_KEY=<0x 32 byte key that pays for the deploy> \
+GATEWAY_URL=https://<gateway-host> \
+GATEWAY_SIGNER_KEY=<key from step 1> \
+bun run names/script/deploy-resolver.ts
 ```
+
+| Variable | Meaning |
+|---|---|
+| `SEPOLIA_RPC_URL` | Sepolia JSON-RPC endpoint. The script refuses any other chain id |
+| `SEPOLIA_DEPLOYER_KEY` | 32 byte hex key of a funded Sepolia wallet |
+| `GATEWAY_URL` | Public HTTPS base URL of the gateway. `/{sender}/{data}.json` is appended unless the URL already holds `{sender}` |
+| `GATEWAY_SIGNER_KEY` | The gateway signing key from step 1. Only its address goes on chain |
+
+The script deploys with constructor arguments `(string url, address[] signers)` and prints the resolver address. The same contract, URL template and signer wiring are proven on Anvil by `names/test/e2e.local.ts` (see Test); the Sepolia deploy itself has not been run.
+
+Alternative, the ccip-tools deploy page **(unverified)**: open `https://ccip-tools.pages.dev` with the Sepolia wallet and deploy `OffchainResolver` with the URL template above and the gateway signer address from step 1. The ccip-tools contract is a clone set up with `initialize(string url, address[] signers)`, called by `OffchainResolverFactory.createOffchainResolver(string url, address[] signers)` (confirmed from source; the page itself was not used).
 
 Set `RESOLVER_ADDRESS` to the deployed address.
 
@@ -117,7 +126,10 @@ Sanity check that the library follows CCIP-Read on Sepolia: `test.offchaindemo.e
 
 ```sh
 bun test names/test/gateway.test.ts
+bun run names/test/e2e.local.ts
 ```
+
+`e2e.local.ts` needs `anvil` and `forge` and a prior `cd contracts && forge build`. It builds `names/`, starts Anvil, deploys the mocks, a `RotatingAccount` and the `OffchainResolver` with a throwaway signer, and runs `src/gateway.ts` as its own process. It then calls `resolve(bytes,bytes)` on the resolver through viem with CCIP-Read on, so the resolver itself checks the gateway signature in `resolveWithProof`. It checks the owner, `agent1` and wallet names for `addr`, both served coin types and the text records, rotates the owner key with one owner action and checks the owner name follows, and checks that a gateway signing with an untrusted key is rejected on chain. No ENS registry runs on Anvil, so the test name is never registered.
 
 The test runs the handler against a stubbed chain read. It recomputes `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))`, recovers the signer from the returned signature, and checks the decoded answers. One case replays `SignatureVerifier.verify` step by step: it builds `extraData` as `abi.encode(callData, resolver)` the way `OffchainResolver.resolve` does, decodes both sides, and recovers the signer from that.
 
