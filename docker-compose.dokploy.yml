@@ -1,0 +1,88 @@
+# qsafewallet for Dokploy: the same services as docker-compose.yml, without host ports.
+#
+# Dokploy's proxy reaches a container over the Docker network on its container port, so nothing is
+# published on the server and no port can collide. Set this file as the Compose path in Dokploy:
+#   ./docker-compose.dokploy.yml
+# One domain, on the service web, container port 8080. See DOKPLOY.md.
+# Generated from docker-compose.yml: keep the two in step when a service changes.
+
+x-healthcheck: &healthcheck
+  interval: 15s
+  timeout: 5s
+  retries: 3
+  start_period: 10s
+
+services:
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_ACCOUNT: ${ACCOUNT:-}
+        VITE_RPC_URL: ${RPC_URL:-}
+        VITE_MIRROR_URL: ${MIRROR_URL:-}
+        VITE_ENS_NAME: ${ENS_NAME:-}
+        VITE_AUDIT_TOPIC_ID: ${AUDIT_TOPIC_ID:-}
+        VITE_SEPOLIA_RPC_URL: ${SEPOLIA_RPC_URL:-}
+    image: qsafewallet-web:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    image: qsafewallet-gateway:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      PORT: "8787"
+      ACCOUNT: ${ACCOUNT:-}
+      RPC_URL: ${RPC_URL:-https://testnet.hashio.io/api}
+      ENS_NAME: ${ENS_NAME:-}
+      RESOLVER_ADDRESS: ${RESOLVER_ADDRESS:-}
+      GATEWAY_SIGNER_KEY: ${GATEWAY_SIGNER_KEY:-}
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - bun
+        - -e
+        - "fetch('http://127.0.0.1:8787/',{method:'OPTIONS'}).then(r=>process.exit(r.status===204?0:1),()=>process.exit(1))"
+
+  agent:
+    profiles: ["agent"]
+    build:
+      context: .
+      target: agent
+    image: qsafewallet-agent:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    command: ["run"]
+    environment:
+      ACCOUNT: ${ACCOUNT:-}
+      RPC_URL: ${RPC_URL:-}
+      MIRROR_URL: ${MIRROR_URL:-}
+      AGENT_ID: ${AGENT_ID:-}
+      AGENT_TICK_SECONDS: ${AGENT_TICK_SECONDS:-}
+      SLIPPAGE_BPS: ${SLIPPAGE_BPS:-}
+      FEE_PAYER_KEY: ${FEE_PAYER_KEY:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      HEDERA_OPERATOR_ID: ${HEDERA_OPERATOR_ID:-}
+      HEDERA_OPERATOR_KEY: ${HEDERA_OPERATOR_KEY:-}
+      AUDIT_TOPIC_ID: ${AUDIT_TOPIC_ID:-}
+      ENS_NAME: ${ENS_NAME:-}
+      SEPOLIA_RPC_URL: ${SEPOLIA_RPC_URL:-}
+      # Inside the container. The host SEED_PATH of .env is not used here.
+      SEED_PATH: /data/${AGENT_SEED_FILE:-agent.seed.json}
+      AUDIT_LOG_PATH: /data/audit.jsonl
+    # Named volume by default. Set AGENT_DATA to a host directory that holds the seed file to mount it instead.
+    volumes:
+      - ${AGENT_DATA:-agent-data}:/data
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "test -f \"$$SEED_PATH\" && kill -0 1"]
+
+volumes:
+  agent-data:

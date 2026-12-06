@@ -23,7 +23,7 @@ One compose service, one domain. The site, the app and the ENS gateway all answe
 | Provider | GitHub |
 | Repository | `intellicalabs/qsafewallet` |
 | Branch | `main` |
-| Compose path | `./docker-compose.yml` |
+| Compose path | `./docker-compose.dokploy.yml` |
 
 ## 3. Environment
 
@@ -39,10 +39,8 @@ Open `.env` on your machine and paste its first block, the one headed "Paste thi
 | `SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | no |
 | `RESOLVER_ADDRESS` | `0x3Fb9B90B2F327d4DF78e92bC82F8c552437d8C52` | no |
 | `GATEWAY_SIGNER_KEY` | copy from `.env` | yes |
-| `WEB_PORT` | `18080` | no |
-| `GATEWAY_PORT` | `18787` | no |
 
-`WEB_PORT` and `GATEWAY_PORT` are only the host ports the containers also publish. They are set high so they do not collide with anything on the server. Traffic from the domain does not use them.
+`docker-compose.dokploy.yml` publishes no port on the server. The proxy reaches the `web` container on port 8080 over the Docker network, so nothing can collide with other services. `docker-compose.yml` is the local variant with host ports, used by `make`.
 
 Do not paste the block headed "Local only": `SEPOLIA_DEPLOYER_KEY`, `SEED_PATH` and `GATEWAY_URL` stay on your machine.
 
@@ -102,4 +100,4 @@ The seed file is a private key. Copy it over an encrypted channel and never comm
 | Certificate error or 404 from the proxy | DNS not pointing at the server yet, or the domain was added after the last deploy | Wait for DNS, then deploy again |
 | `/ens/...` returns 502 | `gateway` is not running | Check its logs. It refuses to start without `GATEWAY_SIGNER_KEY`, `RESOLVER_ADDRESS`, `ACCOUNT` and `ENS_NAME` |
 | Names do not resolve | The gateway key on the server differs from the one the resolver trusts | `GATEWAY_SIGNER_KEY` must be the value from `.env`. Its address is `0x4d0E6679a10e784f86326B0611aBF56326E000A9` |
-| Port already allocated | A host port is taken | Change `WEB_PORT` or `GATEWAY_PORT` |
+| Port already allocated | The service uses `docker-compose.yml`, which publishes host ports | Set the Compose path to `./docker-compose.dokploy.yml` and deploy again |
