@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rotor wallet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121312'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23303033' stroke-width='2.5'/%3E%3Cpath d='M16 5.5a10.5 10.5 0 0 1 10 7.3' fill='none' stroke='%2312FF80' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%2312FF80'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -14,7 +15,7 @@
    COLOUR ground #121312, surface #1C1C1C, edge #303033, ink #FFF and #A1A3A7, accent #12FF80
    TYPE   DM Sans throughout, weights 400 to 700, tabular figures in numbers
    LAYOUT fixed sidebar with account header, top bar, content to 1120px; sidebar becomes a drawer under 900px */
-:root{color-scheme:dark;--bg:#121312;--s1:#1C1C1C;--s2:#242424;--s3:#2B2B2D;--line:#303033;--ink:#FFFFFF;--mut:#A1A3A7;--dim:#6E7074;--acc:#12FF80;--acc-ink:#121312;--acc-t:rgba(18,255,128,.12);--warn:#FFB547;--warn-t:rgba(255,181,71,.12);--err:#FF5F72;--err-t:rgba(255,95,114,.12);--info:#5FDDFF;--info-t:rgba(95,221,255,.1);--r:12px;--rs:8px}
+:root{color-scheme:dark;--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:20px;--sp6:24px;--sp8:32px;--bg:#121312;--s1:#1C1C1C;--s2:#242424;--s3:#2B2B2D;--line:#303033;--ink:#FFFFFF;--mut:#A1A3A7;--dim:#6E7074;--acc:#12FF80;--acc-ink:#121312;--acc-t:rgba(18,255,128,.12);--warn:#FFB547;--warn-t:rgba(255,181,71,.12);--err:#FF5F72;--err-t:rgba(255,95,114,.12);--info:#5FDDFF;--info-t:rgba(95,221,255,.1);--r:12px;--rs:8px}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -24,11 +25,12 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .view:focus,.view:focus-visible{outline:none}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
+.tbl td,.kv dd,.stat2 b,.kc-n strong,.total strong,.acct-val,.spent,.rule-l b,.big-cd strong{font-variant-numeric:tabular-nums}
 .mut{color:var(--mut)}
 .app{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100%}
 .side{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--s1);border-right:1px solid var(--line);overflow-y:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:18px 20px 14px;text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;padding:var(--sp5) var(--sp5) var(--sp4);text-decoration:none}
 .brand b{font-size:21px;font-weight:700;letter-spacing:-.03em}
 .acct{margin:0 12px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
 .acct-top{display:flex;gap:12px;align-items:center}
@@ -51,7 +53,7 @@ button{cursor:pointer}
 .nav .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--warn);color:#121312;font-size:12px;font-weight:700;display:grid;place-items:center}
 .side-foot{margin-top:auto;padding:16px 20px;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
 .main{display:flex;flex-direction:column;min-height:100vh}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;height:64px;padding:0 28px;background:rgba(18,19,18,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--sp3);height:64px;padding:0 var(--sp8);background:rgba(18,19,18,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top h1{margin:0;font-size:18px;font-weight:600}
 .menu{display:none}
 .top-r{margin-left:auto;display:flex;align-items:center;gap:10px}
@@ -63,7 +65,7 @@ button{cursor:pointer}
 .who b{font-weight:600}
 .flightpill{display:none;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--warn-t);color:var(--warn);font-size:13px;font-weight:600}
 .flightpill.show{display:flex}
-.view{width:100%;max-width:1120px;margin:0 auto;padding:28px}
+.view{width:100%;max-width:1120px;margin:0 auto;padding:var(--sp8) var(--sp8) 48px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--rs);border:1px solid transparent;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s}
 .btn-p{background:var(--acc);color:var(--acc-ink)}
 .btn-p:hover{background:#5CFFA8}
@@ -75,14 +77,14 @@ button{cursor:pointer}
 .btn-w{width:calc(100% - 24px)}
 .btn-sm{height:34px;padding:0 14px;font-size:13px}
 .card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r)}
-.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);padding:var(--sp5) var(--sp5) 0}
 .card-h h2{margin:0;font-size:16px;font-weight:600}
-.card-b{padding:16px 20px 20px}
+.card-b{padding:var(--sp4) var(--sp5) var(--sp5)}
 .link{color:var(--acc);text-decoration:none;font-size:14px;font-weight:500;border-radius:4px}
 .link:hover{text-decoration:underline}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c6{grid-column:span 6}
-.total{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px 24px}
+.total{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--sp4);padding:var(--sp6)}
 .total small{display:block;color:var(--mut);font-size:14px;margin-bottom:4px}
 .total strong{font-size:clamp(30px,4vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
 .total .row{display:flex;gap:10px;flex-wrap:wrap}
@@ -175,7 +177,7 @@ button{cursor:pointer}
 .cd{height:4px;border-radius:99px;background:var(--s3);overflow:hidden;margin-top:4px;width:100%;max-width:180px}
 .cd i{display:block;height:100%;background:var(--info);transition:width .25s linear}
 .agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.ag-h{display:flex;gap:12px;align-items:center;padding:18px 20px}
+.ag-h{display:flex;gap:var(--sp3);align-items:center;padding:var(--sp4) var(--sp5)}
 .ag-h h3{margin:0;font-size:16px;font-weight:600}
 .rule{padding:14px 20px;border-top:1px solid var(--line);display:grid;gap:8px}
 .rule-t{display:flex;align-items:center;gap:10px;font-weight:600}
@@ -215,10 +217,10 @@ button{cursor:pointer}
 .scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px}
 .scrim.show{display:grid}
 .modal{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--s1);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-.m-h{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.m-h{display:flex;align-items:center;justify-content:space-between;padding:var(--sp4) var(--sp6);border-bottom:1px solid var(--line)}
 .m-h h2{margin:0;font-size:18px;font-weight:600}
-.m-b{padding:20px 22px}
-.m-f{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--line)}
+.m-b{padding:var(--sp5) var(--sp6)}
+.m-f{display:flex;justify-content:flex-end;gap:var(--sp3);padding:var(--sp4) var(--sp6);border-top:1px solid var(--line)}
 .rv{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
 .rv .kv{background:var(--bg)}
 .vstep{list-style:none;margin:0;padding:0;display:grid;gap:0}
@@ -240,7 +242,7 @@ button{cursor:pointer}
 .toast{min-width:260px;max-width:380px;padding:12px 16px;border-radius:var(--rs);background:#F1F1F1;color:#121312;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:flex-start}
 .toast.bad{background:#FFD3D9}
 .busy{margin-top:8px;font-size:13px;color:var(--warn)}
-.set{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;padding:22px 24px;border-top:1px solid var(--line)}
+.set{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--sp6);padding:var(--sp6);border-top:1px solid var(--line)}
 .set:first-child{border-top:0}
 .set h3{margin:0 0 4px;font-size:15px;font-weight:600}
 .set p{margin:0;color:var(--mut);font-size:14px}
@@ -248,6 +250,54 @@ button{cursor:pointer}
 .ph h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .ph p{margin:6px 0 0;color:var(--mut);max-width:62ch}
 .over{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.5);display:none}
+.alarms:empty{display:none}
+.alarms{display:grid;gap:var(--sp2);width:100%;max-width:1120px;margin:0 auto;padding:var(--sp6) var(--sp8) 0}
+.alarm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp3);align-items:start;padding:var(--sp4) var(--sp5);border-radius:var(--r);border:1px solid}
+.alarm b{display:block;font-weight:700}
+.alarm p{margin:2px 0 0;font-size:14px}
+.alarm .sub{margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid currentColor;border-top-color:color-mix(in srgb,currentColor 25%,transparent);font-size:13px}
+.alarm-warn{background:#2A2213;border-color:rgba(255,181,71,.45);color:#FFE2B8}
+.alarm-warn>svg{color:var(--warn)}
+.alarm-err{background:#2B1519;border-color:rgba(255,95,114,.5);color:#FFD3D9}
+.alarm-err>svg{color:var(--err)}
+.al-act{display:flex;gap:var(--sp2);flex-wrap:wrap;justify-content:flex-end}
+.btn-ghost{background:rgba(255,255,255,.06);border-color:transparent;color:inherit}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.demo{display:grid;gap:var(--sp3)}
+.demo-r{display:flex;align-items:center;justify-content:space-between;gap:var(--sp4);flex-wrap:wrap;padding:var(--sp3) var(--sp4);border:1px solid var(--line);border-radius:var(--rs);background:var(--bg)}
+.demo-r code{font:inherit;font-weight:600;color:var(--ink)}
+.fade{animation:fadein .32s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+body.onboarding .app{display:none}
+.onb{display:none;min-height:100%;padding:var(--sp6) var(--sp4) 48px;background:radial-gradient(1200px 500px at 50% -200px,rgba(18,255,128,.08),transparent 70%),var(--bg)}
+body.onboarding .onb{display:block}
+.onb-top{display:flex;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto var(--sp8)}
+.onb-card{max-width:560px;margin:0 auto;background:var(--s1);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.onb-card h2{margin:0 0 var(--sp2);font-size:28px;line-height:1.1;letter-spacing:-.02em}
+.onb-card .lead{margin:0 0 var(--sp5);color:var(--mut)}
+.steps{display:flex;gap:var(--sp2);padding:var(--sp4) var(--sp6);border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
+.steps span{display:flex;align-items:center;gap:6px}
+.steps span+span::before{content:"";width:20px;height:1px;background:var(--line);margin-right:2px}
+.steps .on{color:var(--ink);font-weight:600}
+.steps .ok{color:var(--acc)}
+.pick{display:grid;gap:var(--sp3);margin-top:var(--sp5)}
+.opt{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:var(--sp3);align-items:center;width:100%;padding:var(--sp4);border:1px solid var(--line);border-radius:var(--r);background:var(--bg);text-align:left}
+.opt:hover{border-color:var(--acc)}
+.opt .tx-ic{width:40px;height:40px}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp2);padding:var(--sp4);border:1px solid var(--line);border-radius:var(--r);background:var(--bg);position:relative}
+.words span{display:flex;gap:var(--sp2);padding:6px 10px;border-radius:6px;background:var(--s2);font-weight:500}
+.words span i{font-style:normal;color:var(--dim);min-width:1.5em;font-variant-numeric:tabular-nums}
+.words.hid span{filter:blur(6px);user-select:none}
+.words .reveal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(18,19,18,.35);border:0;border-radius:var(--r);color:var(--ink);font-weight:600}
+.chk{display:flex;gap:var(--sp3);align-items:center;margin-top:var(--sp4);font-size:14px;cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+textarea.inp{height:auto;min-height:112px;padding:var(--sp3) 14px;resize:vertical;line-height:1.5}
+.pw{position:relative}
+.pw .ibtn{position:absolute;right:8px;top:10px}
+.derive{display:grid;gap:var(--sp3);margin-top:var(--sp2)}
+.derive div{display:flex;align-items:center;gap:var(--sp3);font-size:14px;color:var(--mut)}
+.derive div.d{color:var(--ink)}
+.derive div.d>span:first-child{color:var(--acc)}
 @media (max-width:1100px){.c8,.c7,.c5,.c4{grid-column:span 6}.c8.wide{grid-column:span 12}}
 @media (max-width:900px){
 .app{grid-template-columns:minmax(0,1fr)}
@@ -256,7 +306,10 @@ body.drawer .side{transform:none}
 body.drawer .over{display:block}
 .menu{display:inline-grid}
 .top{padding:0 16px}
-.view{padding:20px 16px}
+.view{padding:var(--sp5) var(--sp4)}
+.alarms{padding:var(--sp4) var(--sp4) 0}
+.alarm{grid-template-columns:auto minmax(0,1fr)}
+.al-act{grid-column:1/-1;justify-content:flex-start}
 .c8,.c7,.c6,.c5,.c4{grid-column:span 12}
 .poll span{display:none}
 .tx.open .tx-b{grid-template-columns:minmax(0,1fr)}
@@ -273,6 +326,7 @@ body.drawer .over{display:block}
 .tbl th,.tbl td{padding:12px 14px}
 .stepper{flex-wrap:wrap;gap:10px}
 .inrow,.rule-l{grid-template-columns:1fr}
+.words{grid-template-columns:repeat(2,minmax(0,1fr))}
 .agents{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -301,9 +355,11 @@ body.drawer .over{display:block}
         <div class="who" id="who"></div>
       </div>
     </header>
+    <div class="alarms" id="alarms"></div>
     <main class="view" id="view" tabindex="-1"></main>
   </div>
 </div>
+<div class="onb" id="onb"></div>
 <div class="scrim" id="scrim"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script>
@@ -364,7 +420,8 @@ const S = {
   hist:[],
   flights:[],
   filter:'All', open:new Set(), tab:'queue',
-  rotated:{}, booted:false, namesLoaded:false
+  rotated:{}, booted:false, namesLoaded:false, fadeNext:true,
+  alarm:{stalled:null, compromised:null}
 };
 S.retired = 13 + 57 + 88 + 41 + 6;
 const sg = id => S.signers.find(s => s.id === id);
@@ -372,7 +429,7 @@ const ens = s => s.id === 0 ? `owner.${W.name}` : `${s.name}.${W.name}`;
 const keyAddr = (s, i) => addr(`${s.name}#${i}`);
 const cur = s => keyAddr(s, s.idx);
 const total = () => S.bal.HBAR*PRICE.HBAR + S.bal.USDC*PRICE.USDC;
-const ownerBusy = () => S.flights.some(f => f.signer === 0 && f.step < 3);
+const ownerBusy = () => !!S.alarm.compromised || S.flights.some(f => f.signer === 0 && f.step < 3);
 
 function H(o){return Object.assign({id:'h'+Math.random().toString(36).slice(2,8),commit:tx(o.id||Math.random()),reveal:tx('r'+(o.id||Math.random()))},o)}
 S.hist = [
@@ -401,7 +458,7 @@ function renderSide(){
   const r = route();
   document.getElementById('nav').innerHTML = ROUTES.map(([k,l,i]) => `<a href="#${k}" ${k===r?'aria-current="page"':''}>${ic(i,20)}${l}${k==='transactions'&&S.queue.length?`<span class="cnt">${S.queue.length}</span>`:''}</a>`).join('');
   document.getElementById('who').innerHTML = `${avatar(cur(o),28)}<b>owner.${W.name}</b><span class="mut num">Key ${o.idx+1}</span>`;
-  const nb = document.getElementById('newBtn'); nb.disabled = ownerBusy(); nb.title = ownerBusy() ? 'Wait for the owner action in flight to finish' : '';
+  const nb = document.getElementById('newBtn'); nb.disabled = ownerBusy(); nb.title = S.alarm.compromised ? 'Owner actions are blocked by the key compromised alarm' : ownerBusy() ? 'Wait for the owner action in flight to finish' : '';
   const f = S.flights.find(f => f.signer === 0 && f.step < 3), p = document.getElementById('pill');
   p.classList.toggle('show', !!f);
   if (f) p.innerHTML = `<span class="spin"></span>${f.step===1?'Committed, revealing soon':f.step===2?'Revealing':'Signing'}`;
@@ -412,7 +469,7 @@ function strip(){
   for (let i = start; i < start+20; i++) cells.push(`<i class="${i<n?'r':i===n?'c':'f'}${i===n-1&&S.rotated.owner?' rot':''}" title="Key ${i+1}${i<n?', retired':i===n?', current':', not yet used'}"></i>`);
   return `<div class="strip" aria-label="Owner keys ${start+1} to ${start+20}">${cells.join('')}</div>`;
 }
-function busyNote(){return ownerBusy()?`<div class="busy">An owner action is in flight. The next one can start when it is revealed.</div>`:''}
+function busyNote(){return S.alarm.compromised?`<div class="busy" style="color:var(--err)">Owner actions are blocked until the key compromised alarm is cleared.</div>`:ownerBusy()?`<div class="busy">An owner action is in flight. The next one can start when it is revealed.</div>`:''}
 function qItem(q, compact){
   const a = sg(q.agent), r = a.rules.find(r => r.t === q.tin);
   return `<li class="li"><span class="tx-ic">${ic('swap',18)}</span><div class="li-main"><div class="li-t">Swap ${amt(q.amt,q.tin)} for ${q.tout}</div>
@@ -518,7 +575,81 @@ V.preferences = () => `<div class="ph"><div><h2>Settings</h2></div></div>
   <div class="set"><div><h3>Account</h3><p>The smart account that holds the funds.</p></div><dl class="kv" style="padding:0"><dt>ENS name</dt><dd>${W.name}</dd><dt>Address</dt><dd class="num">${W.account}</dd><dt>Hedera ID</dt><dd>${W.hid}</dd><dt>Network</dt><dd>Hedera testnet, chain 296</dd></dl></div>
   <div class="set"><div><h3>Signing</h3><p>How every action reaches the chain.</p></div><dl class="kv" style="padding:0"><dt>Owner seed</dt><dd>Imported in this browser</dd><dt>Owner key</dt><dd>Key ${sg(0).idx+1}, ${short(cur(sg(0)))}</dd><dt>Fee payer</dt><dd>0.0.5184311</dd><dt>Commit wait</dt><dd>10 seconds</dd><dt>Keys retired</dt><dd class="num">${fmt(S.retired,0)}</dd></dl></div>
   <div class="set"><div><h3>Exchange and audit</h3><p>Fixed at deployment.</p></div><dl class="kv" style="padding:0"><dt>Exchange</dt><dd>SaucerSwap V1 router</dd><dt>Audit topic</dt><dd>${W.topic} <button class="ibtn" data-act="copy" data-v="${W.topic}" aria-label="Copy audit topic ID">${ic('copy',15)}</button></dd><dt>Chain reads</dt><dd>Every 5 seconds, events from the mirror node</dd></dl></div>
-  </div>`;
+  </div>
+  <div class="card" style="margin-top:var(--sp4)">
+  <div class="set"><div><h3>Demo states</h3><p>Show the alarms and the first run flow with sample data. Nothing is sent to the chain.</p></div><div class="demo">
+    <div class="demo-r"><span><code>reveal_stalled</code><span class="hint" style="display:block">An agent's commit landed but its reveal keeps failing.</span></span><button class="btn btn-s btn-sm" data-act="demo-stall" ${S.alarm.stalled?'disabled':''}>${S.alarm.stalled?'Showing':'Show alarm'}</button></div>
+    <div class="demo-r"><span><code>key_compromised</code><span class="hint" style="display:block">A signature by the owner's current key appeared outside its reveal.</span></span><button class="btn btn-s btn-sm" data-act="demo-comp" ${S.alarm.compromised?'disabled':''}>${S.alarm.compromised?'Showing':'Show alarm'}</button></div>
+    <div class="demo-r"><span><b>Replay onboarding</b><span class="hint" style="display:block">The first run flow: owner seed and fee payer key.</span></span><button class="btn btn-s btn-sm" data-act="onb-replay">Replay onboarding</button></div>
+  </div></div></div>`;
+
+function renderAlarms(){
+  const el = document.getElementById('alarms'), a = S.alarm; let h = '';
+  if (a.compromised) { const c = a.compromised;
+    h += `<div class="alarm alarm-err" role="alert">${ic('alert',20)}<div><b>Owner key compromised</b><p>A signature by owner Key ${c.keyNo} was seen outside its own reveal, ${ago(c.t)}. Owner actions are blocked until you clear this alarm. Agents keep trading inside their limits.</p>
+      <div class="sub">Superseded: ${esc(c.sup)}, signed with Key ${c.keyNo}, will not execute. Nothing moved.</div></div>
+      <div class="al-act"><button class="btn btn-ghost btn-sm" data-act="al-clear">Clear alarm</button></div></div>`; }
+  if (a.stalled) { const t = a.stalled;
+    h += `<div class="alarm alarm-warn" role="status">${ic('alert',20)}<div><b>Reveal stalled</b><p>${esc(t.title)} by ${t.who}.${W.name} was committed ${ago(t.t)} but has not been revealed. Key ${t.keyNo} is not retired yet and nothing has moved.</p>
+      <div class="sub">Reveal attempts: <b style="display:inline" class="num">${t.retries}</b>. Last error: ${esc(t.err)}</div></div>
+      <div class="al-act"><button class="btn btn-ghost btn-sm" data-act="al-retry" ${t.busy?'disabled':''}>${t.busy?'<span class="spin"></span>Retrying':'Retry reveal'}</button><button class="btn btn-ghost btn-sm" data-act="al-dismiss">Dismiss</button></div></div>`; }
+  el.innerHTML = h;
+}
+
+/* First run */
+const WL = 'amber orbit lantern cedar pulse harbor quartz meadow falcon ripple summit velvet anchor ember glacier hollow canyon prism tundra willow beacon marble saddle thistle'.split(' ');
+const O = {on:false, step:0, mode:'create', words:[], shown:false, saved:false};
+function newWords(){ const h = hex('seed'+Date.now(), 24); return Array.from({length:12}, (_, i) => WL[parseInt(h.slice(i*2, i*2+2), 16) % WL.length]); }
+function startOnb(replay){ Object.assign(O, {on:true, replay:!!replay, step:0, mode:'create', words:newWords(), shown:false, saved:false}); closeModal(); document.body.classList.add('onboarding'); renderOnb(); }
+function renderOnb(){
+  const el = document.getElementById('onb'); if (!O.on) { el.innerHTML = ''; return; }
+  const names = ['Owner seed','Fee payer','Ready'], cur = Math.max(0, O.step - 1);
+  const steps = O.step ? `<div class="steps" aria-label="Setup progress">${names.map((n,i)=>`<span class="${i<cur||O.step===4?'ok':i===cur?'on':''}">${i<cur||O.step===4?ic('check',14):''}${n}</span>`).join('')}</div>` : '';
+  let b = '';
+  if (O.step === 0) b = `<h2>Set up your Rotor wallet</h2><p class="lead">Rotor is a smart account on Hedera where every key signs once. You hold the owner seed; agents trade inside limits you set.</p>
+    <div class="note note-warn">${ic('alert',16)}<span>Testnet demonstration build. Keys are kept in this browser's storage. Do not use a seed that holds real funds.</span></div>
+    <div class="pick"><button class="opt" data-act="onb-mode" data-m="create"><span class="tx-ic">${ic('plus',20)}</span><span><b style="display:block">Create a new owner seed</b><span class="hint">12 words that derive every owner key</span></span>${ic('chev',18).replace('<svg','<svg style="transform:rotate(-90deg)"')}</button>
+    <button class="opt" data-act="onb-mode" data-m="import"><span class="tx-ic">${ic('key',20)}</span><span><b style="display:block">Import an owner seed</b><span class="hint">Restore a wallet you already set up</span></span>${ic('chev',18).replace('<svg','<svg style="transform:rotate(-90deg)"')}</button></div>`;
+  else if (O.step === 1 && O.mode === 'create') b = `<h2>Save your owner seed</h2><p class="lead">These 12 words derive owner Key 1, Key 2 and every key after. Anyone with them can act as the owner.</p>
+    <div class="words ${O.shown?'':'hid'}">${O.words.map((w,i)=>`<span><i>${i+1}</i>${w}</span>`).join('')}${O.shown?'':`<button class="reveal" data-act="onb-show">${ic('key',16)} Show the words</button>`}</div>
+    <div style="display:flex;gap:var(--sp2);margin-top:var(--sp3)"><button class="btn btn-s btn-sm" data-act="copy" data-v="${O.words.join(' ')}" ${O.shown?'':'disabled'}>${ic('copy',14)}Copy words</button></div>
+    <label class="chk"><input type="checkbox" id="oSaved" ${O.saved?'checked':''}>I wrote these words down somewhere safe</label>
+    <div class="m-f" style="padding:var(--sp5) 0 0;border:0"><button class="btn btn-s" data-act="onb-back">Back</button><button class="btn btn-p" data-act="onb-next" ${O.saved&&O.shown?'':'disabled'}>Continue</button></div>`;
+  else if (O.step === 1) b = `<h2>Import your owner seed</h2><p class="lead">Enter the 12 or 24 words, separated by spaces. They stay in this browser.</p>
+    <form id="oForm"><div class="field"><label for="oSeed">Owner seed</label><textarea class="inp" id="oSeed" autocomplete="off" spellcheck="false" placeholder="amber orbit lantern …"></textarea><span class="err" id="oErr"></span></div>
+    <div class="m-f" style="padding:var(--sp2) 0 0;border:0"><button type="button" class="btn btn-s" data-act="onb-back">Back</button><button class="btn btn-p">Continue</button></div></form>`;
+  else if (O.step === 2) b = `<h2>Add a fee payer</h2><p class="lead">A Hedera testnet account that pays the fees for the commit and the reveal. It cannot move the wallet's funds.</p>
+    <form id="oForm"><div class="field"><label for="oAcc">Fee payer account ID</label><input class="inp" id="oAcc" placeholder="0.0.5184311" autocomplete="off" spellcheck="false"><span class="err" id="oAccE"></span></div>
+    <div class="field"><label for="oKey">Fee payer private key</label><div class="pw"><input class="inp" id="oKey" type="password" placeholder="64 hex digits, from the Hedera portal" autocomplete="off" spellcheck="false" style="padding-right:48px"><button type="button" class="ibtn" data-act="onb-eye" aria-label="Show key">${ic('key',15)}</button></div><span class="err" id="oKeyE"></span></div>
+    <p class="hint" style="margin:0">Get a free testnet account at portal.hedera.com. Use a fresh one for this build.</p>
+    <div class="m-f" style="padding:var(--sp5) 0 0;border:0"><button type="button" class="btn btn-s" data-act="onb-back">Back</button><button class="btn btn-p">Continue</button></div></form>`;
+  else if (O.step === 3) b = `<h2>Setting up</h2><p class="lead">Deriving keys and reading the wallet from Hedera testnet.</p><div class="derive" id="oDerive"></div>`;
+  else b = `<h2>Owner Key 1 is ready</h2><p class="lead">Its address is published; its public key stays hidden until it signs. After that action it retires and Key 2 takes over.</p>
+    <div class="rv"><dl class="kv"><dt>Wallet</dt><dd>${W.name}</dd><dt>Owner</dt><dd>owner.${W.name}</dd><dt>Network</dt><dd>Hedera testnet</dd><dt>Commit wait</dt><dd>10 seconds</dd></dl></div>
+    <div class="m-f" style="padding:0;border:0"><button class="btn btn-p" data-act="onb-done">Open wallet</button></div>`;
+  el.innerHTML = `<div class="onb-top"><span class="brand" style="padding:0">${document.querySelector('.brand svg').outerHTML}<b>rotor</b></span>${O.replay?'<button class="btn btn-s btn-sm" data-act="onb-done">Back to wallet</button>':'<span class="chip chip-net"><i></i>Hedera testnet</span>'}</div>
+    <div class="onb-card fade">${steps}<div class="m-b" style="padding:var(--sp6)">${b}</div></div>`;
+  const f = document.getElementById('oForm'); if (f) f.addEventListener('submit', onbSubmit);
+  const c = document.getElementById('oSaved'); if (c) c.addEventListener('change', () => { O.saved = c.checked; renderOnb(); document.getElementById('oSaved').focus(); });
+  if (O.step === 3) derive();
+  else { const first = el.querySelector('.onb-card input, .onb-card textarea, .onb-card .opt, .onb-card .reveal, .onb-card .btn-p'); if (first && !c) first.focus(); }
+}
+function onbSubmit(e){
+  e.preventDefault();
+  if (O.step === 1) { const w = document.getElementById('oSeed').value.trim().split(/\s+/).filter(Boolean); const ok = w.length === 12 || w.length === 24;
+    document.getElementById('oErr').textContent = ok ? '' : `That is ${w.length} word${w.length===1?'':'s'}. A seed has 12 or 24.`; document.getElementById('oSeed').setAttribute('aria-invalid', !ok); if (ok) { O.step = 2; renderOnb(); } return; }
+  const acc = document.getElementById('oAcc'), key = document.getElementById('oKey');
+  const aOk = /^0\.0\.\d{3,10}$/.test(acc.value.trim()), kOk = /^(0x)?[0-9a-fA-F]{64}$/.test(key.value.trim());
+  document.getElementById('oAccE').textContent = aOk ? '' : 'Use the form 0.0.12345.'; acc.setAttribute('aria-invalid', !aOk);
+  document.getElementById('oKeyE').textContent = kOk ? '' : 'A private key is 64 hex digits, with or without 0x.'; key.setAttribute('aria-invalid', !kOk);
+  if (aOk && kOk) { O.step = 3; renderOnb(); }
+}
+function derive(){
+  const lines = ['Derived owner Key 1 from the seed','Checked the fee payer balance: 1,000 HBAR','Read '+W.name+' from Hedera testnet'], box = document.getElementById('oDerive');
+  const draw = n => { box.innerHTML = lines.map((l,i)=>`<div class="${i<n?'d':''}"><span>${i<n?ic('check',16):i===n?'<span class="spin"></span>':ic('minus',16)}</span><span>${l}</span></div>`).join(''); };
+  draw(0); lines.forEach((_, i) => setTimeout(() => { if (O.step !== 3) return; draw(i+1); if (i === lines.length-1) setTimeout(() => { if (O.step === 3) { O.step = 4; renderOnb(); } }, 500); }, 600*(i+1)));
+}
+function endOnb(){ O.on = false; document.body.classList.remove('onboarding'); try { localStorage.setItem('rotor.onboarded','1'); } catch (e) {} renderOnb(); S.fadeNext = true; if (location.hash !== '#home') location.hash = '#home'; else render(); }
 
 const TITLES = {home:'Home',assets:'Assets',transactions:'Transactions',agents:'Agents',names:'Names',preferences:'Settings'};
 let lastRoute = '';
@@ -526,10 +657,12 @@ function render(){
   const r = route(), v = document.getElementById('view');
   document.getElementById('title').textContent = TITLES[r];
   renderSide();
+  renderAlarms();
   if (!S.booted) { v.innerHTML = skeleton(); return; }
   v.innerHTML = V[r]();
-  if (r === 'names' && !S.namesLoaded) setTimeout(() => { S.namesLoaded = true; if (route()==='names') render(); }, 650);
-  if (r !== lastRoute) { lastRoute = r; document.body.classList.remove('drawer'); }
+  if (r === 'names' && !S.namesLoaded) setTimeout(() => { S.namesLoaded = true; S.fadeNext = true; if (route()==='names') render(); }, 650);
+  if (r !== lastRoute) { lastRoute = r; S.fadeNext = true; document.body.classList.remove('drawer'); }
+  if (S.fadeNext) { S.fadeNext = false; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
   const f = document.getElementById('lookup'); if (f) f.addEventListener('submit', lookup);
 }
 function skeleton(){const b=`<div class="card" style="padding:22px"><span class="sk" style="width:40%;height:14px"></span><br><br><span class="sk" style="width:70%;height:28px"></span><br><br><span class="sk" style="width:90%"></span></div>`;return `<div class="grid"><div class="c12">${b}</div><div class="c7">${b}</div><div class="c5">${b}</div></div>`}
@@ -687,7 +820,19 @@ document.addEventListener('click', e => {
   else if (act === 'confirm') { if (ownerBusy()) return; const f = run(modal.a); modal = {kind:'flight', fid:f.fid}; renderModal(); render(); M.querySelector('.btn').focus(); }
   else if (act === 'close') closeModal();
   else if (act === 'open-flight') { const f = S.flights.find(f => f.signer === 0 && f.step < 3); if (f) openModal({kind:'flight', fid:f.fid}); }
-  else if (act === 'copy') { const v = el.dataset.v; try { navigator.clipboard.writeText(v).then(() => toast('Copied ' + short(v)), () => toast('Copy is blocked here. ' + v)); } catch (err) { toast('Copy is blocked here. ' + v); } }
+  else if (act === 'copy') { const v = el.dataset.v, isA = /^0x/.test(v), fail = () => toast(isA ? 'Copy is blocked here. ' + v : 'Copy is blocked here. Select the text instead.', true); try { navigator.clipboard.writeText(v).then(() => toast(isA ? 'Copied ' + short(v) : 'Copied'), fail); } catch (err) { fail(); } }
+  else if (act === 'demo-stall') { S.alarm.stalled = {title:'Swap 800 HBAR for USDC', who:'agent2', keyNo:sg(2).idx+1, t:Date.now()-3*MIN, retries:3, err:'reveal transaction expired before it reached consensus', busy:false}; render(); toast('Showing the reveal_stalled alarm.'); }
+  else if (act === 'demo-comp') { S.alarm.compromised = {keyNo:sg(0).idx+1, t:Date.now()-MIN, sup:'Send 2,000 USDC to treasury.kestrel.eth'}; render(); toast('Owner actions are blocked.', true); }
+  else if (act === 'al-clear') { S.alarm.compromised = null; render(); toast('Alarm cleared. Owner actions are available again.'); }
+  else if (act === 'al-dismiss') { S.alarm.stalled = null; render(); }
+  else if (act === 'al-retry') { const t = S.alarm.stalled; if (!t || t.busy) return; t.busy = true; renderAlarms(); setTimeout(() => { if (S.alarm.stalled !== t) return; t.busy = false; t.retries++; t.err = 'no consensus within 30 seconds; the network is busy'; renderAlarms(); toast(`Reveal attempt ${t.retries} failed. The alarm stays until you dismiss it.`, true); }, 1400); }
+  else if (act === 'onb-replay') startOnb(true);
+  else if (act === 'onb-mode') { O.mode = el.dataset.m; O.step = 1; renderOnb(); }
+  else if (act === 'onb-show') { O.shown = true; renderOnb(); }
+  else if (act === 'onb-back') { O.step = Math.max(0, O.step - 1); renderOnb(); }
+  else if (act === 'onb-next') { if (O.step === 1 && !(O.saved && O.shown)) return; O.step++; renderOnb(); }
+  else if (act === 'onb-eye') { const k = document.getElementById('oKey'); k.type = k.type === 'password' ? 'text' : 'password'; el.setAttribute('aria-label', k.type === 'password' ? 'Show key' : 'Hide key'); }
+  else if (act === 'onb-done') endOnb();
   else if (act === 'drawer') document.body.classList.add('drawer');
   else if (act === 'drawer-close') document.body.classList.remove('drawer');
 });
@@ -709,8 +854,10 @@ function agentRefused(){
 }
 setInterval(() => { tick(); }, 250);
 setInterval(() => { const p = document.getElementById('poll'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }, 5000);
+let firstRun = true; try { firstRun = !localStorage.getItem('rotor.onboarded'); } catch (e) {}
 render();
-setTimeout(() => { S.booted = true; render(); }, 700);
+if (firstRun) startOnb();
+setTimeout(() => { S.booted = true; S.fadeNext = true; render(); }, 700);
 setTimeout(agentSwap, 2500);
 setTimeout(agentRefused, 45000);
 }
