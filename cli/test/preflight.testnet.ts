@@ -3,8 +3,10 @@
 import {
   createPublicClient, http, decodeFunctionResult, encodeFunctionData, formatUnits, hexToBigInt,
   isAddressEqual, parseAbi, BaseError, type Address, type Hex,
+  bytesToHex, decodeAbiParameters, encodeDeployData, getAddress, hexToBytes, numberToHex, pad, parseAbiParameters, size,
+  toFunctionSelector, zeroAddress,
 } from "viem"
-import { HBAR, hederaTestnet as net, quote, routerAbi, erc20Abi } from "@rkw/core"
+import { HBAR, hederaTestnet as net, quote, routerAbi, erc20Abi, domainOf } from "@rkw/core"
 
 const client = createPublicClient({ transport: http(net.rpcUrl, { timeout: 30_000, retryCount: 1 }) })
 const HBAR_TINYBAR = 100_000_000n
@@ -172,6 +174,167 @@ await check("9 simulate swapExactETHForTokens 1 HBAR", async () => {
     return [false, `would revert from ${from} (balance ${balance} wei): ${message(error)}`]
   }
 }, false)
+
+// 10 to 13: the creation transaction cli/src/run.ts sends for `deploy` (RotatingAccount, gas 8_000_000).
+const DEPLOY_GAS = 8_000_000n // cli/src/run.ts deployContract gas
+const COMMIT_GAS = 150_000n // packages/core/src/client.ts commit gas
+const REVEAL_GAS = 4_000_000n // packages/core/src/client.ts reveal gas
+const WAIT = 10n
+const dummyOwner: Address = "0x00000000000000000000000000000000000a11ce"
+const artifact = await Bun.file(new URL("../../contracts/out/RotatingAccount.sol/RotatingAccount.json", import.meta.url)).json()
+const initCode = artifact.bytecode.object as Hex
+const runtimeTemplate = artifact.deployedBytecode.object as Hex
+const constructorAbi = [{
+  type: "constructor", stateMutability: "nonpayable",
+  inputs: [{ name: "ownerFirstKey", type: "address" }, { name: "wait_", type: "uint64" },
+    { name: "router_", type: "address" }, { name: "whbar_", type: "address" }],
+}] as const
+const creation = encodeDeployData({ abi: constructorAbi, bytecode: initCode, args: [dummyOwner, WAIT, net.router, net.whbar] })
+
+async function fundedSender(): Promise<{ from: Address, balance: bigint }> {
+  const recent = await mirror("/api/v1/contracts/0.0.19264/results?limit=25&order=desc")
+  const seen = new Set<string>()
+  for (const r of recent.results ?? []) {
+    if (!r.from || seen.has(r.from)) continue
+    seen.add(r.from)
+    const balance = await client.getBalance({ address: r.from })
+    if (balance >= 100n * 10n ** 18n) return { from: getAddress(r.from), balance }
+  }
+  throw new Error(`no recent router caller holds 100 HBAR among ${seen.size} candidates`)
+}
+let sender: { from: Address, balance: bigint } | undefined
+let estimate: bigint | undefined
+
+// 10
+await check("10 eth_estimateGas deploy", async () => {
+  sender = await fundedSender()
+  estimate = await client.estimateGas({ account: sender.from, data: creation })
+  return [estimate <= DEPLOY_GAS,
+    `${estimate} gas vs limit ${DEPLOY_GAS} in run.ts (${(Number(estimate) * 100 / Number(DEPLOY_GAS)).toFixed(1)}%), ` +
+    `from ${sender.from} balance ${formatUnits(sender.balance, 18)} HBAR, init code ${size(creation)} bytes`]
+})
+
+// 11
+// Fill the artifact's runtime template with the constructor's immutables, located by immutableReferences and
+// identified by AST declaration id, then compare the whole code byte for byte.
+function immutableIds(): Map<string, string> {
+  const names = new Map<string, string>()
+  const walk = (node: any) => {
+    if (!node || typeof node !== "object") return
+    if (node.nodeType === "VariableDeclaration" && node.mutability === "immutable") names.set(String(node.id), node.name)
+    for (const value of Object.values(node)) Array.isArray(value) ? value.forEach(walk) : walk(value)
+  }
+  walk(artifact.ast)
+  if (names.size) return names
+  // The artifact has no AST. Solidity numbers declarations in source order, so the sorted ids are
+  // wait, router, whbar as declared in RotatingAccount.sol; the byte identical comparison below confirms it.
+  const ids = Object.keys(artifact.deployedBytecode.immutableReferences).sort((a, b) => Number(a) - Number(b))
+  ids.forEach((id, i) => names.set(id, ["wait", "router", "whbar"][i]))
+  return names
+}
+const immutableWords: Record<string, Hex> = {
+  wait: pad(numberToHex(WAIT)), router: pad(net.router.toLowerCase() as Hex), whbar: pad(net.whbar.toLowerCase() as Hex),
+}
+function expectedRuntime(): { code: Hex, ranges: [number, number][] } {
+  const bytes = hexToBytes(runtimeTemplate)
+  const ranges: [number, number][] = []
+  const names = immutableIds()
+  for (const [id, refs] of Object.entries(artifact.deployedBytecode.immutableReferences as Record<string, { start: number, length: number }[]>)) {
+    const name = names.get(id)
+    if (!name || !immutableWords[name]) throw new Error(`unknown immutable id ${id} (${name})`)
+    for (const { start, length } of refs) {
+      bytes.set(hexToBytes(immutableWords[name]), start)
+      ranges.push([start, start + length])
+    }
+  }
+  return { code: bytesToHex(bytes), ranges }
+}
+function plainWord(code: Uint8Array, ranges: [number, number][], fromEnd: boolean): [number, Hex] {
+  const clear = (s: number) => ranges.every(([a, b]) => s + 32 <= a || s >= b)
+  if (!fromEnd) { for (let s = 0; s + 32 <= code.length; s++) if (clear(s)) return [s, bytesToHex(code.slice(s, s + 32))] }
+  else { for (let s = code.length - 32; s >= 0; s--) if (clear(s)) return [s, bytesToHex(code.slice(s, s + 32))] }
+  throw new Error("no immutable free word")
+}
+await check("11 eth_call deployless creation returns runtime", async () => {
+  const { data } = await client.call({ account: sender?.from, data: creation })
+  const got = hexToBytes(data ?? "0x")
+  const { code, ranges } = expectedRuntime()
+  const want = hexToBytes(code)
+  const [fs, fw] = plainWord(want, ranges, false)
+  const [ls, lw] = plainWord(want, ranges, true)
+  const firstOk = got.length >= fs + 32 && bytesToHex(got.slice(fs, fs + 32)) === fw
+  const lastOk = got.length >= ls + 32 && bytesToHex(got.slice(ls, ls + 32)) === lw
+  const full = data !== undefined && data.toLowerCase() === code.toLowerCase()
+  return [got.length > 0 && got.length === want.length && firstOk && lastOk && full,
+    `${got.length} bytes vs artifact ${want.length}; first plain word @${fs} ${firstOk ? "match" : "DIFF"}, ` +
+    `last plain word @${ls} ${lastOk ? "match" : "DIFF"}; whole code with ${ranges.length} immutable slots ` +
+    `filled (wait 10, router, whbar) ${full ? "byte identical" : "DIFFERS"}`]
+})
+
+// 12
+// Wrapper init code: CREATE the account from the init code appended after the wrapper, STATICCALL wait(),
+// domain(), signers(0) on it, and return [address, wait, domain, signers(0) as 4 words].
+function wrapper(child: Hex): Hex {
+  const L = size(child)
+  const OUT = L, ARGS = L + 224
+  const p1 = (n: number) => `60${n.toString(16).padStart(2, "0")}`
+  const p2 = (n: number) => `61${n.toString(16).padStart(4, "0")}`
+  const call = (selector: Hex, inLen: number, out: number, outLen: number) =>
+    `7f${selector.slice(2)}${"00".repeat(28)}${p2(ARGS)}52` + // mstore(ARGS, selector << 224)
+    `${p2(outLen)}${p2(out)}${p1(inLen)}${p2(ARGS)}845afa50` // staticcall(gas, addr, ARGS, inLen, out, outLen); pop
+  const body = (W: number) =>
+    `${p2(L)}${p2(W)}${p1(0)}39` + // codecopy(0, W, L)
+    `${p2(L)}${p1(0)}${p1(0)}f0` + // create(0, 0, L)
+    `80${p2(OUT)}52` + // mstore(OUT, addr)
+    call(toFunctionSelector("wait()"), 4, OUT + 32, 32) +
+    call(toFunctionSelector("domain()"), 4, OUT + 64, 32) +
+    call(toFunctionSelector("signers(uint32)"), 36, OUT + 96, 128) +
+    `50${p2(224)}${p2(OUT)}f3` // pop; return(OUT, 224)
+  const W = body(0).length / 2
+  return `0x${body(W)}${child.slice(2)}`
+}
+let wrapped: Hex | undefined
+let wrapperError: string | undefined
+try {
+  wrapped = (await client.call({ account: sender?.from, data: wrapper(creation) })).data
+} catch (error) {
+  wrapperError = message(error)
+}
+// INFO only when the relay cannot run the wrapper; a wrong value from a run that worked is a FAIL.
+if (wrapperError) line(false, "12 deployless wrapper reads wait/domain/signers(0)", `relay rejected the wrapper: ${wrapperError}`, false)
+else await check("12 deployless wrapper reads wait/domain/signers(0)", async () => {
+  const data = wrapped
+  if (!data || size(data) !== 224) return [false, `unexpected return ${data?.slice(0, 80)}`]
+  const [account, wait, domain, key, index, active, ever] = decodeAbiParameters(
+    parseAbiParameters("address, uint64, bytes32, address, uint64, bool, bool"), data)
+  const want = domainOf(296, account)
+  const ok = account !== zeroAddress && wait === WAIT && domain === want && isAddressEqual(key, dummyOwner) &&
+    index === 0n && active && ever
+  return [ok, `account ${account}; wait ${wait}; domain ${domain} ${domain === want ? "==" : "!="} domainOf(296) ${want}; ` +
+    `signers(0) key ${key} index ${index} active ${active} everExisted ${ever}`]
+})
+
+// 13
+await check("13 gas price and HBAR cost", async () => {
+  const gasPrice = await client.getGasPrice()
+  let priority: string
+  try {
+    priority = String(await client.request({ method: "eth_maxPriorityFeePerGas" } as any).then(v => hexToBigInt(v as Hex)))
+  } catch (error) {
+    priority = `unavailable (${message(error)})`
+  }
+  const hbar = (gas: bigint) => Number(formatUnits(gas * gasPrice, 18))
+  const deployAt = estimate ?? DEPLOY_GAS
+  const used = hbar(deployAt) + 12 * (hbar(COMMIT_GAS) + hbar(REVEAL_GAS))
+  // Hedera refunds at most 20% of the unused gas limit (HIP-185), so at least 80% of each limit is charged.
+  const floor = (gas: bigint) => hbar(gas * 8n / 10n)
+  const charged = floor(DEPLOY_GAS) + 12 * (floor(COMMIT_GAS) + floor(REVEAL_GAS))
+  return [gasPrice > 0n,
+    `eth_gasPrice ${gasPrice} wei (${formatUnits(gasPrice, 9)} gwei), eth_maxPriorityFeePerGas ${priority}; ` +
+    `deploy@${deployAt} ${hbar(deployAt).toFixed(4)} HBAR, commit@${COMMIT_GAS} ${hbar(COMMIT_GAS).toFixed(4)} HBAR, ` +
+    `reveal@${REVEAL_GAS} ${hbar(REVEAL_GAS).toFixed(4)} HBAR; demo (deploy + 12 commit+reveal) at full gas ` +
+    `${used.toFixed(2)} HBAR; with 80% of limit charge floor ${charged.toFixed(2)} HBAR`]
+})
 
 console.log(failures.length ? `\n${failures.length} required check(s) failed` : "\nall required checks passed")
 process.exit(failures.length ? 1 : 0)

@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [0.1.0] - 2026-12-06
+
+### Added
+
+- Bun workspace with packages `@rkw/core`, `@rkw/agent`, `@rkw/cli`, `@rkw/names` and `@rkw/ui`, plus the shared interface `IRotatingAccount.sol`.
+- `RotatingAccount` contract for Hedera testnet: commit, wait and reveal, one time signer keys, per agent policy with limits per action and per day, owner approval of swaps over the limit, and six action types (swap, transfer, add agent, remove agent, approve, associate).
+- Foundry tests with mocks for the account, including attack cases, return data, nested reveal and gas bounds. Local end to end script on Anvil.
+- `@rkw/core`: key derivation, action encoding, digest, signing, commit hash, file, browser and memory stores, chain reads and history, the submit and resume client, and testnet constants.
+- Trading agent: one tick loop, a language model decision through a single swap or hold tool, slippage from the router quote, and audit entries on a Hedera Consensus Service topic.
+- CLI: deploy, status, owner actions (send, swap, associate, add agent, remove agent, approve), audit topic creation and the replay attack.
+- ENS CCIP-Read gateway and offchain resolver contracts that resolve the wallet and each signer name to the current key address.
+- Wallet UI scaffold and mock, keyless testnet preflight check, testnet runbook, pitch and video script.
+- `.env.example`, `SPEC.md`, `CONTEXT.md`, `DEVELOPER.md`.
+
+### Security
+
+- Every signer key signs once and is retired by the transaction that reveals it. The account stores only the address of the next key.
+- The commit hides key, signature and trade until the wait has passed, which stops a race against a key seen in flight.
+- Signature check hardened (low s, v 27 or 28) and the contract targets the Shanghai EVM for Hedera.
+- A refused or failing action still retires its key. After the retiring step a reveal never reverts.
+- Secrets (`.env`, `*.seed.json`) are ignored by git. Seed files are written with mode 0600.
+- Review findings in the agent, CLI and gateway fixed before release.
+- Known limits are listed in `README.md`. This is a testnet build only.
