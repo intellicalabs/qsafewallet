@@ -1,0 +1,174 @@
+# Quantum Wallet: a quantum safe wallet for AI agents
+
+Built for ETHGlobal Agentic Markets. Target prizes: Hedera "Smartest DeFi Agent" and ENS "Best Integration of AI Agents with ENSv2".
+
+## What it is
+
+- A smart contract account on Hedera testnet that holds funds for one owner and lets AI agents trade them.
+- Every signer key is a secp256k1 key that signs exactly once.
+- The account stores only the address of each signer's current key, a hash of a public key that has never been published.
+- An agent can only swap, only between the two tokens in its policy, inside a limit per action and a limit per day.
+- The wallet and each of its signers has an ENS name that always resolves to the current key address.
+
+How it is quantum safe:
+
+- Every key signs once.
+- A key is hidden behind a hash until it is used, and retired by the transaction that reveals it.
+- No key whose public key is on the ledger controls the account.
+- The commit stops a race against a key seen in flight.
+- Hedera has no public mempool.
+
+The signatures are ECDSA. The novelty claim is narrow: we found no smart account that combines one time ECDSA keys per action with a binding commit, wait and reveal, none on Hedera, and none with agent policies.
+
+## How it works
+
+Every action takes two transactions.
+
+1. **Commit.** A hash of the signed action. It shows no key, no signature and no trade.
+2. **Reveal.** After a short wait, the signed action. The account checks the signer, retires the key, installs the address of the next key, checks the agent's policy and executes.
+
+```
+signer            chain
+  |  commit(c)      |   c = hash(digest, signature). Shows nothing.
+  |---------------->|
+  |   wait (10 s)   |
+  |  reveal(...)    |   key revealed, key retired, next key installed,
+  |---------------->|   policy checked, action executed
+```
+
+- A refused action still retires its key.
+- A swap over the limit per action waits for the owner, who approves it with an owner action.
+- Anyone may call `commit` or `reveal`. The caller has no authority.
+- After the retiring step, a reveal never reverts. Bad data, a hostile exchange or a failing token end in an event with the key retired.
+
+## Architecture
+
+| Part | What |
+|---|---|
+| `RotatingAccount` contract | Commit, reveal, key rotation, agent policy, pending approval. Six action types: Swap, Transfer, AddAgent, RemoveAgent, Approve, Associate |
+| Exchange | The SaucerSwap V1 router on testnet, called directly by the account and pinned at deployment |
+| Core library (TypeScript) | Key derivation, action encoding, digest, commit hash, the commit then reveal client. Runs in Bun and in the browser |
+| Agent | One process per agent. A language model decides from live prices and acts through one tool |
+| Names | ENS names for the wallet, the owner and every agent, resolving live to the current key address |
+| Wallet UI | A web app for the owner, hosted as static files at a public link |
+| CLI | Deploy, owner actions, audit topic, the replay attack |
+| Audit | One Hedera Consensus Service message per finished agent action |
+| Tests | Foundry tests of the contract, including the attack cases |
+
+Repository layout:
+
+```
+quantum-wallet/
+  SPEC.md
+  contracts/        RotatingAccount.sol, test/, script/
+  packages/core/    keys, action, client (submit), store, abi, networks
+  agent/            tick, decide, prices, audit, strategy.md
+  names/            the ENS resolver and gateway
+  cli/              deploy, owner <action>, topic create, attack replay
+  ui/               the wallet
+```
+
+One Bun workspace. Contracts are built and tested with Foundry. Libraries: `viem`, `@noble/curves`, `@noble/hashes`, `@hiero-ledger/sdk`.
+
+## How the agent decides
+
+One Bun process per agent. Every `AGENT_TICK_SECONDS` (default 60) it runs one tick:
+
+1. **Read.** Balances, its own policy and spent totals from the chain. Pool price from the router's `getAmountsOut`, with the last 20 samples kept, and the Chainlink HBAR/USD feed as outside context.
+2. **Decide.** One call to a language model. The system prompt is [`agent/strategy.md`](agent/strategy.md), the strategy in plain words. The model answers by calling `swap` or `hold`. No tool call counts as hold.
+3. **Act.** For a swap, `minAmountOut` is the quote less `SLIPPAGE_BPS` (default 100). The agent calls `submit`. The model never sees the seed and can cause no action other than a swap.
+4. **Record.** One audit entry on the Hedera Consensus Service topic, and the same line in a local file.
+
+The agent does not filter the model's choice against the policy. The contract does that. Default strategy: a treasury rebalancer that holds a target share of the account's value in USDC.
+
+## Names
+
+One ENS name for the wallet and one subname per signer. An app resolves a name with any standard ENS library and gets the current key address. Nothing changes in the app when a key rotates.
+
+| Name | `addr` |
+|---|---|
+| `<wallet>.eth` | The account address |
+| `owner.<wallet>.eth` | The owner's current key address |
+| `agent<id>.<wallet>.eth` | That agent's current key address. Empty once the agent is removed |
+
+- The wallet name is registered on Sepolia through the ENSv2 app. The ENS `OffchainResolver` is deployed on Sepolia and set as its resolver, so subnames resolve through it.
+- The gateway is one HTTPS handler. For each lookup it reads the Hedera contract through the JSON-RPC relay and returns a signed answer (CCIP-Read, ERC-3668). No transaction is sent when a key rotates.
+- The gateway's signer is an ordinary key kept out of the repository. It can forge answers for the name and can move no funds. An app that needs certainty reads the Hedera contract itself.
+
+## Setup and run
+
+Requires Bun and Foundry. Copy `.env.example` to `.env` at the repository root and fill it in. Every process reads it from there.
+
+```
+bun install
+cd contracts && forge build
+forge test
+forge test --match-test <name>
+```
+
+Then, in this order:
+
+1. **Deploy.** The CLI `deploy` command creates the owner seed, deploys the account, and runs the admin key and association checks.
+2. **Enroll the agent.** `agent enroll` takes the id from `AGENT_ID`, creates the seed and prints the address of key 0.
+3. **Add the agent.** The owner adds the agent with that id, that address and a policy: CLI `owner add-agent`, or Add agent in the UI.
+4. **Run the agent.** The agent starts once the chain holds its key. It runs one tick every `AGENT_TICK_SECONDS`.
+5. **Gateway.** Run the name gateway of `names/` at a public HTTPS address.
+6. **UI.** Build and host the Vite app in `ui/` as static files.
+
+Other CLI commands: `owner send | swap | associate | add-agent | remove-agent | approve`, `topic create`, `attack replay`. Other agent command: `agent once --force '<swap as JSON>'`.
+
+The spec names these commands but does not fix the exact entry file of each. Check each package for its script before running.
+
+## Demo script
+
+A video of five minutes or less, all on Hedera testnet, plus the live UI link. Waits are real and are cut in the edit.
+
+| Step | Presenter does | Screen shows |
+|---|---|---|
+| 1 | Opens the wallet by its ENS name | Balances, one agent with its name and policy, the owner's key number, keys retired |
+| 2 | Lets the agent tick on the fresh account | Readings and the model's decision with its reason. The trade is over the limit per action, so it sits in the Queue. The owner presses Approve and the UI steps through Signed, Committed, Revealed. It executes |
+| 3 | Deposits a few HBAR | The agent rebalances by itself, inside its limit. On HashScan the commit carries one hash and the reveal carries the action |
+| 4 | Resolves the agent's ENS name before and after step 3 | A different key address each time. No app changed |
+| 5 | Runs `attack replay`, then the forced off policy swap | The replay reverts with `BadIndex`. A swap into a token with no rule is refused and still retires its key |
+| 6 | Opens the audit topic on HashScan | One entry per action, each with the agent's reason |
+
+## Deployed addresses
+
+| Item | Value |
+|---|---|
+| Account (Hedera testnet) | TBD |
+| Audit topic | TBD |
+| ENS name | TBD |
+| Live UI | TBD |
+
+Testnet dependencies named in the spec: SaucerSwap V1 router `0.0.19264`, WHBAR token `0.0.15058`, USDC `0.0.5449`, SAUCE (fallback token) `0.0.1183558`.
+
+## Prior art
+
+- Riva Labs: rotating ECDSA owners, no commit.
+- Finlow-Bates.
+- Jakobsson and Siadati.
+- arXiv 2605.06853: commit, reveal and rotate with hash preimages.
+- ethresear.ch thread 4042.
+- Fawkescoin: the commit then reveal pattern is theirs.
+
+## Keys outside the design
+
+Hedera's node signatures, the admin keys of any token held, the exchange, the fee payer and the name gateway.
+
+## Known limits
+
+- **Withheld reveal.** A reveal withheld past the wait by the JSON-RPC relay operator or the receiving node is a risk in every commit then reveal scheme. The client retries every 3 seconds and raises an alarm. A second submission path is a later step.
+- **Policy window.** The window is fixed, so an agent can spend up to twice `perDay` across a window edge.
+- **Bad price swaps.** The agent chooses `minAmountOut`, so a thief holding an agent's seed can lose up to the daily limit of each token per day through swaps at a bad price. It cannot transfer anything out.
+- **Approved swaps.** An approved swap does not count against the agent's daily limit.
+- **Exchange path unproven.** No contract has been seen calling SaucerSwap. The account to router path is unproven until swaps run on testnet. Fallback: a small constant price pool of our own.
+- **Name inheritance.** That the ENSv2 Universal Resolver passes a full subname to the parent's resolver is inferred from the docs. Fallback: register `owner` and each agent as real subnames.
+- **Storage.** Commits are never deleted, so anyone can fill storage. Out of the MVP.
+- **Gas cost.** A token sale costs about 2.7 HBAR in gas. The faucet gives 100 HBAR per address per day.
+- **Relay limits.** The public relay's rate limits are not published.
+- **One store per seed.** A seed used from two stores at once is bounded by the salt: at worst one of the two signed actions lands.
+- **Testnet only.** The UI keeps the owner's seed and a fee payer key in browser storage. This is a demonstration build for testnet only. Testnet pool prices bear no relation to market prices.
+- **Name display only.** A name gives the address to look up and display. A one time key signs nothing off chain, so an app cannot check a signed message against it.
+
+The full design is in [`SPEC.md`](SPEC.md).
