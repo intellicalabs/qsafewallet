@@ -95,7 +95,27 @@ One ENS name for the wallet and one subname per signer. An app resolves a name w
 - The gateway is one HTTPS handler. For each lookup it reads the Hedera contract through the JSON-RPC relay and returns a signed answer (CCIP-Read, ERC-3668). No transaction is sent when a key rotates.
 - The gateway's signer is an ordinary key kept out of the repository. It can forge answers for the name and can move no funds. An app that needs certainty reads the Hedera contract itself.
 
-## Setup and run
+## Try it
+
+Live on Hedera testnet: https://qsafewallet.anshudhar.dev
+
+1. Press "Open wallet", then "Create a wallet".
+2. Choose a passphrase and write down the 24 words the app shows. The words and the passphrase together restore the wallet on any device. Neither is stored.
+3. Add fee credit: send at least 12 HBAR to the address shown (the Hedera faucet gives 100).
+4. The app creates your wallet on chain and opens it. Add an agent, set its limits, and approve what goes over them.
+
+"I already have a wallet" imports a wallet from its 24 words and passphrase. Nothing else is needed: the wallet address follows from the words.
+
+## Run with Docker
+
+```sh
+make          # builds the images, starts the site and the ENS gateway, smoke tests both
+make down
+```
+
+The site answers on `http://localhost:8080/`, the app on `/app/`, the ENS gateway on `/ens/`. `DOKPLOY.md` has the values for a Dokploy deployment.
+
+## Setup and run from source
 
 Requires Bun and Foundry. Every process reads `.env` at the repository root.
 
@@ -184,7 +204,7 @@ Hedera's node signatures, the admin keys of any token held, the exchange, the fe
 - **Gas cost.** Fees are charged on gas used at 169 tinybars per gas. The deploy cost 3.79 HBAR. The fee wallet must hold more than about 7.1 HBAR, because the relay refuses a reveal unless the balance covers its full gas limit.
 - **Relay limits.** The public relay's rate limits are not published.
 - **One store per seed.** A seed used from two stores at once is bounded by the salt: at worst one of the two signed actions lands.
-- **Testnet only.** The UI keeps the owner's seed and a fee payer key in browser storage. This is a demonstration build for testnet only. Testnet pool prices bear no relation to market prices.
+- **Testnet only.** The app keeps the wallet seed and the fee wallet key derived from your 24 words in browser storage. The words and the passphrase are never stored. This is a demonstration build for testnet only. Testnet pool prices bear no relation to market prices.
 - **Name display only.** A name gives the address to look up and display. A one time key signs nothing off chain, so an app cannot check a signed message against it.
 
 The full design is in [`SPEC.md`](SPEC.md).

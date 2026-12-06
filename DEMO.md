@@ -176,7 +176,7 @@ Expect: one line per name with address and `key.index`. After step 10 the agent 
 
 ## 15. UI
 
-Add to `.env`: `VITE_ACCOUNT`, `VITE_RPC_URL`, `VITE_MIRROR_URL`, `VITE_SEPOLIA_RPC_URL`, `VITE_ENS_NAME`, `VITE_AUDIT_TOPIC_ID`.
+Optional in `.env`: `VITE_RPC_URL`, `VITE_MIRROR_URL`, `VITE_SEPOLIA_RPC_URL`, `VITE_ENS_NAME`, `VITE_AUDIT_TOPIC_ID`. The app no longer takes a fixed account: create a wallet in it, or import the command line wallet through "I already have a wallet", then "Advanced: import from a file".
 ```sh
 bun run --cwd ui dev
 ```

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The app creates wallets itself: 24 words and a passphrase, a fee wallet derived from them, and an on chain deploy from the browser. Import needs only the words and the passphrase.
+- Animated infographics on the landing page and in the app, and a key lifeline per agent.
+- Docker images, a compose file, `make` as a one command deployment test, and `DOKPLOY.md`.
+- The site serves the ENS gateway under `/ens/`. `qsafewallet.eth` is registered on Sepolia with its resolver set.
+- `owner resume` in the command line.
+
+### Fixed
+
+- A finished owner action was never recognised on Hedera, because the relay returns no logs for a topic filter of all zeros.
+
 ### Changed
 
 - Renamed the product to `qsafewallet` and its ENS name to `qsafewallet.eth` in every document, `.env.example` and the design tokens. Package names (`@rkw/*`), the `RotatingAccount` contract, file paths and commands are unchanged.
