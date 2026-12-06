@@ -4,862 +4,757 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rotor wallet</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121312'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23303033' stroke-width='2.5'/%3E%3Cpath d='M16 5.5a10.5 10.5 0 0 1 10 7.3' fill='none' stroke='%2312FF80' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%2312FF80'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f3ede2'/%3E%3Ccircle cx='16' cy='16' r='9.5' fill='none' stroke='%231b1915' stroke-width='2'/%3E%3Ccircle cx='16' cy='6.5' r='3' fill='%2326503a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
-/* VOICE  work: a shipped wallet console, calm and exact
-   IDEA   the key ledger: every key a slot that is used once, retired, and replaced
-   PICTURE the owner's key strip and the live Signed, Committed, Revealed stepper
-   COLOUR ground #121312, surface #1C1C1C, edge #303033, ink #FFF and #A1A3A7, accent #12FF80
-   TYPE   DM Sans throughout, weights 400 to 700, tabular figures in numbers
-   LAYOUT fixed sidebar with account header, top bar, content to 1120px; sidebar becomes a drawer under 900px */
-:root{color-scheme:dark;--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:20px;--sp6:24px;--sp8:32px;--bg:#121312;--s1:#1C1C1C;--s2:#242424;--s3:#2B2B2D;--line:#303033;--ink:#FFFFFF;--mut:#A1A3A7;--dim:#6E7074;--acc:#12FF80;--acc-ink:#121312;--acc-t:rgba(18,255,128,.12);--warn:#FFB547;--warn-t:rgba(255,181,71,.12);--err:#FF5F72;--err-t:rgba(255,95,114,.12);--info:#5FDDFF;--info-t:rgba(95,221,255,.1);--r:12px;--rs:8px}
-:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.view:focus,.view:focus-visible{outline:none}
-.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
-.tbl td,.kv dd,.stat2 b,.kc-n strong,.total strong,.acct-val,.spent,.rule-l b,.big-cd strong{font-variant-numeric:tabular-nums}
-.mut{color:var(--mut)}
-.app{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100%}
-.side{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--s1);border-right:1px solid var(--line);overflow-y:auto}
-.brand{display:flex;align-items:center;gap:10px;padding:var(--sp5) var(--sp5) var(--sp4);text-decoration:none}
-.brand b{font-size:21px;font-weight:700;letter-spacing:-.03em}
-.acct{margin:0 12px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
-.acct-top{display:flex;gap:12px;align-items:center}
-.acct-name{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acct-addr{display:flex;align-items:center;gap:4px;color:var(--mut);font-size:13px}
-.ibtn{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--mut);text-decoration:none}
-.ibtn:hover{background:var(--s3);color:var(--ink)}
-.acct-val{margin-top:12px;font-size:20px;font-weight:700;letter-spacing:-.02em}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap}
-.chip-net{background:var(--s3);color:var(--ink)}
-.chip-net i{width:8px;height:8px;border-radius:50%;background:#8259EF;box-shadow:0 0 0 3px rgba(130,89,239,.25)}
-.chip-q{background:var(--acc-t);color:var(--acc)}
-.newbtn{margin:14px 12px 6px}
-.nav{display:flex;flex-direction:column;gap:2px;padding:8px 12px}
-.nav a{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:var(--rs);color:var(--mut);text-decoration:none;font-weight:500}
-.nav a:hover{background:var(--s2);color:var(--ink)}
-.nav a[aria-current=page]{background:var(--s3);color:var(--ink)}
-.nav a[aria-current=page] svg{color:var(--acc)}
-.nav .cnt{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--warn);color:#121312;font-size:12px;font-weight:700;display:grid;place-items:center}
-.side-foot{margin-top:auto;padding:16px 20px;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
-.main{display:flex;flex-direction:column;min-height:100vh}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--sp3);height:64px;padding:0 var(--sp8);background:rgba(18,19,18,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top h1{margin:0;font-size:18px;font-weight:600}
-.menu{display:none}
-.top-r{margin-left:auto;display:flex;align-items:center;gap:10px}
-.poll{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
-.poll i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
-.poll.on i{animation:pulse 1s ease-out}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,255,128,.6)}100%{box-shadow:0 0 0 8px rgba(18,255,128,0)}}
-.who{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;border:1px solid var(--line);border-radius:999px;background:var(--s1);font-size:13px}
-.who b{font-weight:600}
-.flightpill{display:none;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--warn-t);color:var(--warn);font-size:13px;font-weight:600}
-.flightpill.show{display:flex}
-.view{width:100%;max-width:1120px;margin:0 auto;padding:var(--sp8) var(--sp8) 48px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--rs);border:1px solid transparent;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s}
-.btn-p{background:var(--acc);color:var(--acc-ink)}
-.btn-p:hover{background:#5CFFA8}
-.btn-s{background:transparent;border-color:var(--line);color:var(--ink)}
-.btn-s:hover{border-color:var(--mut);background:var(--s2)}
-.btn-d{background:transparent;border-color:rgba(255,95,114,.4);color:var(--err)}
-.btn-d:hover{background:var(--err-t)}
-.btn[disabled],.btn[aria-disabled=true]{opacity:.42;cursor:not-allowed;pointer-events:none}
-.btn-w{width:calc(100% - 24px)}
-.btn-sm{height:34px;padding:0 14px;font-size:13px}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r)}
-.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);padding:var(--sp5) var(--sp5) 0}
-.card-h h2{margin:0;font-size:16px;font-weight:600}
-.card-b{padding:var(--sp4) var(--sp5) var(--sp5)}
-.link{color:var(--acc);text-decoration:none;font-size:14px;font-weight:500;border-radius:4px}
-.link:hover{text-decoration:underline}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
-.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c5{grid-column:span 5}.c4{grid-column:span 4}.c6{grid-column:span 6}
-.total{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--sp4);padding:var(--sp6)}
-.total small{display:block;color:var(--mut);font-size:14px;margin-bottom:4px}
-.total strong{font-size:clamp(30px,4vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
-.total .row{display:flex;gap:10px;flex-wrap:wrap}
-.kc{display:flex;flex-direction:column;gap:14px}
-.kc-n{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.kc-n strong{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1}
-.strip{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}
-.strip i{height:22px;border-radius:3px;background:var(--s3)}
-.strip i.r{background:#3A3B3E;background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.06) 3px 5px)}
-.strip i.c{background:var(--acc);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--acc)}
-.strip i.f{background:transparent;border:1px dashed var(--line)}
-.strip i.rot{animation:retire .7s ease-out}
-@keyframes retire{0%{background:var(--acc);transform:scaleY(1.2)}100%{background:#3A3B3E;transform:none}}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
-.stat2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
-.stat2 div{padding:14px 20px}
-.stat2 div+div{border-left:1px solid var(--line)}
-.stat2 small{display:block;color:var(--mut);font-size:13px}
-.stat2 b{font-size:20px;font-weight:700}
-.list{list-style:none;margin:0;padding:0}
-.li{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line)}
-.li:first-child{border-top:0}
-.li-main{flex:1;min-width:0}
-.li-t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.li-s{font-size:13px;color:var(--mut)}
-.tok{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
-.tok-HBAR{background:#2B2B2D;color:#fff}
-.tok-USDC{background:#2775CA;color:#fff}
-.tok-SAUCE{background:#3F2B20;color:#FFB547}
-.av{border-radius:50%;flex:none;display:block}
-.tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:12px 20px;border-bottom:1px solid var(--line)}
-.tbl td{padding:14px 20px;border-bottom:1px solid var(--line)}
-.tbl tr:last-child td{border-bottom:0}
-.tbl .r{text-align:right}
-.tbl tbody tr:hover{background:var(--s2)}
-.cell-tok{display:flex;align-items:center;gap:12px}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
-.tab{height:44px;padding:0 16px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:8px}
-.tab:hover{color:var(--ink)}
-.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
-.tab .cnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:#121312;font-size:12px;font-weight:700;display:grid;place-items:center}
-.sec-t{margin:24px 0 10px;font-size:14px;font-weight:600;color:var(--mut)}
-.sec-t:first-child{margin-top:0}
-.tx{border:1px solid var(--line);border-radius:var(--r);background:var(--s1);margin-bottom:8px;overflow:hidden}
-.tx-h{display:grid;grid-template-columns:36px minmax(0,1.6fr) minmax(0,1fr) auto 24px;align-items:center;gap:14px;width:100%;padding:12px 16px;background:none;border:0;text-align:left;min-height:64px}
-.tx-h:hover{background:var(--s2)}
-.tx-h .chev{color:var(--mut);transition:transform .2s}
-.tx.open .tx-h .chev{transform:rotate(180deg)}
-.tx-b{display:none;border-top:1px solid var(--line)}
-.tx.open .tx-b{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-.tx-ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--s3);color:var(--ink)}
-.tx-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tx-s{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
-.st-Executed{background:var(--acc-t);color:var(--acc)}
-.st-Refused,.st-Failed{background:var(--err-t);color:var(--err)}
-.st-Waiting{background:var(--warn-t);color:var(--warn)}
-.st-Flight{background:var(--info-t);color:var(--info)}
-.kv{padding:16px 20px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;font-size:14px;align-content:start}
-.kv dt{color:var(--mut)}
-.kv dd{margin:0;overflow-wrap:anywhere}
-.why{padding:16px 20px;border-left:1px solid var(--line);font-size:14px}
-.why h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mut)}
-.why p{margin:0 0 14px}
-.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--rs);font-size:14px}
-.note-err{background:var(--err-t);color:#FFD3D9}
-.note-warn{background:var(--warn-t);color:#FFE2B8}
-.note-info{background:var(--info-t);color:#CFF5FF}
-.note svg{flex:none;margin-top:2px}
-.day{margin:20px 0 8px;font-size:13px;color:var(--mut);font-weight:500}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-.fchip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mut);font-size:13px;font-weight:500}
-.fchip:hover{color:var(--ink);border-color:var(--mut)}
-.fchip[aria-pressed=true]{background:var(--ink);color:#121312;border-color:var(--ink)}
-.stepper{display:flex;align-items:flex-start;gap:0;padding:16px 20px;border-top:1px solid var(--line)}
-.stp{flex:1;display:flex;flex-direction:column;gap:6px;position:relative;font-size:13px;color:var(--mut)}
-.stp:not(:last-child)::after{content:"";position:absolute;top:13px;left:30px;right:6px;height:2px;background:var(--line)}
-.stp.done:not(:last-child)::after{background:var(--acc)}
-.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--s1);color:var(--mut);font-size:12px;font-weight:700;position:relative;z-index:1}
-.stp.done .dot{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.stp.now .dot{border-color:var(--info);color:var(--info)}
-.stp.now{color:var(--ink)}
-.stp b{color:var(--ink);font-weight:600;font-size:14px}
-.bar{height:6px;border-radius:99px;background:var(--s3);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:99px;background:var(--acc);transition:width .4s}
-.bar.hi i{background:var(--warn)}
-.cd{height:4px;border-radius:99px;background:var(--s3);overflow:hidden;margin-top:4px;width:100%;max-width:180px}
-.cd i{display:block;height:100%;background:var(--info);transition:width .25s linear}
-.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.ag-h{display:flex;gap:var(--sp3);align-items:center;padding:var(--sp4) var(--sp5)}
-.ag-h h3{margin:0;font-size:16px;font-weight:600}
-.rule{padding:14px 20px;border-top:1px solid var(--line);display:grid;gap:8px}
-.rule-t{display:flex;align-items:center;gap:10px;font-weight:600}
-.rule-l{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
-.rule-l div{background:var(--bg);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px}
-.rule-l small{display:block;color:var(--mut)}
-.rule-l b{font-weight:600}
-.spent{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
-.ag-f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
-.addcard{display:grid;place-items:center;gap:10px;min-height:280px;border:1px dashed var(--line);border-radius:var(--r);background:none;color:var(--mut);text-align:center;padding:24px}
-.addcard:hover{border-color:var(--acc);color:var(--ink)}
-.addcard span.plus{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc-t);color:var(--acc)}
-.nm{display:grid;grid-template-columns:40px minmax(0,1.1fr) minmax(0,1.2fr) auto;gap:16px;align-items:center;padding:16px 20px;border-top:1px solid var(--line)}
-.nm:first-child{border-top:0}
-.nm-a{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;font-size:14px}
-.nm-a .old{display:block;font-size:12px;color:var(--dim);text-decoration:line-through}
-.nm-a .num,.kv .num,.kv dd{white-space:normal;overflow-wrap:anywhere}
-.nm.flash{animation:flash 2.4s ease-out}
-@keyframes flash{0%,30%{background:rgba(18,255,128,.12)}100%{background:transparent}}
-.recs{display:flex;flex-wrap:wrap;gap:6px}
-.rec{font-size:12px;padding:3px 8px;border-radius:6px;background:var(--s3);color:var(--mut);white-space:nowrap}
-.rec b{color:var(--ink);font-weight:500}
-.sk{display:inline-block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.2s linear infinite}
-@keyframes sk{to{background-position:-200% 0}}
-.field{display:grid;gap:6px;margin-bottom:14px}
-.field label{font-size:13px;font-weight:500;color:var(--mut)}
-.inp{height:48px;padding:0 14px;border:1px solid var(--line);border-radius:var(--rs);background:var(--bg);font-size:16px;width:100%}
-.inp:hover{border-color:var(--mut)}
-.inp:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(18,255,128,.15)}
-.inp[aria-invalid=true]{border-color:var(--err)}
-.err{color:var(--err);font-size:13px;min-height:0}
-.hint{color:var(--mut);font-size:13px}
-.inrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:40px 20px;color:var(--mut)}
-.empty b{color:var(--ink);font-weight:600;font-size:15px}
-.empty svg{color:var(--dim)}
-.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px}
-.scrim.show{display:grid}
-.modal{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--s1);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-.m-h{display:flex;align-items:center;justify-content:space-between;padding:var(--sp4) var(--sp6);border-bottom:1px solid var(--line)}
-.m-h h2{margin:0;font-size:18px;font-weight:600}
-.m-b{padding:var(--sp5) var(--sp6)}
-.m-f{display:flex;justify-content:flex-end;gap:var(--sp3);padding:var(--sp4) var(--sp6);border-top:1px solid var(--line)}
-.rv{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
-.rv .kv{background:var(--bg)}
-.vstep{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.vstep li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding-bottom:20px;position:relative}
-.vstep li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--line)}
-.vstep li.done:not(:last-child)::before{background:var(--acc)}
-.vstep li.done .dot{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.vstep li.now .dot{border-color:var(--info);color:var(--info)}
-.vstep b{display:block;font-weight:600}
-.vstep p{margin:2px 0 0;color:var(--mut);font-size:14px}
-.big-cd{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px 14px;border-radius:var(--rs);background:var(--info-t)}
-.big-cd strong{font-size:28px;font-weight:700;color:var(--info);min-width:2.4ch}
-.big-cd .cd{max-width:none;flex:1}
-.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;display:inline-block}
-@keyframes spin{to{transform:rotate(360deg)}}
-.result{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:var(--rs);background:var(--acc-t);color:#C8FFE0}
-.result.bad{background:var(--err-t);color:#FFD3D9}
-.toasts{position:fixed;right:20px;bottom:20px;z-index:60;display:grid;gap:8px}
-.toast{min-width:260px;max-width:380px;padding:12px 16px;border-radius:var(--rs);background:#F1F1F1;color:#121312;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;gap:10px;align-items:flex-start}
-.toast.bad{background:#FFD3D9}
-.busy{margin-top:8px;font-size:13px;color:var(--warn)}
-.set{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--sp6);padding:var(--sp6);border-top:1px solid var(--line)}
-.set:first-child{border-top:0}
-.set h3{margin:0 0 4px;font-size:15px;font-weight:600}
-.set p{margin:0;color:var(--mut);font-size:14px}
-.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.ph h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.ph p{margin:6px 0 0;color:var(--mut);max-width:62ch}
-.over{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.5);display:none}
-.alarms:empty{display:none}
-.alarms{display:grid;gap:var(--sp2);width:100%;max-width:1120px;margin:0 auto;padding:var(--sp6) var(--sp8) 0}
-.alarm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--sp3);align-items:start;padding:var(--sp4) var(--sp5);border-radius:var(--r);border:1px solid}
-.alarm b{display:block;font-weight:700}
-.alarm p{margin:2px 0 0;font-size:14px}
-.alarm .sub{margin-top:var(--sp2);padding-top:var(--sp2);border-top:1px solid currentColor;border-top-color:color-mix(in srgb,currentColor 25%,transparent);font-size:13px}
-.alarm-warn{background:#2A2213;border-color:rgba(255,181,71,.45);color:#FFE2B8}
-.alarm-warn>svg{color:var(--warn)}
-.alarm-err{background:#2B1519;border-color:rgba(255,95,114,.5);color:#FFD3D9}
-.alarm-err>svg{color:var(--err)}
-.al-act{display:flex;gap:var(--sp2);flex-wrap:wrap;justify-content:flex-end}
-.btn-ghost{background:rgba(255,255,255,.06);border-color:transparent;color:inherit}
-.btn-ghost:hover{background:rgba(255,255,255,.12)}
-.demo{display:grid;gap:var(--sp3)}
-.demo-r{display:flex;align-items:center;justify-content:space-between;gap:var(--sp4);flex-wrap:wrap;padding:var(--sp3) var(--sp4);border:1px solid var(--line);border-radius:var(--rs);background:var(--bg)}
-.demo-r code{font:inherit;font-weight:600;color:var(--ink)}
-.fade{animation:fadein .32s ease-out}
-@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-body.onboarding .app{display:none}
-.onb{display:none;min-height:100%;padding:var(--sp6) var(--sp4) 48px;background:radial-gradient(1200px 500px at 50% -200px,rgba(18,255,128,.08),transparent 70%),var(--bg)}
-body.onboarding .onb{display:block}
-.onb-top{display:flex;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto var(--sp8)}
-.onb-card{max-width:560px;margin:0 auto;background:var(--s1);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.onb-card h2{margin:0 0 var(--sp2);font-size:28px;line-height:1.1;letter-spacing:-.02em}
-.onb-card .lead{margin:0 0 var(--sp5);color:var(--mut)}
-.steps{display:flex;gap:var(--sp2);padding:var(--sp4) var(--sp6);border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
-.steps span{display:flex;align-items:center;gap:6px}
-.steps span+span::before{content:"";width:20px;height:1px;background:var(--line);margin-right:2px}
-.steps .on{color:var(--ink);font-weight:600}
-.steps .ok{color:var(--acc)}
-.pick{display:grid;gap:var(--sp3);margin-top:var(--sp5)}
-.opt{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:var(--sp3);align-items:center;width:100%;padding:var(--sp4);border:1px solid var(--line);border-radius:var(--r);background:var(--bg);text-align:left}
-.opt:hover{border-color:var(--acc)}
-.opt .tx-ic{width:40px;height:40px}
-.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp2);padding:var(--sp4);border:1px solid var(--line);border-radius:var(--r);background:var(--bg);position:relative}
-.words span{display:flex;gap:var(--sp2);padding:6px 10px;border-radius:6px;background:var(--s2);font-weight:500}
-.words span i{font-style:normal;color:var(--dim);min-width:1.5em;font-variant-numeric:tabular-nums}
-.words.hid span{filter:blur(6px);user-select:none}
-.words .reveal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(18,19,18,.35);border:0;border-radius:var(--r);color:var(--ink);font-weight:600}
-.chk{display:flex;gap:var(--sp3);align-items:center;margin-top:var(--sp4);font-size:14px;cursor:pointer;min-height:44px}
-.chk input{width:20px;height:20px;accent-color:var(--acc)}
-textarea.inp{height:auto;min-height:112px;padding:var(--sp3) 14px;resize:vertical;line-height:1.5}
-.pw{position:relative}
-.pw .ibtn{position:absolute;right:8px;top:10px}
-.derive{display:grid;gap:var(--sp3);margin-top:var(--sp2)}
-.derive div{display:flex;align-items:center;gap:var(--sp3);font-size:14px;color:var(--mut)}
-.derive div.d{color:var(--ink)}
-.derive div.d>span:first-child{color:var(--acc)}
-@media (max-width:1100px){.c8,.c7,.c5,.c4{grid-column:span 6}.c8.wide{grid-column:span 12}}
-@media (max-width:900px){
-.app{grid-template-columns:minmax(0,1fr)}
-.side{position:fixed;z-index:30;left:0;top:0;width:280px;transform:translateX(-100%);transition:transform .25s}
-body.drawer .side{transform:none}
-body.drawer .over{display:block}
-.menu{display:inline-grid}
-.top{padding:0 16px}
-.view{padding:var(--sp5) var(--sp4)}
-.alarms{padding:var(--sp4) var(--sp4) 0}
-.alarm{grid-template-columns:auto minmax(0,1fr)}
-.al-act{grid-column:1/-1;justify-content:flex-start}
-.c8,.c7,.c6,.c5,.c4{grid-column:span 12}
-.poll span{display:none}
-.tx.open .tx-b{grid-template-columns:minmax(0,1fr)}
-.why{border-left:0;border-top:1px solid var(--line)}
-.set{grid-template-columns:minmax(0,1fr);gap:12px}
+/* VOICE  a calm private passbook: plain sentences, nothing technical up front
+   IDEA   one balance, a ledger of what happened, and a key that changes after every line
+   PICTURE the large serif balance with the quantum safe seal under it
+   COLOUR beige ground, paper surfaces, ink for primary actions, one deep green for success
+   TYPE   Instrument Serif for titles and numbers, Inter Tight for the interface, mono only for addresses
+   LAYOUT one centred column to 760px; top bar on desktop, bottom tab bar under 720px */
+
+/* Rotor design tokens. One source for the landing page, the mock and the app. */
+:root {
+  /* Surfaces: warm beige, light theme only */
+  --bg: #f3ede2;
+  --bg-deep: #ebe3d5;
+  --surface: #faf6ee;
+  --raised: #fffdf8;
+  --line: #e2d9c9;
+  --line-strong: #cfc4b0;
+
+  /* Ink */
+  --ink: #1b1915;
+  --ink-2: #4a453c;
+  --muted: #7d766a;
+  --on-ink: #f7f2e8;
+
+  /* One accent, used sparingly: primary actions are ink, not colour */
+  --accent: #26503a;
+  --accent-soft: #dfe8dc;
+  --warn: #9a6a14;
+  --warn-soft: #f3e6c8;
+  --danger: #a23a2a;
+  --danger-soft: #f3dcd5;
+
+  /* Type: serif display for headlines and large numbers, quiet sans for interface */
+  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-ui: "Inter Tight", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 112px;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --radius-pill: 999px;
+
+  /* Depth is a hairline and a soft shadow, never a glow */
+  --shadow-1: 0 1px 0 rgba(27, 25, 21, 0.04), 0 8px 24px -12px rgba(27, 25, 21, 0.12);
+  --shadow-2: 0 1px 0 rgba(27, 25, 21, 0.05), 0 24px 60px -24px rgba(27, 25, 21, 0.22);
+
+  --measure: 62ch;
+  --page: 1120px;
 }
-@media (max-width:640px){
-.who b{display:none}
-.tx-h{grid-template-columns:36px minmax(0,1fr) auto 20px}
-.tx-h .tx-amt{display:none}
-.nm{grid-template-columns:40px minmax(0,1fr)}
-.nm .nm-a,.nm .recs{grid-column:2}
-.tbl .hide-s{display:none}
-.tbl th,.tbl td{padding:12px 14px}
-.stepper{flex-wrap:wrap;gap:10px}
-.inrow,.rule-l{grid-template-columns:1fr}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-ui);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.page:focus,.page:focus-visible{outline:none}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:var(--font-mono);font-size:.88em;letter-spacing:-.01em}
+.mut{color:var(--muted)}
+.serif{font-family:var(--font-display);font-weight:400}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:balance}
+
+/* Top bar */
+.bar{position:sticky;top:0;z-index:20;background:rgba(243,237,226,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:var(--page);margin:0 auto;height:68px;padding:0 var(--space-5);display:flex;align-items:center;gap:var(--space-6)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--font-display);font-size:26px;line-height:1}
+.nav{display:flex;gap:var(--space-1)}
+.nav a{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--radius-pill);text-decoration:none;color:var(--ink-2);font-size:15px;font-weight:500}
+.nav a:hover{background:var(--bg-deep);color:var(--ink)}
+.nav a[aria-current=page]{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.nav a svg{display:none}
+.cnt{min-width:20px;height:20px;padding:0 6px;border-radius:var(--radius-pill);background:var(--warn-soft);color:var(--warn);font-size:12px;font-weight:600;display:inline-grid;place-items:center}
+.fees{margin-left:auto;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius-pill);background:none;color:var(--ink-2);font-size:14px}
+.fees:hover{border-color:var(--line-strong);background:var(--surface)}
+.fees i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.fees.low{border-color:#e3cf9e;background:var(--warn-soft);color:var(--warn)}
+.fees.low i{background:var(--warn)}
+
+.page{max-width:760px;margin:0 auto;padding:var(--space-7) var(--space-5) var(--space-9)}
+.ph{margin-bottom:var(--space-6)}
+.ph h1{font-size:clamp(36px,6vw,46px);line-height:1.05}
+.ph p{margin:var(--space-2) 0 0;color:var(--ink-2);max-width:var(--measure)}
+.sec{margin-top:var(--space-7)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-3)}
+.sec-h h2{font-size:28px;line-height:1.1}
+.link{color:var(--ink-2);font-size:15px;font-weight:500;text-underline-offset:4px;background:none;border:0;padding:0;text-decoration:underline;text-decoration-color:var(--line-strong)}
+.link:hover{color:var(--ink);text-decoration-color:var(--ink)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 24px;border-radius:var(--radius-pill);border:1px solid transparent;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s}
+.btn-p{background:var(--ink);color:var(--on-ink)}
+.btn-p:hover{background:#34302a}
+.btn-q{background:transparent;border-color:var(--line-strong);color:var(--ink)}
+.btn-q:hover{background:var(--raised);border-color:var(--ink-2)}
+.btn-d{background:transparent;border-color:#e0b8ad;color:var(--danger)}
+.btn-d:hover{background:var(--danger-soft)}
+.btn-s{height:38px;padding:0 16px;font-size:14px}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.ok-state{border-color:var(--accent)!important;color:var(--accent)!important}
+
+/* Home */
+.hero{padding:var(--space-4) 0 0}
+.hero .who-l{color:var(--muted);font-size:15px}
+.big{font-family:var(--font-display);font-size:clamp(64px,13vw,104px);line-height:.95;letter-spacing:-.02em;margin:var(--space-2) 0 var(--space-4)}
+.assets{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);font-size:17px;color:var(--ink-2)}
+.assets span b{font-weight:500;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-6)}
+.seal{display:flex;align-items:center;gap:var(--space-3);margin-top:var(--space-6);padding-top:var(--space-5);border-top:1px solid var(--line);color:var(--ink-2);font-size:15px}
+.seal svg{flex:none;color:var(--accent)}
+.seal b{font-weight:600;color:var(--accent)}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius-l);box-shadow:var(--shadow-1);padding:var(--space-5)}
+.wait-card{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;border-color:#e6d4a8;background:#fdf7ea}
+.wait-card h2{font-size:24px;line-height:1.15}
+.wait-card p{margin:4px 0 0;color:var(--ink-2)}
+
+/* Ledger rows */
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--space-4);align-items:center;width:100%;padding:var(--space-4) var(--space-2);margin:0;background:none;border:0;border-top:1px solid var(--line);text-align:left;border-radius:0}
+.rows li:first-child .row{border-top:0}
+button.row:hover{background:var(--surface)}
+.row .s{font-size:16px;line-height:1.4}
+.row small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.res{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.res.bad{color:var(--danger)}
+.res.good{color:var(--accent)}
+.res.warn{color:var(--warn)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg-deep);color:var(--ink);font-family:var(--font-display);font-size:19px;line-height:1}
+.av.you{background:var(--ink);color:var(--on-ink)}
+.av.lg{width:56px;height:56px;font-size:28px}
+.day{margin:var(--space-6) 0 var(--space-1);font-size:14px;font-weight:600;color:var(--muted)}
+.day:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-5)}
+.chip{height:38px;padding:0 16px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:none;color:var(--ink-2);font-size:14px;font-weight:500}
+.chip:hover{border-color:var(--ink-2);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.empty{padding:var(--space-6) 0;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
+
+/* Approvals */
+.appr{margin-bottom:var(--space-4)}
+.appr .t{font-family:var(--font-display);font-size:26px;line-height:1.2}
+.appr p{margin:var(--space-2) 0 0;color:var(--ink-2)}
+.appr-f{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap;margin-top:var(--space-5)}
+.hint{color:var(--muted);font-size:14px}
+.block{margin-top:var(--space-3);color:var(--warn);font-size:14px}
+
+/* Agents */
+.ag{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:var(--space-4);align-items:center;padding:var(--space-5) var(--space-2);border-top:1px solid var(--line);text-decoration:none}
+.ag:first-child{border-top:0}
+a.ag:hover{background:var(--surface)}
+.ag h3{font-size:26px;line-height:1.1}
+.key{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:14px;color:var(--ink-2)}
+.key .hint{font-size:13px}
+.ibtn{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--muted)}
+.ibtn:hover{background:var(--bg-deep);color:var(--ink)}
+.state{font-size:14px;font-weight:500;color:var(--accent);white-space:nowrap}
+.state.off{color:var(--muted)}
+.chev{color:var(--muted)}
+.lims{display:grid;gap:var(--space-5)}
+.lim p{margin:0 0 var(--space-2);font-size:16px}
+.lim .sp{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:6px}
+.meter{height:6px;border-radius:99px;background:var(--bg-deep);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.meter.hi i{background:var(--warn)}
+.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:var(--space-5);color:var(--ink-2);text-decoration:none;font-size:15px}
+.back:hover{color:var(--ink)}
+.danger-zone{margin-top:var(--space-8);padding-top:var(--space-5);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap}
+.danger-zone p{margin:0;color:var(--muted);font-size:14px;max-width:44ch}
+
+/* Settings */
+.set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--space-5);padding:var(--space-5) 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set h3{font-family:var(--font-ui);font-size:15px;font-weight:600}
+.set>div:first-child p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--space-2) var(--space-5);margin:0;font-size:15px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.fee-bal{font-family:var(--font-display);font-size:40px;line-height:1}
+.fee-bal.low{color:var(--warn)}
+.note{padding:var(--space-3) var(--space-4);border-radius:var(--radius-m);font-size:14px;line-height:1.5}
+.note-warn{background:var(--warn-soft);color:#5e420c}
+.demo{display:grid;gap:0}
+.demo-r{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;padding:var(--space-3) 0;border-top:1px solid var(--line)}
+.demo-r:first-child{border-top:0}
+.demo-r span{font-size:15px}
+.demo-r small{display:block;color:var(--muted);font-size:13px}
+details.tuck{margin-top:var(--space-8);border-top:1px solid var(--line);padding-top:var(--space-4)}
+details summary{cursor:pointer;color:var(--ink-2);font-weight:500;font-size:15px;list-style:none;display:flex;align-items:center;gap:6px;min-height:36px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:4px}
+details[open] summary::before{transform:rotate(45deg)}
+
+/* Fee wallet panel */
+.fw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-5);align-items:center;padding:var(--space-5);border:1px solid var(--line);border-radius:var(--radius-m);background:var(--surface)}
+.fw-qr{width:104px;height:104px;border-radius:var(--radius-s);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.fw-qr svg{display:block}
+.fw-l{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.fw-addr{font-family:var(--font-mono);font-size:16px;line-height:1.5;word-break:break-all;user-select:all}
+.fw-act{margin-top:var(--space-3)}
+.fw-st{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:var(--space-3);align-items:center;margin-top:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-m);background:var(--bg-deep);font-size:15px}
+.fw-st b{display:block;font-weight:600}
+.fw-st .hint{display:block;font-size:13px}
+.fw-st.got{background:var(--accent-soft)}
+.fw-st.got b,.fw-st.got>span:first-child{color:var(--accent)}
+.fw-dot{width:9px;height:9px;margin:0 5px;border-radius:50%;background:var(--warn);animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.25}}
+.fw-go{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap;justify-content:flex-end}
+.fw-go .link{font-size:14px}
+
+/* Alarms */
+.alarms:empty{display:none}
+.alarms{max-width:760px;margin:0 auto;padding:var(--space-5) var(--space-5) 0;display:grid;gap:var(--space-3)}
+.alarm{padding:var(--space-4) var(--space-5);border-radius:var(--radius-m);border:1px solid}
+.alarm b{display:block;font-weight:600}
+.alarm p{margin:4px 0 0;font-size:15px}
+.alarm .a{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-3)}
+.alarm-warn{background:var(--warn-soft);border-color:#e3cf9e;color:#5e420c}
+.alarm-err{background:var(--danger-soft);border-color:#e0b8ad;color:#6b2419}
+.alarm .btn{height:36px;font-size:14px;padding:0 16px;border-color:currentColor;color:inherit;background:transparent}
+
+/* Sheet */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(27,25,21,.32);display:none;place-items:center;padding:var(--space-4)}
+.scrim.show{display:grid}
+.sheet{width:min(500px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--raised);border-radius:var(--radius-l);box-shadow:var(--shadow-2);padding:var(--space-6)}
+.sh-h{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-5)}
+.sh-h h2{font-size:32px;line-height:1.1}
+.sh-h p{margin:6px 0 0;color:var(--ink-2)}
+.sh-f{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-6)}
+.sheet .kv{padding:var(--space-4) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sheet details{margin-top:var(--space-4)}
+.tech{margin-top:var(--space-3);font-size:13px;gap:6px var(--space-4)}
+.tech dd{font-family:var(--font-mono);font-size:12.5px}
+.tech a{color:var(--ink-2)}
+.field{display:grid;gap:6px;margin-bottom:var(--space-4)}
+.field label{font-size:14px;font-weight:500;color:var(--ink-2)}
+.inp{height:48px;padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--radius-m);background:var(--raised);font-size:16px;width:100%}
+.inp:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,25,21,.08)}
+.inp[aria-invalid=true]{border-color:var(--danger)}
+textarea.inp{height:auto;min-height:110px;padding:var(--space-3) 14px;resize:vertical;line-height:1.5}
+.err{color:var(--danger);font-size:13px}
+.err:empty{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+.prog{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-4)}
+.prog li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--space-3);align-items:center;font-size:17px;color:var(--muted)}
+.prog li .m{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line-strong);display:grid;place-items:center}
+.prog li.now{color:var(--ink)}
+.prog li.now .m{border-color:var(--ink)}
+.prog li.done{color:var(--ink)}
+.prog li.done .m{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+.cdn{color:var(--muted);font-size:15px;margin-left:6px}
+.spin{width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;display:grid;gap:8px;width:min(440px,calc(100% - 32px))}
+.toast{padding:12px 18px;border-radius:var(--radius-m);background:var(--ink);color:var(--on-ink);font-size:15px;box-shadow:var(--shadow-2)}
+.toast.bad{background:var(--danger)}
+
+/* Onboarding */
+body.onboarding .app{display:none}
+.onb{display:none;min-height:100vh;padding:var(--space-5) var(--space-4) var(--space-8)}
+body.onboarding .onb{display:block}
+.onb-top{max-width:560px;margin:0 auto var(--space-7);display:flex;align-items:center;justify-content:space-between}
+.onb-c{max-width:560px;margin:0 auto}
+.onb-c h1{font-size:clamp(38px,7vw,52px);line-height:1.05}
+.onb-c .lead{margin:var(--space-3) 0 var(--space-6);color:var(--ink-2);font-size:17px;max-width:var(--measure)}
+.step-n{font-size:14px;color:var(--muted);margin-bottom:var(--space-3)}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-m);background:var(--raised);position:relative}
+.words span{display:flex;gap:var(--space-2);padding:8px 10px;border-radius:var(--radius-s);background:var(--surface);font-weight:500}
+.words span i{font-style:normal;color:var(--muted);min-width:1.5em;font-variant-numeric:tabular-nums}
+.words.hid span{filter:blur(6px);user-select:none}
+.words .reveal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(250,246,238,.4);border:0;border-radius:var(--radius-m);font-weight:600}
+.chk{display:flex;gap:var(--space-3);align-items:center;margin-top:var(--space-4);font-size:15px;cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--ink)}
+.onb-f{display:flex;justify-content:space-between;gap:var(--space-3);margin-top:var(--space-6)}
+.onb-f .btn-p{margin-left:auto}
+.choice{display:grid;gap:var(--space-3)}
+.derive{display:grid;gap:var(--space-3)}
+.derive div{display:flex;align-items:center;gap:var(--space-3);color:var(--muted);font-size:16px}
+.derive div.d{color:var(--ink)}
+.derive div.d>span:first-child{color:var(--accent)}
+
+.tabbar{display:none}
+@media (max-width:720px){
+.nav{display:none}
+.bar-in{height:60px;padding:0 var(--space-4)}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(250,246,238,.97);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar a{display:grid;justify-items:center;gap:2px;padding:6px 0;text-decoration:none;color:var(--muted);font-size:12px;font-weight:500;position:relative;border-radius:10px}
+.tabbar a[aria-current=page]{color:var(--ink)}
+.tabbar .cnt{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;font-size:11px}
+.page{padding:var(--space-6) var(--space-4) 120px}
+.alarms{padding:var(--space-4) var(--space-4) 0}
+.toasts{bottom:88px}
+.set{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}
+.scrim{place-items:end center;padding:0}
+.sheet{width:100%;border-radius:var(--radius-l) var(--radius-l) 0 0;padding:var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));max-height:92dvh}
+}
+@media (max-width:520px){
+.fw{grid-template-columns:minmax(0,1fr);padding:var(--space-4)}
+.fw-qr{display:none}
+.fw-st{grid-template-columns:20px minmax(0,1fr)}
+.fw-go{grid-column:2;justify-content:flex-start}
 .words{grid-template-columns:repeat(2,minmax(0,1fr))}
-.agents{grid-template-columns:minmax(0,1fr)}
+.two{grid-template-columns:1fr}
+.fees .fl{display:none}
+.ag{grid-template-columns:44px minmax(0,1fr) auto;gap:var(--space-3)}
+.ag .av.lg{width:44px;height:44px;font-size:22px}
+.ag h3{font-size:22px}
+.acts .btn{flex:1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="over" data-act="drawer-close"></div>
-  <aside class="side" id="side" aria-label="Wallet navigation">
-    <a class="brand" href="#home" aria-label="Rotor home">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#303033" stroke-width="2"/><path d="M15 2a13 13 0 0 1 12.36 9" fill="none" stroke="#12FF80" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="15" r="5.5" fill="#12FF80"/><circle cx="15" cy="15" r="2" fill="#121312"/></svg>
-      <b>rotor</b>
-    </a>
-    <div class="acct" id="acct"></div>
-    <button class="btn btn-p btn-w newbtn" id="newBtn" data-act="send">New action</button>
-    <nav class="nav" id="nav"></nav>
-    <div class="side-foot">Testnet build. Balances and prices are sample data.</div>
-  </aside>
-  <div class="main">
-    <header class="top">
-      <button class="ibtn menu" data-act="drawer" aria-label="Open navigation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <h1 id="title">Home</h1>
-      <div class="top-r">
-        <button class="flightpill" id="pill" data-act="open-flight"></button>
-        <div class="poll" id="poll" title="The chain is read every 5 seconds"><i></i><span>Synced with Hedera</span></div>
-        <div class="who" id="who"></div>
-      </div>
-    </header>
-    <div class="alarms" id="alarms"></div>
-    <main class="view" id="view" tabindex="-1"></main>
-  </div>
+  <header class="bar"><div class="bar-in">
+    <a class="brand" href="#home" aria-label="Rotor home"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="#1b1915" stroke-width="1.6"/><circle cx="13" cy="2.6" r="2.6" fill="#26503a"/></svg>Rotor</a>
+    <nav class="nav" id="nav" aria-label="Main"></nav>
+    <button class="fees" id="fees" data-act="topup"></button>
+  </div></header>
+  <div class="alarms" id="alarms"></div>
+  <main class="page" id="view" tabindex="-1"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
 </div>
 <div class="onb" id="onb"></div>
-<div class="scrim" id="scrim"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
+<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" id="sheet"></div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script>
 {
-const NOW = Date.now();
-const MIN = 60000, HR = 3600000;
-const WAIT = 10000, SIGN_MS = 900, REVEAL_MS = 1400;
-const PRICE = {HBAR: 0.2843, USDC: 1, SAUCE: 0.0412};
+const MIN = 60000, HR = 3600000, DAY = 24 * HR, NOW = Date.now();
+const WAIT = 10000, SIGN_MS = 900, DONE_MS = 1300;
+const PRICE = {HBAR: 0.2843, USDC: 1};
+const FEE_PER = 7.5, FEE_LOW = 30, FEE_SUGGEST = 150, FAUCET = 100;
 const ICON = {
-  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  assets:'<circle cx="9" cy="9" r="6"/><path d="M15.5 9.2A6 6 0 1 1 9.2 15.5"/>',
-  tx:'<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>',
-  agents:'<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V3M9 13h.01M15 13h.01"/>',
-  names:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
-  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.6 14H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
-  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  chev:'<path d="M6 9l6 6 6-6"/>',
-  swap:'<path d="M4 8h13l-4-4M20 16H7l4 4"/>',
-  send:'<path d="M5 19L19 5M9 5h10v10"/>',
-  check:'<path d="M5 12l5 5L20 7"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>',
-  x:'<path d="M6 6l12 12M18 6L6 18"/>',
-  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
-  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
-  inbox:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
-  minus:'<path d="M5 12h14"/>'
+  home:'<path d="M4 11l8-6.5 8 6.5v8.5a.5.5 0 0 1-.5.5H14v-6h-4v6H4.5a.5.5 0 0 1-.5-.5z"/>',
+  activity:'<path d="M5 6h14M5 12h14M5 18h9"/>',
+  approvals:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+  agents:'<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="8.5" r="2.4"/><path d="M16.5 13.6c2.2.1 3.7 1.5 4.1 4"/>',
+  prefs:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  copy:'<rect x="9" y="9" width="10.5" height="10.5" rx="2"/><path d="M5.5 14.5V6a1.5 1.5 0 0 1 1.5-1.5h8.5"/>',
+  check:'<path d="M5.5 12.5l4.2 4.2L18.5 8"/>',
+  chev:'<path d="M9.5 6l6 6-6 6"/>',
+  back:'<path d="M14.5 6l-6 6 6 6"/>',
+  x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
 };
-const ic = (n, s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const ic = (n, s = 18, w = 1.6) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function hex(seed, n=40){let out='',h=2166136261;for(let k=0;out.length<n;k++){const s=seed+':'+k;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}out+=h.toString(16).padStart(8,'0')}return out.slice(0,n)}
+function hex(seed, n = 40){ let out = '', h = 2166136261; for (let k = 0; out.length < n; k++) { const s = seed + ':' + k; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } out += h.toString(16).padStart(8, '0'); } return out.slice(0, n); }
 const addr = s => '0x' + hex(s);
-const tx = s => '0x' + hex('tx' + s, 64);
-const short = a => a.slice(0,6) + '…' + a.slice(-4);
-const fmt = (n,d=2) => Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-const usd = n => '$' + fmt(n,2);
-const amt = (n,t) => fmt(n, t==='HBAR' ? (n%1 ? 2 : 0) : 2) + ' ' + t;
-function ago(t){const d=Math.max(0,Date.now()-t);if(d<45000)return 'just now';if(d<HR)return Math.round(d/MIN)+' min ago';if(d<24*HR)return Math.round(d/HR)+' h ago';return new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
-const clock = t => new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-function left(ms){if(ms<=0)return 'Expired';const h=Math.floor(ms/HR),m=Math.floor(ms%HR/MIN),s=Math.floor(ms%MIN/1000);return h?`${h} h ${String(m).padStart(2,'0')} min left`:`${m} min ${String(s).padStart(2,'0')} s left`}
-function avatar(seed, size=32){const h=hex('av'+seed,32);const cols=['#12FF80','#5FDDFF','#FFB547','#B79CFF','#FF8FA3'];const c=cols[parseInt(h.slice(20,24),16)%cols.length];let r='';for(let y=0;y<5;y++)for(let x=0;x<3;x++){if(parseInt(h[1+y*3+x],16)%2){r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;if(x<2)r+=`<rect x="${4-x}" y="${y}" width="1" height="1"/>`}}return `<svg class="av" width="${size}" height="${size}" viewBox="-1 -1 7 7" aria-hidden="true"><rect x="-1" y="-1" width="7" height="7" fill="#242424"/><g fill="${c}">${r}</g></svg>`}
+const txh = s => '0x' + hex('tx' + s, 64);
+const short = a => a.slice(0, 6) + '…' + a.slice(-4);
+const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const amt = (n, t) => fmt(n, Number.isInteger(+(+n).toFixed(2)) ? 0 : 2) + ' ' + t;
+const usd = n => '$' + fmt(n, 2);
+const clock = t => new Date(t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+function dayLabel(t){ const d = new Date(t), n = new Date(); const k = x => x.toDateString(); if (k(d) === k(n)) return 'Today'; const y = new Date(n); y.setDate(n.getDate() - 1); if (k(d) === k(y)) return 'Yesterday'; return d.toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'}); }
+function left(ms){ if (ms <= 0) return 'Expired'; const h = Math.floor(ms / HR), m = Math.floor(ms % HR / MIN); return h ? `Expires in ${h} h ${m} min` : `Expires in ${m} min`; }
 
-const W = {name:'kestrel.eth', account: addr('kestrel-account'), hid:'0.0.5184372', topic:'0.0.5184390'};
+/* Sample data. Testnet amounts, not real funds. */
+const W = {name:'Trading wallet', account:addr('rotor-wallet-sample'), hid:'0.0.5184372'};
 const S = {
-  bal:{HBAR:48250, USDC:6412.55},
-  retired:0,
-  signers:[
-    {id:0,name:'owner',label:'Owner',idx:13},
-    {id:1,name:'agent1',label:'Momentum',idx:57,status:'active',rules:[{t:'HBAR',per:2000,day:10000,spent:6200},{t:'USDC',per:300,day:1500,spent:420}]},
-    {id:2,name:'agent2',label:'Mean reversion',idx:88,status:'active',rules:[{t:'HBAR',per:2000,day:8000,spent:1500},{t:'USDC',per:500,day:2000,spent:120}]},
-    {id:3,name:'agent3',label:'Breakout',idx:41,status:'active',rules:[{t:'HBAR',per:1000,day:4000,spent:0},{t:'USDC',per:250,day:1000,spent:250}]}
+  bal:{HBAR:1240, USDC:318.5},
+  fee:{addr:addr('rotor-fee-wallet-sample'), id:'0.0.5184311', bal:112.5},
+  you:{id:0, name:'You', idx:14},
+  agents:[
+    {id:1, name:'Kestrel', idx:57, on:true, rules:{HBAR:{per:5, day:30, spent:15}, USDC:{per:2, day:10, spent:1.42}}},
+    {id:2, name:'Heron', idx:88, on:true, rules:{HBAR:{per:10, day:60, spent:18}, USDC:{per:3, day:15, spent:3}}},
+    {id:3, name:'Wren', idx:41, on:true, rules:{HBAR:{per:4, day:20, spent:0}, USDC:{per:1, day:5, spent:0}}}
   ],
-  queue:[
-    {pid:7,agent:2,tin:'HBAR',tout:'USDC',amt:4000,min:1121.4,at:NOW-14*MIN,exp:NOW-14*MIN+24*HR,hid:'h2',why:'HBAR is 2.4 standard deviations above its 4 hour mean. Selling into strength; this size is over my per action limit, so it waits for you.'},
-    {pid:8,agent:1,tin:'USDC',tout:'HBAR',amt:900,min:3150,at:NOW-52*MIN,exp:NOW-52*MIN+24*HR,hid:'h4',why:'Momentum turned up on the 1 hour chart after a higher low. Buying back HBAR with 900 USDC, three times my per action limit.'}
+  waiting:[
+    {pid:7, agent:2, tin:'HBAR', tout:'USDC', amt:25, min:7.05, exp:NOW + 23*HR + 46*MIN},
+    {pid:8, agent:1, tin:'USDC', tout:'HBAR', amt:4, min:13.9, exp:NOW + 23*HR + 8*MIN}
   ],
-  hist:[],
-  flights:[],
-  filter:'All', open:new Set(), tab:'queue',
-  rotated:{}, booted:false, namesLoaded:false, fadeNext:true,
-  alarm:{stalled:null, compromised:null}
+  past:[
+    {pid:6, agent:1, text:"You approved Kestrel's swap of 12 HBAR for 3.40 USDC", res:'Approved', t:NOW - 27*HR},
+    {pid:5, agent:3, text:"Wren's swap of 9 HBAR for USDC expired before you approved it", res:'Expired', t:NOW - 50*HR}
+  ],
+  hist:[], flights:[], filter:'all', fadeKey:'',
+  alarm:{stalled:null, comp:null}
 };
-S.retired = 13 + 57 + 88 + 41 + 6;
-const sg = id => S.signers.find(s => s.id === id);
-const ens = s => s.id === 0 ? `owner.${W.name}` : `${s.name}.${W.name}`;
-const keyAddr = (s, i) => addr(`${s.name}#${i}`);
-const cur = s => keyAddr(s, s.idx);
-const total = () => S.bal.HBAR*PRICE.HBAR + S.bal.USDC*PRICE.USDC;
-const ownerBusy = () => !!S.alarm.compromised || S.flights.some(f => f.signer === 0 && f.step < 3);
-
-function H(o){return Object.assign({id:'h'+Math.random().toString(36).slice(2,8),commit:tx(o.id||Math.random()),reveal:tx('r'+(o.id||Math.random()))},o)}
+const ag = id => S.agents.find(a => a.id === id);
+const signer = id => id === 0 ? S.you : ag(id);
+const nameOf = id => id === 0 ? 'You' : ag(id).name;
+const liveKey = s => addr(`${s.name}#${s.idx}`);
+const total = () => S.bal.HBAR * PRICE.HBAR + S.bal.USDC * PRICE.USDC;
+const ownerBusy = () => !!S.alarm.comp || S.flights.some(f => f.who === 0 && f.step < 3);
+const feeLow = () => S.fee.bal < FEE_LOW;
+const feeActs = () => Math.floor(S.fee.bal / FEE_PER);
+function H(o){ const id = o.id || 'h' + Math.random().toString(36).slice(2, 8); return Object.assign({id, commit:txh(id), reveal:txh('r' + id), result:'Done'}, o); }
 S.hist = [
-  H({id:'h1',t:NOW-6*MIN,signer:1,keyNo:57,type:'Swap',status:'Executed',title:'Swap 1,500 HBAR for 425.10 USDC',tin:'HBAR',tout:'USDC',why:'HBAR up 2.1% in an hour on rising volume. Taking a third of the position into USDC.'}),
-  H({id:'h2',t:NOW-14*MIN,signer:2,keyNo:88,type:'Swap',status:'Waiting',title:'Swap 4,000 HBAR for at least 1,121.40 USDC',tin:'HBAR',tout:'USDC',pid:7,note:'Over the per action limit of 2,000 HBAR. Waiting for the owner as pending #7.',why:S.queue[0].why}),
-  H({id:'h3',t:NOW-38*MIN,signer:3,keyNo:41,type:'Swap',status:'Refused',title:'Swap 250 USDC for SAUCE',tin:'USDC',tout:'SAUCE',reason:'not_allowed_token',why:'SAUCE is breaking out of a three day range on the highest volume this week.'}),
-  H({id:'h4',t:NOW-52*MIN,signer:1,keyNo:56,type:'Swap',status:'Waiting',title:'Swap 900 USDC for at least 3,150 HBAR',tin:'USDC',tout:'HBAR',pid:8,note:'Over the per action limit of 300 USDC. Waiting for the owner as pending #8.',why:S.queue[1].why}),
-  H({id:'h5',t:NOW-3*HR,signer:0,keyNo:13,type:'Transfer',status:'Executed',title:'Send 2,000 USDC to treasury.kestrel.eth',tin:'USDC'}),
-  H({id:'h6',t:NOW-5*HR,signer:2,keyNo:87,type:'Swap',status:'Failed',title:'Swap 120 USDC for at least 426 HBAR',tin:'USDC',tout:'HBAR',reason:'The exchange returned less than the minimum out',why:'Small add on a dip below the 4 hour mean.'}),
-  H({id:'h7',t:NOW-27*HR,signer:0,keyNo:12,type:'AddAgent',status:'Executed',title:'Add agent3.kestrel.eth (Breakout)'}),
-  H({id:'h8',t:NOW-29*HR,signer:2,keyNo:86,type:'Swap',status:'Executed',title:'Swap 1,500 HBAR for 418.65 USDC',tin:'HBAR',tout:'USDC',why:'Fading a 3% spike that came on thin volume.'})
+  H({id:'h1', t:NOW - 6*MIN, who:1, keyNo:57, text:'Kestrel swapped 4 HBAR for 1.13 USDC', head:'4 HBAR for 1.13 USDC'}),
+  H({id:'h2', t:NOW - 38*MIN, who:3, keyNo:41, text:'Wren tried to buy SAUCE', head:'2 USDC for SAUCE', result:'Refused', why:'Wren may only trade HBAR and USDC. Nothing moved.'}),
+  H({id:'h3', t:NOW - 3*HR, who:0, keyNo:14, text:`You sent 12 HBAR to ${short(addr('friend'))}`, head:'12 HBAR sent'}),
+  H({id:'h4', t:NOW - 5*HR, who:2, keyNo:87, text:"Heron's swap of 3 USDC for HBAR did not go through", head:'3 USDC for HBAR', result:'Failed', why:'The price moved past the limit Heron set. Nothing moved.'}),
+  H({id:'h5', t:NOW - 9*HR, who:2, keyNo:86, text:'Heron swapped 8 HBAR for 2.27 USDC', head:'8 HBAR for 2.27 USDC'}),
+  H({id:'h6', t:NOW - 27*HR, who:0, keyNo:13, text:"You approved Kestrel's swap of 12 HBAR for 3.40 USDC", head:'12 HBAR for 3.40 USDC', appr:1}),
+  H({id:'h7', t:NOW - 29*HR, who:0, text:'You received 200 HBAR', head:'200 HBAR received', incoming:true}),
+  H({id:'h8', t:NOW - 50*HR, who:0, keyNo:12, text:'You added Wren as an agent', head:'Wren added'})
 ];
 
-const ROUTES = [['home','Home','home'],['assets','Assets','assets'],['transactions','Transactions','tx'],['agents','Agents','agents'],['names','Names','names'],['preferences','Settings','settings']];
-function route(){const h=location.hash.slice(1);if(h==='history'){S.tab='history';return 'transactions'}if(h==='queue'){S.tab='queue';return 'transactions'}return ROUTES.some(r=>r[0]===h)?h:'home'}
+const ROUTES = [['home','Home','home'],['activity','Activity','activity'],['approvals','Approvals','approvals'],['agents','Agents','agents'],['preferences','Settings','prefs']];
+function route(){ const h = location.hash.slice(1); if (/^agent-\d+$/.test(h) && ag(+h.slice(6))) return h; return ROUTES.some(r => r[0] === h) ? h : 'home'; }
 
-function renderSide(){
-  const o = sg(0);
-  document.getElementById('acct').innerHTML = `
-    <div class="acct-top">${avatar(W.account,40)}<div style="min-width:0"><div class="acct-name">${W.name}</div>
-    <div class="acct-addr"><span class="num">${short(W.account)}</span>
-    <button class="ibtn" data-act="copy" data-v="${W.account}" aria-label="Copy account address">${ic('copy',15)}</button>
-    <a class="ibtn" href="https://hashscan.io/testnet/contract/${W.hid}" target="_blank" rel="noopener" aria-label="Open on HashScan">${ic('ext',15)}</a></div></div></div>
-    <div class="acct-val num">${S.booted?usd(total()):'<span class="sk" style="width:120px;height:22px"></span>'}</div>
-    <div class="chips"><span class="chip chip-net"><i></i>Hedera testnet</span><span class="chip chip-q">${ic('shield',14)}Quantum safe</span></div>`;
-  const r = route();
-  document.getElementById('nav').innerHTML = ROUTES.map(([k,l,i]) => `<a href="#${k}" ${k===r?'aria-current="page"':''}>${ic(i,20)}${l}${k==='transactions'&&S.queue.length?`<span class="cnt">${S.queue.length}</span>`:''}</a>`).join('');
-  document.getElementById('who').innerHTML = `${avatar(cur(o),28)}<b>owner.${W.name}</b><span class="mut num">Key ${o.idx+1}</span>`;
-  const nb = document.getElementById('newBtn'); nb.disabled = ownerBusy(); nb.title = S.alarm.compromised ? 'Owner actions are blocked by the key compromised alarm' : ownerBusy() ? 'Wait for the owner action in flight to finish' : '';
-  const f = S.flights.find(f => f.signer === 0 && f.step < 3), p = document.getElementById('pill');
-  p.classList.toggle('show', !!f);
-  if (f) p.innerHTML = `<span class="spin"></span>${f.step===1?'Committed, revealing soon':f.step===2?'Revealing':'Signing'}`;
-}
+function avatar(id, lg){ return id === 0 ? `<span class="av you ${lg?'lg':''}" aria-hidden="true">Y</span>` : `<span class="av ${lg?'lg':''}" aria-hidden="true">${ag(id).name[0]}</span>`; }
+function resTag(h){ return h.result === 'Done' ? '' : `<span class="res ${h.result==='Refused'||h.result==='Failed'?'bad':''}">${h.result}</span>`; }
+function hRow(h){ return `<li><button class="row" data-act="open" data-id="${h.id}">${avatar(h.who)}<span class="s">${esc(h.text)}<small>${dayLabel(h.t) === 'Today' ? clock(h.t) : dayLabel(h.t) + ', ' + clock(h.t)}</small></span>${resTag(h)}</button></li>`; }
+function byDay(list, row){ let last = '', out = ''; list.forEach(h => { const d = dayLabel(h.t); if (d !== last) { if (out) out += '</ul>'; out += `<h3 class="day">${d}</h3><ul class="rows">`; last = d; } out += row(h); }); return out ? out + '</ul>' : ''; }
+function copyBtn(v, label){ return `<button class="${label ? 'btn btn-q btn-s' : 'ibtn'}" data-act="copy" data-v="${v}" ${label ? '' : 'aria-label="Copy address"'}>${ic('copy', label ? 16 : 17)}${label || ''}</button>`; }
+function blockedNote(){ return S.alarm.comp ? `<p class="block">Paused until you review the key alert above.</p>` : ownerBusy() ? `<p class="block">Your last action is finishing. You can approve again in a few seconds.</p>` : ''; }
 
-function strip(){
-  const o = sg(0), n = o.idx, start = Math.max(0, n-15), cells = [];
-  for (let i = start; i < start+20; i++) cells.push(`<i class="${i<n?'r':i===n?'c':'f'}${i===n-1&&S.rotated.owner?' rot':''}" title="Key ${i+1}${i<n?', retired':i===n?', current':', not yet used'}"></i>`);
-  return `<div class="strip" aria-label="Owner keys ${start+1} to ${start+20}">${cells.join('')}</div>`;
-}
-function busyNote(){return S.alarm.compromised?`<div class="busy" style="color:var(--err)">Owner actions are blocked until the key compromised alarm is cleared.</div>`:ownerBusy()?`<div class="busy">An owner action is in flight. The next one can start when it is revealed.</div>`:''}
-function qItem(q, compact){
-  const a = sg(q.agent), r = a.rules.find(r => r.t === q.tin);
-  return `<li class="li"><span class="tx-ic">${ic('swap',18)}</span><div class="li-main"><div class="li-t">Swap ${amt(q.amt,q.tin)} for ${q.tout}</div>
-  <div class="li-s">${a.name}.${W.name}, <span data-left="${q.pid}">${left(q.exp-Date.now())}</span></div></div>
-  <button class="btn btn-p btn-sm" data-act="approve" data-pid="${q.pid}" ${ownerBusy()?'disabled':''}>Approve</button></li>`;
-}
-function hRow(h){
-  const s = sg(h.signer);
-  return `<li class="li"><span class="tx-ic">${ic(h.type==='Swap'?'swap':h.type==='Transfer'?'send':'key',18)}</span><div class="li-main"><div class="li-t">${esc(h.title)}</div><div class="li-s">${s?s.name:'signer'+h.signer}.${W.name}, ${ago(h.t)}</div></div><span class="st st-${h.status}">${h.status}</span></li>`;
-}
-
+/* Views */
 const V = {};
 V.home = () => {
-  const o = sg(0), act = S.signers.filter(s => s.id && s.status === 'active');
-  return `<div class="grid">
-  <section class="card c12 total"><div><small>Total value</small><strong class="num">${usd(total())}</strong><div class="hint" style="margin-top:6px">${amt(S.bal.HBAR,'HBAR')} and ${amt(S.bal.USDC,'USDC')} held by ${W.name}</div></div>
-    <div class="row"><button class="btn btn-p" data-act="send" ${ownerBusy()?'disabled':''}>${ic('send',16)}Send</button><a class="btn btn-s" href="#agents">${ic('plus',16)}Add agent</a></div></section>
-  <section class="card c7 wide"><div class="card-h"><h2>Owner key</h2><a class="link" href="#names">See on ENS</a></div>
-    <div class="card-b kc"><div class="kc-n"><strong class="num">Key ${o.idx+1}</strong><span class="mut">signs the next owner action, then retires</span></div>
-    ${strip()}
-    <div class="legend"><span><i style="background:#3A3B3E"></i>Retired, public key revealed</span><span><i style="background:var(--acc)"></i>Current, hidden behind its hash</span><span><i style="border:1px dashed var(--line)"></i>Not yet used</span></div></div>
-    <div class="stat2"><div><small>Keys retired by this wallet</small><b class="num">${fmt(S.retired,0)}</b></div><div><small>Current owner key address</small><b class="num" style="font-size:15px">${short(cur(o))}</b></div></div></section>
-  <section class="card c5"><div class="card-h"><h2>Pending approvals</h2><a class="link" href="#queue">View queue</a></div>
-    ${S.queue.length?`<ul class="list" style="margin-top:8px">${S.queue.map(qItem).join('')}</ul><div style="padding:0 20px 14px">${busyNote()}</div>`:`<div class="empty">${ic('inbox',32)}<b>Nothing waits for you</b><span>Swaps over an agent's per action limit appear here.</span></div>`}</section>
-  <section class="card c5"><div class="card-h"><h2>Assets</h2><a class="link" href="#assets">View all</a></div>
-    <ul class="list" style="margin-top:8px">${['HBAR','USDC'].map(t=>`<li class="li"><span class="tok tok-${t}">${t==='HBAR'?'ℏ':'$'}</span><div class="li-main"><div class="li-t">${t}</div><div class="li-s num">${amt(S.bal[t],t)}</div></div><b class="num">${usd(S.bal[t]*PRICE[t])}</b></li>`).join('')}</ul></section>
-  <section class="card c7"><div class="card-h"><h2>Agents spent today</h2><a class="link" href="#agents">Manage</a></div>
-    <ul class="list" style="margin-top:8px">${act.length?act.map(a=>{const r=a.rules[0],p=Math.min(100,r.spent/r.day*100);return `<li class="li">${avatar(cur(a),32)}<div class="li-main"><div class="li-t">${a.label} <span class="mut" style="font-weight:400">${a.name}.${W.name}</span></div><div class="bar ${p>80?'hi':''}" style="margin-top:6px"><i style="width:${p}%"></i></div></div><span class="num li-s">${fmt(r.spent,0)} / ${fmt(r.day,0)} HBAR</span></li>`}).join(''):`<li class="empty"><b>No agents</b><span>Add an agent to let it trade inside your limits.</span></li>`}</ul></section>
-  <section class="card c12"><div class="card-h"><h2>Recent activity</h2><a class="link" href="#history">View history</a></div><ul class="list" style="margin-top:8px">${S.hist.slice(0,5).map(hRow).join('')}</ul></section>
-  </div>`;
+  const w = S.waiting, latest = S.hist.slice(0, 5);
+  return `<section class="hero"><div class="who-l">${W.name}</div>
+    <div class="big num">${usd(total())}</div>
+    <div class="assets"><span><b class="num">${amt(S.bal.HBAR,'HBAR')}</b></span><span><b class="num">${amt(S.bal.USDC,'USDC')}</b></span></div>
+    <div class="acts"><button class="btn btn-p" data-act="send" ${ownerBusy()?'disabled':''}>Send</button><button class="btn btn-q" data-act="receive">Receive</button></div>
+    <div class="seal"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="15" r="9" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2.6"/><path d="M10.5 15.3l3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Quantum safe.</b> Every action is signed with a key that is used once.</span></div></section>
+  ${w.length ? `<section class="sec panel wait-card"><div><h2>Waiting for your approval</h2><p>${ag(w[0].agent).name} wants to swap ${amt(w[0].amt,w[0].tin)} for ${w[0].tout}${w.length > 1 ? `, and ${w.length - 1} more` : ''}.</p></div><a class="btn btn-q" href="#approvals">Review</a></section>` : ''}
+  <section class="sec"><div class="sec-h"><h2>Latest</h2><a class="link" href="#activity">All activity</a></div><ul class="rows">${latest.map(hRow).join('')}</ul></section>`;
 };
-V.assets = () => `<div class="ph"><div><h2>Assets</h2><p>Tokens held by ${W.name}. Agents can swap only between HBAR and USDC; any other token is refused.</p></div><button class="btn btn-p" data-act="send" ${ownerBusy()?'disabled':''}>${ic('send',16)}Send</button></div>
-  <div class="card"><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Asset</th><th class="r">Balance</th><th class="r hide-s">Price</th><th class="r">Value</th><th class="r"><span style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>
-  ${['HBAR','USDC'].map(t=>`<tr><td><div class="cell-tok"><span class="tok tok-${t}">${t==='HBAR'?'ℏ':'$'}</span><div><b>${t==='HBAR'?'Hedera':'USD Coin'}</b><div class="li-s">${t}${t==='USDC'?', HTS token 0.0.5449':''}</div></div></div></td><td class="r num">${amt(S.bal[t],t)}</td><td class="r num hide-s">${t==='HBAR'?'$0.2843':'$1.00'}</td><td class="r num"><b>${usd(S.bal[t]*PRICE[t])}</b></td><td class="r"><button class="btn btn-s btn-sm" data-act="send" data-tok="${t}" ${ownerBusy()?'disabled':''}>Send</button></td></tr>`).join('')}
-  </tbody></table></div></div>
-  <p class="hint" style="margin-top:14px">Prices are sample figures. Sending is an owner action: it signs with Key ${sg(0).idx+1} and rotates to Key ${sg(0).idx+2}.</p>`;
-
-function stepperH(f){
-  const st = f.step, secs = Math.max(0, Math.ceil((f.tCommitEnd - Date.now())/1000));
-  const one = (i, name, sub) => `<div class="stp ${st>i||st===3?'done':st===i?'now':''}"><span class="dot">${st>i||st===3?ic('check',14):i+1}</span><b>${name}</b><span>${sub}</span>${i===1&&st===1?`<div class="cd"><i data-cdbar="${f.fid}" style="width:${(1-secs/10)*100}%"></i></div>`:''}</div>`;
-  return `<div class="stepper">${one(0,'Signed',`Key ${f.keyNo}`)}${one(1,'Committed',st===1?`<span data-cd="${f.fid}">${secs}</span> s to reveal`:st>1?'Wait passed':'10 s wait')}${one(2,'Revealed',st===3?`Key ${f.keyNo} retired`:st===2?'<span class="spin"></span>':'Next key installed')}</div>`;
+V.activity = () => {
+  const f = S.filter, list = S.hist.filter(h => f === 'all' || (f === 'you' ? h.who === 0 : h.who === +f));
+  const chips = [['all','All'],['you','You']].concat(S.agents.map(a => [String(a.id), a.name]));
+  return `<div class="ph"><h1>Activity</h1></div>
+  <div class="chips" role="group" aria-label="Show">${chips.map(([k,l]) => `<button class="chip" data-act="filter" data-f="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+  ${byDay(list, hRow) || `<div class="empty"><b>Nothing here yet</b>Actions appear here as soon as they finish.</div>`}`;
+};
+function waitCard(q){
+  const a = ag(q.agent), r = a.rules[q.tin];
+  return `<article class="panel appr"><div class="t">${a.name} wants to swap ${amt(q.amt,q.tin)} for at least ${amt(q.min,q.tout)}.</div>
+    <p>It is over ${a.name}'s limit of ${amt(r.per,q.tin)} per trade.</p>
+    <div class="appr-f"><button class="btn btn-p" data-act="approve" data-pid="${q.pid}" ${ownerBusy()?'disabled':''}>Approve</button><span class="hint" data-left="${q.pid}">${left(q.exp - Date.now())}</span></div>${blockedNote()}</article>`;
 }
-function txRow(h){
-  const s = sg(h.signer), open = S.open.has(h.id);
-  const nm = s ? `${s.name==='owner'?'owner':s.name}.${W.name}` : 'removed signer';
-  const res = h.status==='Refused'?`<div class="note note-err">${ic('alert',16)}<span>Refused: ${esc(h.reason)}. Nothing moved.</span></div>`:h.status==='Failed'?`<div class="note note-err">${ic('alert',16)}<span>Failed: ${esc(h.reason)}. Nothing moved; the key is still retired.</span></div>`:h.status==='Waiting'?`<div class="note note-warn">${ic('alert',16)}<span>${esc(h.note)}</span></div>`:h.note?`<div class="note note-info">${ic('check',16)}<span>${esc(h.note)}</span></div>`:'';
-  return `<div class="tx ${open?'open':''}"><button class="tx-h" data-act="toggle" data-id="${h.id}" aria-expanded="${open}">
-    <span class="tx-ic">${ic(h.type==='Swap'?'swap':h.type==='Transfer'?'send':h.type==='RemoveAgent'?'minus':'key',18)}</span>
-    <span style="min-width:0"><span class="tx-t" style="display:block">${esc(h.title)}</span><span class="tx-s" style="display:block">${nm}, ${clock(h.t)}</span></span>
-    <span class="tx-amt tx-s">${h.type}</span><span class="st st-${h.status}">${h.status}</span><span class="chev">${ic('chev',18)}</span></button>
-    <div class="tx-b"><dl class="kv"><dt>Signer</dt><dd>${nm}</dd><dt>Key retired</dt><dd>Key ${h.keyNo}</dd><dt>Next key</dt><dd class="num">${h.next||keyAddr(s||{name:'x'},h.keyNo)}</dd>
-      <dt>Commit</dt><dd><a class="link" href="https://hashscan.io/testnet/transaction/${h.commit}" target="_blank" rel="noopener">${short(h.commit)}</a></dd>
-      <dt>Reveal</dt><dd><a class="link" href="https://hashscan.io/testnet/transaction/${h.reveal}" target="_blank" rel="noopener">${short(h.reveal)}</a></dd>
-      <dt>When</dt><dd>${new Date(h.t).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</dd></dl>
-      <div class="why">${res?`<div style="margin-bottom:14px">${res}</div>`:''}${h.why?`<h4>Agent's reason, from the audit topic</h4><p>${esc(h.why)}</p>`:`<h4>Signed by the owner</h4><p class="mut">Owner actions carry no reason and no policy.</p>`}</div></div></div>`;
-}
-V.transactions = () => {
-  const q = S.tab === 'queue';
-  const fl = S.flights.filter(f => f.step < 3 || Date.now() - f.doneAt < 2500);
-  let body;
-  if (q) {
-    body = `<h3 class="sec-t">Needs your approval</h3>` + (S.queue.length ? S.queue.map(qi => {
-      const a = sg(qi.agent), r = a.rules.find(r => r.t === qi.tin), id = 'q'+qi.pid, open = S.open.has(id);
-      return `<div class="tx ${open?'open':''}"><button class="tx-h" data-act="toggle" data-id="${id}" aria-expanded="${open}"><span class="tx-ic">${ic('swap',18)}</span>
-      <span style="min-width:0"><span class="tx-t" style="display:block">Swap ${amt(qi.amt,qi.tin)} for at least ${amt(qi.min,qi.tout)}</span><span class="tx-s" style="display:block">${a.name}.${W.name}, pending #${qi.pid}</span></span>
-      <span class="tx-amt tx-s" data-left="${qi.pid}">${left(qi.exp-Date.now())}</span><span class="st st-Waiting">Waiting</span><span class="chev">${ic('chev',18)}</span></button>
-      <div class="tx-b"><dl class="kv"><dt>Agent</dt><dd>${a.label}, ${a.name}.${W.name}</dd><dt>Limit per action</dt><dd class="num">${amt(r.per,r.t)}</dd><dt>This swap</dt><dd class="num">${amt(qi.amt,qi.tin)}, ${fmt(qi.amt/r.per,1)} times the limit</dd><dt>Created</dt><dd>${ago(qi.at)}</dd><dt>Expires</dt><dd data-left="${qi.pid}">${left(qi.exp-Date.now())}</dd></dl>
-      <div class="why"><h4>Agent's reason</h4><p>${esc(qi.why)}</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-p" data-act="approve" data-pid="${qi.pid}" ${ownerBusy()?'disabled':''}>Approve</button></div>${busyNote()}</div></div></div>`;
-    }).join('') : `<div class="card empty">${ic('inbox',32)}<b>Nothing waits for you</b><span>Swaps over an agent's per action limit appear here with the time left to approve.</span></div>`);
-    body += `<h3 class="sec-t">In flight</h3>` + (fl.length ? fl.map(f => `<div class="tx"><div class="tx-h" style="cursor:default"><span class="tx-ic">${ic(f.icon,18)}</span><span style="min-width:0"><span class="tx-t" style="display:block">${esc(f.title)}</span><span class="tx-s" style="display:block">${sg(f.signer)?sg(f.signer).name:'signer'}.${W.name}</span></span><span class="tx-amt"></span><span class="st st-${f.step===3?(f.status||'Executed'):'Flight'}">${f.step===3?(f.status||'Executed'):'In flight'}</span><span></span></div>${stepperH(f)}</div>`).join('') : `<div class="card empty" style="padding:24px">${ic('check',24)}<span>No actions in flight.</span></div>`);
-  } else {
-    const list = S.hist.filter(h => S.filter === 'All' || h.status === S.filter);
-    let lastDay = '', rows = '';
-    list.forEach(h => {const d = new Date(h.t).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}); if (d !== lastDay) {rows += `<div class="day">${d}</div>`; lastDay = d;} rows += txRow(h);});
-    body = `<div class="filters" role="group" aria-label="Filter by status">${['All','Executed','Refused','Failed','Waiting'].map(f=>`<button class="fchip" data-act="filter" data-f="${f}" aria-pressed="${S.filter===f}">${f}</button>`).join('')}</div>` +
-      (rows || `<div class="card empty" style="margin-top:12px">${ic('inbox',32)}<b>No ${S.filter.toLowerCase()} actions</b><span>Try another filter.</span></div>`);
-  }
-  return `<div class="tabs" role="tablist"><button class="tab" role="tab" data-act="tab" data-t="queue" aria-selected="${q}">Queue${S.queue.length?`<span class="cnt">${S.queue.length}</span>`:''}</button><button class="tab" role="tab" data-act="tab" data-t="history" aria-selected="${!q}">History</button></div>${body}`;
-};
-V.agents = () => {
-  const list = S.signers.filter(s => s.id && s.status === 'active');
-  return `<div class="ph"><div><h2>Agents</h2><p>Each agent trades between two tokens inside limits the contract enforces. A swap over the per action limit waits for you. A refused action still retires the agent's key.</p></div></div>
-  <div class="agents">${list.map(a => `<article class="card"><div class="ag-h">${avatar(cur(a),40)}<div style="min-width:0;flex:1"><h3>${a.label}</h3><div class="li-s" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}.${W.name}</div></div><span class="chip chip-net num">Key ${a.idx+1}</span></div>
-    ${a.rules.map(r => {const p = Math.min(100, r.spent/r.day*100); return `<div class="rule"><div class="rule-t"><span class="tok tok-${r.t}" style="width:24px;height:24px;font-size:11px">${r.t==='HBAR'?'ℏ':'$'}</span>${r.t}</div>
-      <div class="rule-l"><div><small>Per action</small><b class="num">${amt(r.per,r.t)}</b></div><div><small>Per day</small><b class="num">${amt(r.day,r.t)}</b></div></div>
-      <div class="spent"><span>Spent today</span><span class="num">${amt(r.spent,r.t)} of ${fmt(r.day,0)}</span></div><div class="bar ${p>80?'hi':''}"><i style="width:${p}%"></i></div></div>`;}).join('')}
-    <div class="ag-f"><span class="li-s num">${short(cur(a))}</span><button class="btn btn-d btn-sm" data-act="remove" data-id="${a.id}" ${ownerBusy()?'disabled':''}>Remove</button></div></article>`).join('')}
-  <button class="addcard" data-act="add" ${ownerBusy()?'disabled':''}><span class="plus">${ic('plus',22)}</span><b style="color:var(--ink)">Add agent</b><span>Give it a name, an HBAR rule and a USDC rule.</span></button></div>`;
-};
-V.names = () => {
-  const rows = [{n:W.name,a:W.account,r:[['description','Rotor trading wallet'],['key.retired',fmt(S.retired,0)]],s:null}]
-    .concat(S.signers.map(s => ({n:ens(s),a:s.status==='removed'?'':cur(s),s,r:s.status==='removed'?[]:[['signer.id',s.id],['key.index',s.idx]].concat(s.id?[['policy','HBAR, USDC'],['spent',`${fmt(s.rules[0].spent,0)} HBAR`]]:[])})));
-  return `<div class="ph"><div><h2>Names</h2><p>Every signer has an ENS name that resolves to its current key. When a key rotates, the name follows; apps that use the name never change.</p></div></div>
-  <div class="card" style="margin-bottom:16px"><form class="card-b" id="lookup" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end"><div class="field" style="margin:0"><label for="lk">Resolve a name</label><input class="inp" id="lk" placeholder="agent1.${W.name}" autocomplete="off" spellcheck="false"></div><button class="btn btn-s" style="height:48px">Resolve</button><div id="lkOut" style="grid-column:1/-1" class="hint">Resolved on Sepolia through CCIP-Read. Answers expire after 30 seconds.</div></form></div>
-  <div class="card">${rows.map(x => { const key = x.s ? x.s.name : 'wallet', rot = S.rotated[key];
-    return `<div class="nm ${rot&&Date.now()-rot.t<3000?'flash':''}">${avatar(x.a||x.n,40)}<div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">${x.n}</b><span class="li-s">${x.s?(x.s.id?x.s.label+' agent':'Owner')+(x.s.status==='removed'?', removed':`, Key ${x.s.idx+1}`):'Account address'}</span></div>
-    <div class="nm-a">${S.namesLoaded?(x.a?`<span class="num">${x.a}</span>${rot?`<span class="old">${rot.old}</span><span class="li-s" style="color:var(--acc)">Rotated ${ago(rot.t)}</span>`:''}`:'<span class="mut">No address. This signer was removed.</span>'):'<span class="sk" style="width:90%"></span>'}</div>
-    <div class="recs">${S.namesLoaded?x.r.map(([k,v])=>`<span class="rec">${k} <b>${esc(v)}</b></span>`).join(''):'<span class="sk" style="width:80px"></span>'}</div></div>`;}).join('')}</div>`;
-};
-V.preferences = () => `<div class="ph"><div><h2>Settings</h2></div></div>
-  <div class="note note-warn" style="margin-bottom:16px">${ic('alert',16)}<span>This is a demonstration build for Hedera testnet. The owner seed and the fee payer key are kept in this browser's storage. Do not use it with real funds.</span></div>
-  <div class="card">
-  <div class="set"><div><h3>Account</h3><p>The smart account that holds the funds.</p></div><dl class="kv" style="padding:0"><dt>ENS name</dt><dd>${W.name}</dd><dt>Address</dt><dd class="num">${W.account}</dd><dt>Hedera ID</dt><dd>${W.hid}</dd><dt>Network</dt><dd>Hedera testnet, chain 296</dd></dl></div>
-  <div class="set"><div><h3>Signing</h3><p>How every action reaches the chain.</p></div><dl class="kv" style="padding:0"><dt>Owner seed</dt><dd>Imported in this browser</dd><dt>Owner key</dt><dd>Key ${sg(0).idx+1}, ${short(cur(sg(0)))}</dd><dt>Fee payer</dt><dd>0.0.5184311</dd><dt>Commit wait</dt><dd>10 seconds</dd><dt>Keys retired</dt><dd class="num">${fmt(S.retired,0)}</dd></dl></div>
-  <div class="set"><div><h3>Exchange and audit</h3><p>Fixed at deployment.</p></div><dl class="kv" style="padding:0"><dt>Exchange</dt><dd>SaucerSwap V1 router</dd><dt>Audit topic</dt><dd>${W.topic} <button class="ibtn" data-act="copy" data-v="${W.topic}" aria-label="Copy audit topic ID">${ic('copy',15)}</button></dd><dt>Chain reads</dt><dd>Every 5 seconds, events from the mirror node</dd></dl></div>
+function pastRow(p){ return `<li><div class="row">${avatar(p.agent)}<span class="s">${esc(p.text)}<small>${clock(p.t)}</small></span><span class="res ${p.res==='Approved'?'good':''}">${p.res}</span></div></li>`; }
+V.approvals = () => `<div class="ph"><h1>Approvals</h1><p>An agent asks you when a trade is over its limits. Nothing moves until you approve.</p></div>
+  <section><div class="sec-h"><h2>Waiting</h2></div>${S.waiting.length ? S.waiting.map(waitCard).join('') : `<div class="empty"><b>Nothing waits for you</b>Trades over an agent's limits appear here.</div>`}</section>
+  <section class="sec"><div class="sec-h"><h2>Past approvals</h2></div>${byDay(S.past, pastRow) || `<div class="empty">None yet.</div>`}</section>`;
+V.agents = () => `<div class="ph"><h1>Agents</h1><p>Each agent trades inside limits you set. Every key below changes after every action.</p></div>
+  <div class="panel" style="padding:var(--space-2) var(--space-5)">
+    <div class="ag">${avatar(0, true)}<div><h3>Your key</h3><div class="key"><span class="mono">${short(liveKey(S.you))}</span>${copyBtn(liveKey(S.you))}<span class="hint">Changes after every action</span></div></div><span class="state">Live</span></div>
+    ${S.agents.map(a => `<a class="ag" href="#agent-${a.id}">${avatar(a.id, true)}<div><h3>${a.name}</h3><div class="key">${a.on ? `<span class="mono">${short(liveKey(a))}</span><span class="hint">Changes after every action</span>` : '<span class="hint">Removed. It can no longer sign.</span>'}</div></div><span class="state ${a.on?'':'off'}">${a.on ? 'Trading' : 'Removed'} <span class="chev">${ic('chev',16)}</span></span></a>`).join('')}
   </div>
-  <div class="card" style="margin-top:var(--sp4)">
-  <div class="set"><div><h3>Demo states</h3><p>Show the alarms and the first run flow with sample data. Nothing is sent to the chain.</p></div><div class="demo">
-    <div class="demo-r"><span><code>reveal_stalled</code><span class="hint" style="display:block">An agent's commit landed but its reveal keeps failing.</span></span><button class="btn btn-s btn-sm" data-act="demo-stall" ${S.alarm.stalled?'disabled':''}>${S.alarm.stalled?'Showing':'Show alarm'}</button></div>
-    <div class="demo-r"><span><code>key_compromised</code><span class="hint" style="display:block">A signature by the owner's current key appeared outside its reveal.</span></span><button class="btn btn-s btn-sm" data-act="demo-comp" ${S.alarm.compromised?'disabled':''}>${S.alarm.compromised?'Showing':'Show alarm'}</button></div>
-    <div class="demo-r"><span><b>Replay onboarding</b><span class="hint" style="display:block">The first run flow: owner seed and fee payer key.</span></span><button class="btn btn-s btn-sm" data-act="onb-replay">Replay onboarding</button></div>
-  </div></div></div>`;
+  <div class="acts"><button class="btn btn-p" data-act="add" ${ownerBusy()?'disabled':''}>Add agent</button></div>`;
+function agentView(id){
+  const a = ag(id), acts = S.hist.filter(h => h.who === id), wait = S.waiting.filter(q => q.agent === id), past = S.past.filter(p => p.agent === id);
+  const lim = t => { const r = a.rules[t], p = Math.min(100, r.spent / r.day * 100); return `<div class="lim"><p>Up to ${amt(r.per,t)} per trade, ${amt(r.day,t)} per day.</p><div class="meter ${p>80?'hi':''}"><i style="width:${p}%"></i></div><div class="sp"><span>Spent today</span><span class="num">${amt(r.spent,t)} of ${amt(r.day,t)}</span></div></div>`; };
+  return `<a class="back" href="#agents">${ic('back',16)}Agents</a>
+  <div class="ph" style="display:flex;gap:var(--space-4);align-items:center">${avatar(id, true)}<div><h1>${a.name}</h1><div class="key">${a.on ? `<span class="state">Trading</span><span class="mut">·</span><span class="mono">${short(liveKey(a))}</span>${copyBtn(liveKey(a))}<span class="hint">Changes after every action</span>` : '<span class="state off">Removed</span>'}</div></div></div>
+  <section><div class="sec-h"><h2>Limits</h2></div><div class="panel lims">${lim('HBAR')}${lim('USDC')}</div></section>
+  <section class="sec"><div class="sec-h"><h2>Approvals</h2></div>${wait.map(waitCard).join('')}${past.length ? `<ul class="rows">${past.map(pastRow).join('')}</ul>` : ''}${!wait.length && !past.length ? `<div class="empty">${a.name} has not asked for an approval.</div>` : ''}</section>
+  <section class="sec"><div class="sec-h"><h2>Actions</h2></div>${byDay(acts, hRow) || `<div class="empty">No actions yet.</div>`}</section>
+  ${a.on ? `<div class="danger-zone"><p>Removing ${a.name} stops it from trading. Its waiting approvals are cancelled.</p><button class="btn btn-d btn-s" data-act="remove" data-id="${id}" ${ownerBusy()?'disabled':''}>Remove agent…</button></div>` : ''}`;
+}
+V.preferences = () => { const low = feeLow(); return `<div class="ph"><h1>Settings</h1></div>
+  <section class="set"><div><h3>Fee wallet</h3><p>Rotor made this wallet on this device. It pays the network fees and cannot move your funds.</p></div>
+    <div><div class="fee-bal num ${low?'low':''}">${amt(S.fee.bal,'HBAR')}</div><p class="hint" style="margin:6px 0 var(--space-4)">Enough for about ${feeActs()} actions.</p>
+    ${low ? `<div class="note note-warn" style="margin-bottom:var(--space-4)">The balance is low. When it runs out, you and your agents cannot act. Top up now.</div>` : ''}
+    <div class="key" style="margin-bottom:var(--space-4)"><span class="mono">${short(S.fee.addr)}</span>${copyBtn(S.fee.addr)}</div>
+    <button class="btn ${low?'btn-p':'btn-q'} btn-s" data-act="topup">Top up</button></div></section>
+  <section class="set"><div><h3>Wallet</h3></div><dl class="kv"><dt>Name</dt><dd>${W.name}</dd><dt>Network</dt><dd>Hedera testnet</dd></dl></section>
+  <details class="tuck"><summary>Demo states</summary><p class="hint" style="margin:var(--space-2) 0 var(--space-3)">Sample states for review. Nothing is sent to the chain.</p><div class="demo">
+    <div class="demo-r"><span>Stuck trade<small>An agent's trade started but did not finish.</small></span><button class="btn btn-q btn-s" data-act="demo-stall" ${S.alarm.stalled?'disabled':''}>${S.alarm.stalled?'Showing':'Show'}</button></div>
+    <div class="demo-r"><span>Key alert<small>Your key was used outside Rotor.</small></span><button class="btn btn-q btn-s" data-act="demo-comp" ${S.alarm.comp?'disabled':''}>${S.alarm.comp?'Showing':'Show'}</button></div>
+    <div class="demo-r"><span>Low fee wallet<small>The fee wallet drops under ${amt(FEE_LOW,'HBAR')}.</small></span><button class="btn btn-q btn-s" data-act="demo-feelow" ${low?'disabled':''}>${low?'Showing':'Show'}</button></div>
+    <div class="demo-r"><span>Replay onboarding<small>Owner seed and fee wallet funding.</small></span><button class="btn btn-q btn-s" data-act="onb-replay">Replay</button></div>
+  </div></details>`; };
 
-function renderAlarms(){
-  const el = document.getElementById('alarms'), a = S.alarm; let h = '';
-  if (a.compromised) { const c = a.compromised;
-    h += `<div class="alarm alarm-err" role="alert">${ic('alert',20)}<div><b>Owner key compromised</b><p>A signature by owner Key ${c.keyNo} was seen outside its own reveal, ${ago(c.t)}. Owner actions are blocked until you clear this alarm. Agents keep trading inside their limits.</p>
-      <div class="sub">Superseded: ${esc(c.sup)}, signed with Key ${c.keyNo}, will not execute. Nothing moved.</div></div>
-      <div class="al-act"><button class="btn btn-ghost btn-sm" data-act="al-clear">Clear alarm</button></div></div>`; }
-  if (a.stalled) { const t = a.stalled;
-    h += `<div class="alarm alarm-warn" role="status">${ic('alert',20)}<div><b>Reveal stalled</b><p>${esc(t.title)} by ${t.who}.${W.name} was committed ${ago(t.t)} but has not been revealed. Key ${t.keyNo} is not retired yet and nothing has moved.</p>
-      <div class="sub">Reveal attempts: <b style="display:inline" class="num">${t.retries}</b>. Last error: ${esc(t.err)}</div></div>
-      <div class="al-act"><button class="btn btn-ghost btn-sm" data-act="al-retry" ${t.busy?'disabled':''}>${t.busy?'<span class="spin"></span>Retrying':'Retry reveal'}</button><button class="btn btn-ghost btn-sm" data-act="al-dismiss">Dismiss</button></div></div>`; }
-  el.innerHTML = h;
+function renderChrome(){
+  const r = route(), cur = r.startsWith('agent-') ? 'agents' : r, n = S.waiting.length;
+  const item = ([k,l,i], tab) => `<a href="#${k}" ${k===cur?'aria-current="page"':''}>${ic(i, 22)}<span>${l}</span>${k==='approvals'&&n?`<span class="cnt" aria-label="${n} waiting">${n}</span>`:''}</a>`;
+  document.getElementById('nav').innerHTML = ROUTES.map(x => item(x)).join('');
+  document.getElementById('tabbar').innerHTML = ROUTES.map(x => item(x, true)).join('');
+  const f = document.getElementById('fees'), low = feeLow();
+  f.className = 'fees' + (low ? ' low' : '');
+  f.innerHTML = `<i></i><span class="fl">Fees</span><span class="num">${amt(S.fee.bal,'HBAR')}</span>`;
+  f.title = low ? 'Fee wallet is low. Top up.' : `Fee wallet, about ${feeActs()} actions left`;
+  f.setAttribute('aria-label', `Fee wallet ${amt(S.fee.bal,'HBAR')}${low ? ', low' : ''}. Top up`);
+  const a = S.alarm; let h = '';
+  if (a.comp) h += `<div class="alarm alarm-err" role="alert"><b>Your key was used outside Rotor</b><p>Sending and approvals are paused so nothing moves without you. Your agents keep trading inside their limits.</p><div class="a"><button class="btn" data-act="al-clear">I have checked, resume</button></div></div>`;
+  if (a.stalled) h += `<div class="alarm alarm-warn" role="status"><b>${a.stalled.who}'s last trade is stuck</b><p>It started ${Math.max(1, Math.round((Date.now() - a.stalled.t) / MIN))} min ago and has not finished. Nothing has moved.</p><div class="a"><button class="btn" data-act="al-retry" ${a.stalled.busy?'disabled':''}>${a.stalled.busy?'<span class="spin"></span> Trying again':'Try again'}</button><button class="btn" data-act="al-dismiss">Dismiss</button></div></div>`;
+  document.getElementById('alarms').innerHTML = h;
 }
-
-/* First run */
-const WL = 'amber orbit lantern cedar pulse harbor quartz meadow falcon ripple summit velvet anchor ember glacier hollow canyon prism tundra willow beacon marble saddle thistle'.split(' ');
-const O = {on:false, step:0, mode:'create', words:[], shown:false, saved:false};
-function newWords(){ const h = hex('seed'+Date.now(), 24); return Array.from({length:12}, (_, i) => WL[parseInt(h.slice(i*2, i*2+2), 16) % WL.length]); }
-function startOnb(replay){ Object.assign(O, {on:true, replay:!!replay, step:0, mode:'create', words:newWords(), shown:false, saved:false}); closeModal(); document.body.classList.add('onboarding'); renderOnb(); }
-function renderOnb(){
-  const el = document.getElementById('onb'); if (!O.on) { el.innerHTML = ''; return; }
-  const names = ['Owner seed','Fee payer','Ready'], cur = Math.max(0, O.step - 1);
-  const steps = O.step ? `<div class="steps" aria-label="Setup progress">${names.map((n,i)=>`<span class="${i<cur||O.step===4?'ok':i===cur?'on':''}">${i<cur||O.step===4?ic('check',14):''}${n}</span>`).join('')}</div>` : '';
-  let b = '';
-  if (O.step === 0) b = `<h2>Set up your Rotor wallet</h2><p class="lead">Rotor is a smart account on Hedera where every key signs once. You hold the owner seed; agents trade inside limits you set.</p>
-    <div class="note note-warn">${ic('alert',16)}<span>Testnet demonstration build. Keys are kept in this browser's storage. Do not use a seed that holds real funds.</span></div>
-    <div class="pick"><button class="opt" data-act="onb-mode" data-m="create"><span class="tx-ic">${ic('plus',20)}</span><span><b style="display:block">Create a new owner seed</b><span class="hint">12 words that derive every owner key</span></span>${ic('chev',18).replace('<svg','<svg style="transform:rotate(-90deg)"')}</button>
-    <button class="opt" data-act="onb-mode" data-m="import"><span class="tx-ic">${ic('key',20)}</span><span><b style="display:block">Import an owner seed</b><span class="hint">Restore a wallet you already set up</span></span>${ic('chev',18).replace('<svg','<svg style="transform:rotate(-90deg)"')}</button></div>`;
-  else if (O.step === 1 && O.mode === 'create') b = `<h2>Save your owner seed</h2><p class="lead">These 12 words derive owner Key 1, Key 2 and every key after. Anyone with them can act as the owner.</p>
-    <div class="words ${O.shown?'':'hid'}">${O.words.map((w,i)=>`<span><i>${i+1}</i>${w}</span>`).join('')}${O.shown?'':`<button class="reveal" data-act="onb-show">${ic('key',16)} Show the words</button>`}</div>
-    <div style="display:flex;gap:var(--sp2);margin-top:var(--sp3)"><button class="btn btn-s btn-sm" data-act="copy" data-v="${O.words.join(' ')}" ${O.shown?'':'disabled'}>${ic('copy',14)}Copy words</button></div>
-    <label class="chk"><input type="checkbox" id="oSaved" ${O.saved?'checked':''}>I wrote these words down somewhere safe</label>
-    <div class="m-f" style="padding:var(--sp5) 0 0;border:0"><button class="btn btn-s" data-act="onb-back">Back</button><button class="btn btn-p" data-act="onb-next" ${O.saved&&O.shown?'':'disabled'}>Continue</button></div>`;
-  else if (O.step === 1) b = `<h2>Import your owner seed</h2><p class="lead">Enter the 12 or 24 words, separated by spaces. They stay in this browser.</p>
-    <form id="oForm"><div class="field"><label for="oSeed">Owner seed</label><textarea class="inp" id="oSeed" autocomplete="off" spellcheck="false" placeholder="amber orbit lantern …"></textarea><span class="err" id="oErr"></span></div>
-    <div class="m-f" style="padding:var(--sp2) 0 0;border:0"><button type="button" class="btn btn-s" data-act="onb-back">Back</button><button class="btn btn-p">Continue</button></div></form>`;
-  else if (O.step === 2) b = `<h2>Add a fee payer</h2><p class="lead">A Hedera testnet account that pays the fees for the commit and the reveal. It cannot move the wallet's funds.</p>
-    <form id="oForm"><div class="field"><label for="oAcc">Fee payer account ID</label><input class="inp" id="oAcc" placeholder="0.0.5184311" autocomplete="off" spellcheck="false"><span class="err" id="oAccE"></span></div>
-    <div class="field"><label for="oKey">Fee payer private key</label><div class="pw"><input class="inp" id="oKey" type="password" placeholder="64 hex digits, from the Hedera portal" autocomplete="off" spellcheck="false" style="padding-right:48px"><button type="button" class="ibtn" data-act="onb-eye" aria-label="Show key">${ic('key',15)}</button></div><span class="err" id="oKeyE"></span></div>
-    <p class="hint" style="margin:0">Get a free testnet account at portal.hedera.com. Use a fresh one for this build.</p>
-    <div class="m-f" style="padding:var(--sp5) 0 0;border:0"><button type="button" class="btn btn-s" data-act="onb-back">Back</button><button class="btn btn-p">Continue</button></div></form>`;
-  else if (O.step === 3) b = `<h2>Setting up</h2><p class="lead">Deriving keys and reading the wallet from Hedera testnet.</p><div class="derive" id="oDerive"></div>`;
-  else b = `<h2>Owner Key 1 is ready</h2><p class="lead">Its address is published; its public key stays hidden until it signs. After that action it retires and Key 2 takes over.</p>
-    <div class="rv"><dl class="kv"><dt>Wallet</dt><dd>${W.name}</dd><dt>Owner</dt><dd>owner.${W.name}</dd><dt>Network</dt><dd>Hedera testnet</dd><dt>Commit wait</dt><dd>10 seconds</dd></dl></div>
-    <div class="m-f" style="padding:0;border:0"><button class="btn btn-p" data-act="onb-done">Open wallet</button></div>`;
-  el.innerHTML = `<div class="onb-top"><span class="brand" style="padding:0">${document.querySelector('.brand svg').outerHTML}<b>rotor</b></span>${O.replay?'<button class="btn btn-s btn-sm" data-act="onb-done">Back to wallet</button>':'<span class="chip chip-net"><i></i>Hedera testnet</span>'}</div>
-    <div class="onb-card fade">${steps}<div class="m-b" style="padding:var(--sp6)">${b}</div></div>`;
-  const f = document.getElementById('oForm'); if (f) f.addEventListener('submit', onbSubmit);
-  const c = document.getElementById('oSaved'); if (c) c.addEventListener('change', () => { O.saved = c.checked; renderOnb(); document.getElementById('oSaved').focus(); });
-  if (O.step === 3) derive();
-  else { const first = el.querySelector('.onb-card input, .onb-card textarea, .onb-card .opt, .onb-card .reveal, .onb-card .btn-p'); if (first && !c) first.focus(); }
-}
-function onbSubmit(e){
-  e.preventDefault();
-  if (O.step === 1) { const w = document.getElementById('oSeed').value.trim().split(/\s+/).filter(Boolean); const ok = w.length === 12 || w.length === 24;
-    document.getElementById('oErr').textContent = ok ? '' : `That is ${w.length} word${w.length===1?'':'s'}. A seed has 12 or 24.`; document.getElementById('oSeed').setAttribute('aria-invalid', !ok); if (ok) { O.step = 2; renderOnb(); } return; }
-  const acc = document.getElementById('oAcc'), key = document.getElementById('oKey');
-  const aOk = /^0\.0\.\d{3,10}$/.test(acc.value.trim()), kOk = /^(0x)?[0-9a-fA-F]{64}$/.test(key.value.trim());
-  document.getElementById('oAccE').textContent = aOk ? '' : 'Use the form 0.0.12345.'; acc.setAttribute('aria-invalid', !aOk);
-  document.getElementById('oKeyE').textContent = kOk ? '' : 'A private key is 64 hex digits, with or without 0x.'; key.setAttribute('aria-invalid', !kOk);
-  if (aOk && kOk) { O.step = 3; renderOnb(); }
-}
-function derive(){
-  const lines = ['Derived owner Key 1 from the seed','Checked the fee payer balance: 1,000 HBAR','Read '+W.name+' from Hedera testnet'], box = document.getElementById('oDerive');
-  const draw = n => { box.innerHTML = lines.map((l,i)=>`<div class="${i<n?'d':''}"><span>${i<n?ic('check',16):i===n?'<span class="spin"></span>':ic('minus',16)}</span><span>${l}</span></div>`).join(''); };
-  draw(0); lines.forEach((_, i) => setTimeout(() => { if (O.step !== 3) return; draw(i+1); if (i === lines.length-1) setTimeout(() => { if (O.step === 3) { O.step = 4; renderOnb(); } }, 500); }, 600*(i+1)));
-}
-function endOnb(){ O.on = false; document.body.classList.remove('onboarding'); try { localStorage.setItem('rotor.onboarded','1'); } catch (e) {} renderOnb(); S.fadeNext = true; if (location.hash !== '#home') location.hash = '#home'; else render(); }
-
-const TITLES = {home:'Home',assets:'Assets',transactions:'Transactions',agents:'Agents',names:'Names',preferences:'Settings'};
-let lastRoute = '';
 function render(){
   const r = route(), v = document.getElementById('view');
-  document.getElementById('title').textContent = TITLES[r];
-  renderSide();
-  renderAlarms();
-  if (!S.booted) { v.innerHTML = skeleton(); return; }
-  v.innerHTML = V[r]();
-  if (r === 'names' && !S.namesLoaded) setTimeout(() => { S.namesLoaded = true; S.fadeNext = true; if (route()==='names') render(); }, 650);
-  if (r !== lastRoute) { lastRoute = r; S.fadeNext = true; document.body.classList.remove('drawer'); }
-  if (S.fadeNext) { S.fadeNext = false; v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade'); }
-  const f = document.getElementById('lookup'); if (f) f.addEventListener('submit', lookup);
-}
-function skeleton(){const b=`<div class="card" style="padding:22px"><span class="sk" style="width:40%;height:14px"></span><br><br><span class="sk" style="width:70%;height:28px"></span><br><br><span class="sk" style="width:90%"></span></div>`;return `<div class="grid"><div class="c12">${b}</div><div class="c7">${b}</div><div class="c5">${b}</div></div>`}
-function lookup(e){
-  e.preventDefault();
-  const q = document.getElementById('lk').value.trim().toLowerCase(), out = document.getElementById('lkOut');
-  if (!q) { out.innerHTML = '<span class="err">Type a name, such as owner.kestrel.eth.</span>'; return; }
-  out.innerHTML = '<span class="spin"></span> Resolving';
-  setTimeout(() => {
-    let a = null, why = '';
-    if (q === W.name) a = W.account;
-    const s = S.signers.find(s => ens(s) === q);
-    if (s) { if (s.status === 'removed') why = 'This signer was removed, so the name has no address.'; else a = cur(s); }
-    if (q === 'treasury.kestrel.eth') a = addr('treasury');
-    out.innerHTML = a ? `<span style="color:var(--acc)">${ic('check',14)}</span> <b>${esc(q)}</b> resolves to <span class="num">${a}</span>` : `<span class="err">${esc(why || 'No address. Nothing is registered under ' + q + '.')}</span>`;
-  }, 700);
+  const keep = !!document.querySelector('details.tuck[open]');
+  renderChrome();
+  v.innerHTML = r.startsWith('agent-') ? agentView(+r.slice(6)) : V[r]();
+  if (keep) { const d = v.querySelector('details.tuck'); if (d) d.open = true; }
+  document.title = (r.startsWith('agent-') ? ag(+r.slice(6)).name : ROUTES.find(x => x[0] === r)[1]) + ', Rotor';
 }
 
-/* Actions: every action is signed by one key, committed, then revealed after the wait */
+/* Actions: signed with a one time key, then a 10 second wait, then done */
 let fidN = 0;
-function run(a){
-  const s = sg(a.signer), t = Date.now();
-  const f = Object.assign({fid:'f'+(++fidN), step:0, keyNo:s.idx+1, next:keyAddr(s,s.idx+1), start:t, tSign:t+SIGN_MS, tCommitEnd:t+SIGN_MS+WAIT, tReveal:t+SIGN_MS+WAIT+REVEAL_MS}, a);
-  S.flights.push(f);
-  return f;
+function run(o){
+  const s = signer(o.who), t = Date.now(), id = 'f' + (++fidN);
+  const f = Object.assign({fid:id, step:0, keyNo:s.idx + 1, next:addr(`${s.name}#${s.idx + 1}`), tSign:t + SIGN_MS, tEnd:t + SIGN_MS + WAIT, tDone:t + SIGN_MS + WAIT + DONE_MS, commit:txh(id + t), reveal:txh('r' + id + t)}, o);
+  S.flights.push(f); return f;
 }
 function finish(f){
-  const s = sg(f.signer), old = cur(s);
-  s.idx++; S.retired++;
-  S.rotated[s.name] = {old, t:Date.now()};
-  f.doneAt = Date.now();
-  const status = f.apply ? (f.apply() || 'Executed') : 'Executed';
-  f.status = status;
-  S.hist.unshift(H({t:Date.now(),signer:f.signer,keyNo:f.keyNo,next:f.next,type:f.type,status,title:f.histTitle||f.title,reason:f.reason,why:f.why,note:f.note}));
-  if (f.signer === 0) toast(`${f.done} Key ${f.keyNo} retired; the owner now signs with Key ${f.keyNo+1}.`);
-  else if (status === 'Refused') toast(`${s.name}: Refused: ${f.reason}. Nothing moved.`, true);
-  else toast(`${s.name}.${W.name}: ${f.histTitle||f.title}.`);
-  setTimeout(() => { S.flights = S.flights.filter(x => x !== f); if (route()==='transactions') render(); }, 2600);
+  const s = signer(f.who), wasLow = feeLow();
+  s.idx++; S.fee.bal = Math.max(0, S.fee.bal - FEE_PER);
+  const result = (f.apply && f.apply()) || 'Done';
+  f.result = result;
+  S.hist.unshift(H({t:Date.now(), who:f.who, keyNo:f.keyNo, next:f.next, commit:f.commit, reveal:f.reveal, text:result === 'Done' ? f.text : f.textBad, head:f.head, result, why:f.why}));
+  if (f.who === 0) { if (!(sheet && sheet.kind === 'progress' && sheet.fid === f.fid)) toast(f.done); }
+  else if (!O.on) toast(result === 'Done' ? f.text + '.' : f.textBad + '. Nothing moved.', result !== 'Done');
+  if (!wasLow && feeLow() && !O.on) toast(`The fee wallet is low: ${amt(S.fee.bal,'HBAR')} left.`, true);
+  setTimeout(() => { S.flights = S.flights.filter(x => x !== f); }, 3000);
 }
 function tick(){
   const t = Date.now(); let changed = false;
-  S.flights.forEach(f => {
-    if (f.step === 3) return;
-    const st = t >= f.tReveal ? 3 : t >= f.tCommitEnd ? 2 : t >= f.tSign ? 1 : 0;
-    if (st !== f.step) { f.step = st; changed = true; if (st === 3) finish(f); }
-  });
-  if (changed) { render(); if (modal && modal.kind === 'flight') renderModal(); }
-  document.querySelectorAll('[data-cd]').forEach(el => { const f = S.flights.find(f => f.fid === el.dataset.cd); if (f) el.textContent = Math.max(0, Math.ceil((f.tCommitEnd - t)/1000)); });
-  document.querySelectorAll('[data-cdbar]').forEach(el => { const f = S.flights.find(f => f.fid === el.dataset.cdbar); if (f) el.style.width = Math.min(100, (t - f.tSign)/WAIT*100) + '%'; });
-  document.querySelectorAll('[data-left]').forEach(el => { const q = S.queue.find(q => q.pid == el.dataset.left); if (q) el.textContent = left(q.exp - t); });
+  S.flights.forEach(f => { if (f.step === 3) return; const st = t >= f.tDone ? 3 : t >= f.tEnd ? 2 : t >= f.tSign ? 1 : 0; if (st !== f.step) { f.step = st; changed = true; if (st === 3) finish(f); } });
+  if (changed) { if (!O.on) render(); if (sheet && sheet.kind === 'progress') renderSheet(); }
+  document.querySelectorAll('[data-cd]').forEach(el => { const f = S.flights.find(f => f.fid === el.dataset.cd); if (f) el.textContent = Math.max(0, Math.ceil((f.tEnd - t) / 1000)) + ' s'; });
+  document.querySelectorAll('[data-left]').forEach(el => { const q = S.waiting.find(q => q.pid == el.dataset.left); if (q) el.textContent = left(q.exp - t); });
 }
 
-/* Modal */
-let modal = null, lastFocus = null;
-const scrim = document.getElementById('scrim'), M = document.getElementById('modal');
-function openModal(m){ if (!modal) lastFocus = document.activeElement; modal = m; scrim.classList.add('show'); renderModal(); const el = M.querySelector('input,button.btn-p,button.btn'); if (el) el.focus(); }
-function closeModal(){ modal = null; scrim.classList.remove('show'); M.innerHTML = ''; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
-function review(a){
-  const s = sg(a.signer);
-  return `<div class="m-h"><h2 id="mTitle">Review ${esc(a.verb)}</h2><button class="ibtn" data-act="close" aria-label="Close">${ic('x',18)}</button></div>
-  <div class="m-b"><div class="rv"><dl class="kv"><dt>Action</dt><dd>${a.type} (type ${a.typeNo})</dd>${a.fields.map(([k,v])=>`<dt>${k}</dt><dd class="num" style="white-space:normal">${esc(v)}</dd>`).join('')}
-  <dt>Signer</dt><dd>${ens(s)} (signer ${s.id})</dd><dt>Signs with</dt><dd>Key ${s.idx+1}, ${short(cur(s))}</dd><dt>Next key</dt><dd class="num">${keyAddr(s,s.idx+1)}</dd></dl></div>
-  ${a.effect?`<div class="note note-info" style="margin-bottom:12px">${ic('swap',16)}<span>${esc(a.effect)}</span></div>`:''}
-  <p class="hint" style="margin:0">Key ${s.idx+1} signs this action once. A commit hides it for 10 seconds; the reveal executes it, retires Key ${s.idx+1} and installs Key ${s.idx+2}.</p></div>
-  <div class="m-f"><button class="btn btn-s" data-act="close">Cancel</button><button class="btn btn-p" data-act="confirm">Sign and submit</button></div>`;
+/* Sheets */
+let sheet = null, lastFocus = null;
+const scrim = document.getElementById('scrim'), SH = document.getElementById('sheet');
+function openSheet(s){ if (!sheet) lastFocus = document.activeElement; sheet = s; scrim.classList.add('show'); renderSheet(); const el = SH.querySelector('input, .btn-p, .btn'); if (el) el.focus(); }
+function closeSheet(){ sheet = null; scrim.classList.remove('show'); SH.innerHTML = ''; if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
+const shHead = (t, p) => `<div class="sh-h"><div><h2 id="shT">${t}</h2>${p ? `<p>${p}</p>` : ''}</div><button class="ibtn" data-act="close" aria-label="Close">${ic('x',20)}</button></div>`;
+function techDl(rows){ return `<details><summary>Details</summary><dl class="kv tech">${rows.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></details>`; }
+const hashLink = h => `<a href="https://hashscan.io/testnet/transaction/${h}" target="_blank" rel="noopener">${short(h)}</a>`;
+function itemSheet(h){
+  const s = h.who === 0 ? null : ag(h.who);
+  const res = h.result === 'Done' ? (h.incoming ? 'Received' : 'Done') : `${h.result}. ${h.why || 'Nothing moved.'}`;
+  const tech = h.incoming ? [['Transaction', hashLink(h.commit)], ['Network', 'Hedera testnet']] :
+    [['Signed with', `Key ${h.keyNo}, used once`], ['Next key', short(h.next || addr(`${s ? s.name : 'You'}#${h.keyNo}`))], ['Signer id', h.who], ['Commit', hashLink(h.commit)], ['Reveal', hashLink(h.reveal)], ['Wait', '10 s between commit and reveal']];
+  return shHead(esc(h.head)) + `<dl class="kv"><dt>When</dt><dd>${dayLabel(h.t)}, ${clock(h.t)}</dd><dt>Who</dt><dd>${h.who === 0 ? 'You' : s.name + ', agent'}</dd><dt>Result</dt><dd>${esc(res)}</dd></dl>${techDl(tech)}<div class="sh-f"><button class="btn btn-q" data-act="close">Close</button></div>`;
 }
-function flightView(f){
-  const st = f.step, secs = Math.max(0, Math.ceil((f.tCommitEnd - Date.now())/1000)), cls = i => st>i||st===3?'done':st===i?'now':'';
-  const dot = i => `<span class="dot">${st>i||st===3?ic('check',14):st===i?'<span class="spin"></span>':i+1}</span>`;
-  const res = st === 3 ? (f.status === 'Executed' ? `<div class="result">${ic('check',20)}<div><b>${esc(f.done)}</b><div>Key ${f.keyNo} is retired. The owner now signs with Key ${f.keyNo+1}, and owner.${W.name} resolves to ${short(f.next)}.</div></div></div>` : `<div class="result bad">${ic('alert',20)}<div><b>${f.status}</b></div></div>`) : '';
-  return `<div class="m-h"><h2 id="mTitle">${esc(f.title)}</h2><button class="ibtn" data-act="close" aria-label="Close">${ic('x',18)}</button></div>
-  <div class="m-b"><ol class="vstep">
-    <li class="${cls(0)}">${dot(0)}<div><b>Signed</b><p>Key ${f.keyNo} of ${ens(sg(f.signer))} signed the action and the commit was sent.</p></div></li>
-    <li class="${cls(1)}">${dot(1)}<div><b>Committed</b><p>The commit is on chain. It shows no key, no signature and no trade.</p>${st===1?`<div class="big-cd"><strong class="num" data-cd="${f.fid}">${secs}</strong><div style="flex:1"><div style="font-size:13px;color:var(--mut)">seconds until the reveal</div><div class="cd"><i data-cdbar="${f.fid}" style="width:${Math.min(100,(Date.now()-f.tSign)/WAIT*100)}%"></i></div></div></div>`:''}</div></li>
-    <li class="${cls(2)}">${dot(2)}<div><b>Revealed</b><p>${st===3?`Executed. Next key ${short(f.next)} installed.`:'The signed action is revealed, checked and executed.'}</p></div></li>
-  </ol>${res}</div>
-  <div class="m-f">${st===3?'<button class="btn btn-p" data-act="close">Done</button>':'<button class="btn btn-s" data-act="close">Run in background</button>'}</div>`;
+function progressSheet(f){
+  const st = f.step, secs = Math.max(0, Math.ceil((f.tEnd - Date.now()) / 1000));
+  const li = (i, txt, extra) => { const c = st > i || st === 3 ? 'done' : st === i || (i === 1 && st === 2) ? 'now' : ''; return `<li class="${c}"><span class="m">${c === 'done' ? ic('check',16,2) : c === 'now' ? '<span class="spin"></span>' : ''}</span><span>${txt}${extra || ''}</span></li>`; };
+  return shHead(esc(f.title)) + `<ol class="prog">
+    ${li(0, 'Signed with a one time key')}
+    ${li(1, 'Waiting 10 seconds', st === 1 ? `<span class="cdn num" data-cd="${f.fid}">${secs} s</span>` : '')}
+    ${li(2, 'Done. Your key has changed.')}</ol>
+    ${techDl([['Signed with', `Key ${f.keyNo}`], ['Next key', short(f.next)], ['Commit', st >= 1 ? hashLink(f.commit) : 'Pending'], ['Reveal', st === 3 ? hashLink(f.reveal) : 'After the wait'], ['Fee', `${amt(FEE_PER,'HBAR')} from the fee wallet`]])}
+    <div class="sh-f">${st === 3 ? '<button class="btn btn-p" data-act="close">Done</button>' : '<button class="btn btn-q" data-act="close">Close</button>'}</div>`;
 }
-function sendForm(tok){
-  return `<form id="mf"><div class="m-h"><h2 id="mTitle">Send</h2><button type="button" class="ibtn" data-act="close" aria-label="Close">${ic('x',18)}</button></div>
-  <div class="m-b"><div class="field"><label for="fTok">Asset</label><select class="inp" id="fTok">${['HBAR','USDC'].map(t=>`<option ${t===tok?'selected':''}>${t}</option>`).join('')}</select><span class="hint" id="fBal"></span></div>
-  <div class="field"><label for="fTo">Recipient</label><input class="inp" id="fTo" placeholder="treasury.kestrel.eth or 0x…" autocomplete="off" spellcheck="false" value="treasury.kestrel.eth"><span class="err" id="eTo"></span></div>
-  <div class="field"><label for="fAmt">Amount</label><input class="inp" id="fAmt" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="err" id="eAmt"></span></div></div>
-  <div class="m-f"><button type="button" class="btn btn-s" data-act="close">Cancel</button><button class="btn btn-p">Review</button></div></form>`;
+function confirmSheet(a){
+  return shHead(esc(a.ask), esc(a.say)) + `<p class="hint" style="margin:0">Signed with your one time key. It takes about 12 seconds.</p><div class="sh-f"><button class="btn btn-q" data-act="close">Cancel</button><button class="btn ${a.danger?'btn-d':'btn-p'}" data-act="confirm">${esc(a.cta)}</button></div>`;
 }
-function addForm(){
-  const n = Math.max(...S.signers.map(s=>s.id)) + 1;
-  return `<form id="mf"><div class="m-h"><h2 id="mTitle">Add agent</h2><button type="button" class="ibtn" data-act="close" aria-label="Close">${ic('x',18)}</button></div>
-  <div class="m-b"><div class="field"><label for="aName">Name</label><input class="inp" id="aName" value="Grid" autocomplete="off"><span class="hint">Its ENS name will be agent${n}.${W.name}.</span></div>
-  <div class="inrow"><div class="field"><label for="aH1">HBAR per action</label><input class="inp" id="aH1" inputmode="decimal" value="1000"></div><div class="field"><label for="aH2">HBAR per day</label><input class="inp" id="aH2" inputmode="decimal" value="5000"></div></div>
-  <div class="inrow"><div class="field"><label for="aU1">USDC per action</label><input class="inp" id="aU1" inputmode="decimal" value="250"></div><div class="field"><label for="aU2">USDC per day</label><input class="inp" id="aU2" inputmode="decimal" value="1000"></div></div><span class="err" id="eAdd"></span></div>
-  <div class="m-f"><button type="button" class="btn btn-s" data-act="close">Cancel</button><button class="btn btn-p">Review</button></div></form>`;
+function sendSheet(){
+  return `<form id="sf">${shHead('Send')}
+    <div class="field"><label for="sTok">Asset</label><select class="inp" id="sTok"><option>HBAR</option><option>USDC</option></select><span class="hint" id="sBal"></span></div>
+    <div class="field"><label for="sTo">To</label><input class="inp mono" id="sTo" value="${addr('friend')}" autocomplete="off" spellcheck="false"><span class="err" id="eTo"></span></div>
+    <div class="field"><label for="sAmt">Amount</label><input class="inp" id="sAmt" inputmode="decimal" placeholder="0" autocomplete="off"><span class="err" id="eAmt"></span></div>
+    <div class="sh-f"><button type="button" class="btn btn-q" data-act="close">Cancel</button><button class="btn btn-p">Send</button></div></form>`;
 }
-function renderModal(){
-  if (!modal) return;
-  if (modal.kind === 'review') M.innerHTML = review(modal.a);
-  else if (modal.kind === 'flight') { const f = S.flights.find(f => f.fid === modal.fid); if (!f) return closeModal(); M.innerHTML = flightView(f); }
-  else if (modal.kind === 'send') { M.innerHTML = sendForm(modal.tok); const upd = () => { const t = document.getElementById('fTok').value; document.getElementById('fBal').textContent = `Available ${amt(S.bal[t],t)}`; }; document.getElementById('fTok').addEventListener('change', upd); upd(); document.getElementById('mf').addEventListener('submit', submitSend); }
-  else if (modal.kind === 'add') { M.innerHTML = addForm(); document.getElementById('mf').addEventListener('submit', submitAdd); }
+function addSheet(){
+  return `<form id="af">${shHead('Add agent', 'Set how much it may trade. Anything above waits for your approval.')}
+    <div class="field"><label for="aN">Name</label><input class="inp" id="aN" value="Finch" autocomplete="off"></div>
+    <div class="two"><div class="field"><label for="a1">HBAR per trade</label><input class="inp" id="a1" inputmode="decimal" value="5"></div><div class="field"><label for="a2">HBAR per day</label><input class="inp" id="a2" inputmode="decimal" value="30"></div></div>
+    <div class="two"><div class="field"><label for="a3">USDC per trade</label><input class="inp" id="a3" inputmode="decimal" value="2"></div><div class="field"><label for="a4">USDC per day</label><input class="inp" id="a4" inputmode="decimal" value="10"></div></div>
+    <span class="err" id="eAdd"></span>
+    <div class="sh-f"><button type="button" class="btn btn-q" data-act="close">Cancel</button><button class="btn btn-p">Add agent</button></div></form>`;
 }
+function renderSheet(){
+  if (!sheet) return; const k = sheet.kind;
+  if (k === 'item') SH.innerHTML = itemSheet(S.hist.find(h => h.id === sheet.id));
+  else if (k === 'progress') { const f = S.flights.find(f => f.fid === sheet.fid); if (!f) return closeSheet(); const open = SH.querySelector('details[open]'); SH.innerHTML = progressSheet(f); if (open) SH.querySelector('details').open = true; }
+  else if (k === 'confirm') SH.innerHTML = confirmSheet(sheet.a);
+  else if (k === 'receive') SH.innerHTML = shHead('Receive', 'Send HBAR or USDC on Hedera testnet to this address.') + `<div class="fw" style="grid-template-columns:minmax(0,1fr)"><div><span class="fw-l">${W.name}</span><div class="fw-addr">${W.account}</div><div class="fw-act">${copyBtn(W.account, 'Copy address')}</div></div></div><div class="sh-f"><button class="btn btn-q" data-act="close">Done</button></div>`;
+  else if (k === 'topup') SH.innerHTML = shHead('Top up fee wallet', `Balance ${amt(S.fee.bal,'HBAR')}, about ${feeActs()} actions.`) + feePanel(sheet.fund) + `<div class="sh-f"><button class="btn btn-q" data-act="close">Done</button></div>`;
+  else if (k === 'send') { SH.innerHTML = sendSheet(); const u = () => { const t = document.getElementById('sTok').value; document.getElementById('sBal').textContent = `You have ${amt(S.bal[t],t)}`; }; document.getElementById('sTok').addEventListener('change', u); u(); document.getElementById('sf').addEventListener('submit', submitSend); }
+  else if (k === 'add') { SH.innerHTML = addSheet(); document.getElementById('af').addEventListener('submit', submitAdd); }
+}
+function startOwner(a){ if (ownerBusy()) return; if (S.fee.bal < FEE_PER) { toast('The fee wallet cannot pay for this. Top up first.', true); return; } const f = run(Object.assign({who:0}, a)); sheet = {kind:'progress', fid:f.fid}; renderSheet(); render(); const b = SH.querySelector('.btn'); if (b) b.focus(); }
 function submitSend(e){
   e.preventDefault();
-  const t = document.getElementById('fTok').value, to = document.getElementById('fTo'), am = document.getElementById('fAmt');
-  const v = parseFloat(am.value.replace(/,/g,'')); let ok = true;
-  const name = to.value.trim().toLowerCase();
-  const toA = /^0x[0-9a-f]{40}$/i.test(name) ? name : name === 'treasury.kestrel.eth' ? addr('treasury') : null;
-  document.getElementById('eTo').textContent = toA ? '' : (name.endsWith('.eth') ? 'This name has no address.' : 'Enter an ENS name or a 0x address of 40 hex digits.');
-  to.setAttribute('aria-invalid', !toA); if (!toA) ok = false;
-  const amErr = !(v > 0) ? 'Enter an amount above zero.' : v > S.bal[t] ? `More than the ${amt(S.bal[t],t)} available.` : '';
-  document.getElementById('eAmt').textContent = amErr; am.setAttribute('aria-invalid', !!amErr); if (amErr) ok = false;
-  if (!ok) return;
-  const label = name.endsWith('.eth') ? name : short(toA), title = `Send ${amt(v,t)} to ${label}`;
-  openModal({kind:'review', a:{signer:0, verb:'send', type:'Transfer', typeNo:2, icon:'send', title, done:`Sent ${amt(v,t)}.`, fields:[['token',t==='HBAR'?'HBAR (address 0)':'USDC, 0.0.5449'],['to',toA],['amount',amt(v,t)]], apply:()=>{S.bal[t]-=v}}});
+  const t = document.getElementById('sTok').value, to = document.getElementById('sTo'), am = document.getElementById('sAmt'), v = parseFloat(am.value.replace(/,/g, ''));
+  const toOk = /^0x[0-9a-fA-F]{40}$/.test(to.value.trim());
+  document.getElementById('eTo').textContent = toOk ? '' : 'Enter an address: 0x and 40 letters or digits.'; to.setAttribute('aria-invalid', !toOk);
+  const aErr = !(v > 0) ? 'Enter an amount above zero.' : v > S.bal[t] ? `You have ${amt(S.bal[t],t)}.` : '';
+  document.getElementById('eAmt').textContent = aErr; am.setAttribute('aria-invalid', !!aErr);
+  if (!toOk || aErr) return;
+  const dst = short(to.value.trim());
+  startOwner({title:`Sending ${amt(v,t)}`, head:`${amt(v,t)} sent`, text:`You sent ${amt(v,t)} to ${dst}`, done:`Sent ${amt(v,t)}.`, apply:() => { S.bal[t] -= v; }});
 }
 function submitAdd(e){
   e.preventDefault();
-  const nm = document.getElementById('aName').value.trim(), vals = ['aH1','aH2','aU1','aU2'].map(i => parseFloat(document.getElementById(i).value));
-  const err = !nm ? 'Give the agent a name.' : vals.some(v => !(v >= 0)) ? 'Limits must be zero or more.' : vals[0] > vals[1] || vals[2] > vals[3] ? 'A per action limit cannot be above the per day limit.' : '';
+  const nm = document.getElementById('aN').value.trim(), v = ['a1','a2','a3','a4'].map(i => parseFloat(document.getElementById(i).value));
+  const err = !nm ? 'Give the agent a name.' : v.some(x => !(x >= 0)) ? 'Limits must be zero or more.' : v[0] > v[1] || v[2] > v[3] ? 'A per trade limit cannot be above the per day limit.' : '';
   document.getElementById('eAdd').textContent = err; if (err) return;
-  const id = Math.max(...S.signers.map(s=>s.id)) + 1, ag = `agent${id}`;
-  openModal({kind:'review', a:{signer:0, verb:'new agent', type:'AddAgent', typeNo:3, icon:'key', title:`Add ${ag}.${W.name} (${nm})`, done:`Added ${nm}.`, fields:[['id',id],['firstKey',addr(`${ag}#0`)],['rule a',`HBAR, ${fmt(vals[0],0)} per action, ${fmt(vals[1],0)} per day`],['rule b',`USDC, ${fmt(vals[2],0)} per action, ${fmt(vals[3],0)} per day`]],
-    apply:()=>{S.signers.push({id,name:ag,label:nm,idx:0,status:'active',rules:[{t:'HBAR',per:vals[0],day:vals[1],spent:0},{t:'USDC',per:vals[2],day:vals[3],spent:0}]})}}});
+  startOwner({title:`Adding ${nm}`, head:`${nm} added`, text:`You added ${nm} as an agent`, done:`${nm} is trading.`, apply:() => { const id = Math.max(...S.agents.map(a => a.id)) + 1; S.agents.push({id, name:nm, idx:0, on:true, rules:{HBAR:{per:v[0], day:v[1], spent:0}, USDC:{per:v[2], day:v[3], spent:0}}}); }});
 }
-function approveAction(pid){
-  const q = S.queue.find(q => q.pid === pid); if (!q) return;
-  const a = sg(q.agent), out = +(q.min*1.0041).toFixed(2);
-  return {signer:0, verb:'approval', type:'Approve', typeNo:6, icon:'check', title:`Approve pending #${pid}`, histTitle:`Approve #${pid}: swap ${amt(q.amt,q.tin)} for ${amt(out,q.tout)}`, done:`Approved. Swapped ${amt(q.amt,q.tin)} for ${amt(out,q.tout)}.`,
-    fields:[['pendingId',pid]], effect:`Executes ${a.name}'s swap of ${amt(q.amt,q.tin)} for at least ${amt(q.min,q.tout)} through SaucerSwap V1. The output is paid to ${W.name}.`,
-    note:`Executed ${a.name}'s pending swap. Received ${amt(out,q.tout)}.`,
-    apply:()=>{ S.bal[q.tin]-=q.amt; S.bal[q.tout]+=out; S.queue = S.queue.filter(x => x !== q);
-      const h = S.hist.find(h => h.pid === pid); if (h) { h.status = 'Executed'; h.title = `Swap ${amt(q.amt,q.tin)} for ${amt(out,q.tout)}`; h.note = `Approved by the owner with Key ${sg(0).idx}. Approvals do not count toward the daily limit.`; } }};
+function approve(pid){
+  const q = S.waiting.find(q => q.pid === pid); if (!q) return;
+  const a = ag(q.agent), out = +(q.min * 1.004).toFixed(2), s = `${a.name}'s swap of ${amt(q.amt,q.tin)} for ${amt(out,q.tout)}`;
+  openSheet({kind:'confirm', a:{ask:`Approve ${a.name}'s swap?`, say:`${amt(q.amt,q.tin)} for at least ${amt(q.min,q.tout)}. The result is paid to ${W.name}.`, cta:'Approve',
+    go:{title:`Approving ${a.name}'s swap`, head:`${amt(q.amt,q.tin)} for ${amt(out,q.tout)}`, text:`You approved ${s}`, done:`Approved. ${a.name} swapped ${amt(q.amt,q.tin)} for ${amt(out,q.tout)}.`,
+      apply:() => { if (!S.waiting.includes(q)) return 'Failed'; S.bal[q.tin] -= q.amt; S.bal[q.tout] += out; S.waiting = S.waiting.filter(x => x !== q); S.past.unshift({pid, agent:q.agent, text:`You approved ${s}`, res:'Approved', t:Date.now()}); }}}});
 }
-function removeAction(id){
-  const a = sg(id);
-  return {signer:0, verb:'removal', type:'RemoveAgent', typeNo:4, icon:'minus', title:`Remove ${a.name}.${W.name}`, done:`Removed ${a.label}.`, fields:[['id',id]],
-    effect:`${a.label} can no longer sign. Its name stops resolving, and its pending swaps can no longer be approved.`,
-    apply:()=>{ a.status = 'removed'; S.queue = S.queue.filter(q => q.agent !== id); S.hist.forEach(h => { if (h.signer === id && h.status === 'Waiting') { h.status = 'Failed'; h.reason = 'The agent was removed before approval'; } }); }};
+function removeAgent(id){
+  const a = ag(id);
+  openSheet({kind:'confirm', a:{ask:`Remove ${a.name}?`, say:`${a.name} stops trading at once and its waiting approvals are cancelled. Its past actions stay in Activity.`, cta:'Remove agent', danger:true,
+    go:{title:`Removing ${a.name}`, head:`${a.name} removed`, text:`You removed ${a.name}`, done:`${a.name} is removed.`,
+      apply:() => { a.on = false; S.waiting.filter(q => q.agent === id).forEach(q => S.past.unshift({pid:q.pid, agent:id, text:`${a.name}'s swap of ${amt(q.amt,q.tin)} was cancelled`, res:'Cancelled', t:Date.now()})); S.waiting = S.waiting.filter(q => q.agent !== id); }}}});
 }
 
-function toast(msg, bad){
-  const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.innerHTML = `<span>${ic(bad?'alert':'check',16)}</span><span>${esc(msg)}</span>`;
-  document.getElementById('toasts').appendChild(t); setTimeout(() => t.remove(), 5000);
+/* Fee wallet: made on this device, pays the network fees */
+function qr(seed){
+  const N = 25, h = hex('qr' + seed, 160), bits = [];
+  for (const c of h) { const v = parseInt(c, 16); bits.push(v & 1, v >> 1 & 1, v >> 2 & 1, v >> 3 & 1); }
+  const fin = (x, y) => (x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8);
+  let r = '', k = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (fin(x, y)) continue; if (bits[k++ % bits.length]) r += `M${x} ${y}h1v1h-1z`; }
+  const f = (x, y) => `M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
+  return `<svg viewBox="-2 -2 29 29" width="104" height="104" role="img" aria-label="Sample QR tile for the fee wallet address"><rect x="-2" y="-2" width="29" height="29" fill="#fffdf8"/><path fill="#1b1915" fill-rule="evenodd" d="${f(0,0)}${f(N-7,0)}${f(0,N-7)}${r}"/></svg>`;
 }
+function feeStatus(st){
+  if (st.s === 'got') return `<span>${ic('check',18,2)}</span><div><b>Received ${amt(st.got,'HBAR')}</b><span class="hint">Balance ${amt(S.fee.bal,'HBAR')}, about ${feeActs()} actions.</span></div>`;
+  return `<span class="fw-dot"></span><div><b>Waiting for funds</b><span class="hint">${st.s === 'seen' ? 'Looking for your deposit.' : 'Rotor checks every few seconds.'}</span></div>
+    <div class="fw-go"><a class="link" href="https://portal.hedera.com/faucet" target="_blank" rel="noopener" data-act="fee-deposit">Open faucet</a><button type="button" class="link" data-act="fee-deposit">Simulate deposit</button></div>`;
+}
+function feePanel(st){
+  return `<div class="fw"><div class="fw-qr">${qr(S.fee.addr)}</div><div><span class="fw-l">Fee wallet address on Hedera testnet</span><div class="fw-addr">${S.fee.addr}</div><div class="fw-act">${copyBtn(S.fee.addr, 'Copy address')}</div></div></div>
+    <div class="fw-st ${st.s === 'got' ? 'got' : ''}" data-fee-st role="status" aria-live="polite">${feeStatus(st)}</div>
+    <p class="hint" style="margin:var(--space-3) 0 0">Send ${amt(FEE_SUGGEST,'HBAR')}. It covers about ${FEE_SUGGEST / FEE_PER} actions.</p>`;
+}
+const fundCtx = () => O.on ? O.fund : sheet && sheet.kind === 'topup' ? sheet.fund : null;
+function paintFund(st){
+  document.querySelectorAll('[data-fee-st]').forEach(el => { el.innerHTML = feeStatus(st); el.classList.toggle('got', st.s === 'got'); });
+  const n = document.querySelector('[data-fee-next]'); if (n) n.disabled = st.s !== 'got';
+}
+function deposit(){
+  const st = fundCtx(); if (!st || st.s !== 'wait') return;
+  st.s = 'seen'; paintFund(st);
+  setTimeout(() => { if (fundCtx() !== st) return; st.s = 'got'; st.got = FAUCET; S.fee.bal += FAUCET; paintFund(st);
+    if (O.on) { const n = document.querySelector('[data-fee-next]'); if (n) n.focus(); } else { render(); if (!sheet) toast(`The fee wallet received ${amt(FAUCET,'HBAR')}.`); } }, 2600);
+}
+function copy(el){
+  const v = el.dataset.v, home = el.dataset.h || (el.dataset.h = el.innerHTML), lbl = el.classList.contains('btn');
+  const ok = () => { el.innerHTML = ic('check', lbl ? 16 : 17, 2) + (lbl ? 'Copied' : ''); el.classList.add('ok-state'); el.setAttribute('aria-label', 'Copied'); clearTimeout(el._t); el._t = setTimeout(() => { if (el.isConnected) { el.innerHTML = home; el.classList.remove('ok-state'); el.setAttribute('aria-label', 'Copy address'); } }, 1800); };
+  const fail = () => toast(`Copy is blocked here. The address is ${v}`, true);
+  try { navigator.clipboard.writeText(v).then(ok, fail); } catch (e) { fail(); }
+}
+
+/* Onboarding */
+const WL = 'amber orbit lantern cedar pulse harbor quartz meadow falcon ripple summit velvet anchor ember glacier hollow canyon prism tundra willow beacon marble saddle thistle'.split(' ');
+const O = {on:false, step:0, mode:'create', words:[], shown:false, saved:false, fund:{s:'wait'}};
+function newWords(){ const h = hex('seed' + Date.now(), 24); return Array.from({length:12}, (_, i) => WL[parseInt(h.slice(i*2, i*2+2), 16) % WL.length]); }
+function startOnb(replay){ Object.assign(O, {on:true, replay:!!replay, step:0, mode:'create', words:newWords(), shown:false, saved:false, fund:{s:'wait'}}); closeSheet(); document.body.classList.add('onboarding'); renderOnb(); }
+function renderOnb(){
+  const el = document.getElementById('onb'); if (!O.on) { el.innerHTML = ''; return; }
+  const n = O.step >= 1 && O.step <= 2 ? `<div class="step-n">Step ${O.step} of 2</div>` : '';
+  const back = '<button class="btn btn-q" data-act="onb-back">Back</button>';
+  let b = '';
+  if (O.step === 0) b = `<h1>Go quantum safe now</h1><p class="lead">Rotor signs every action with a key that is used once, so your funds stay safe from quantum computers while Hedera upgrades at its own pace. Agents trade for you inside limits you set.</p>
+    <div class="choice"><button class="btn btn-p" data-act="onb-mode" data-m="create">Create a new wallet</button><button class="btn btn-q" data-act="onb-mode" data-m="import">I already have a recovery phrase</button></div>
+    <p class="hint" style="margin-top:var(--space-5)">Testnet build. Do not use a phrase that holds real funds.</p>`;
+  else if (O.step === 1 && O.mode === 'create') b = `${n}<h1>Write down your recovery phrase</h1><p class="lead">These 12 words restore your wallet. Anyone who has them controls it, so keep them offline.</p>
+    <div class="words ${O.shown?'':'hid'}">${O.words.map((w,i) => `<span><i>${i+1}</i>${w}</span>`).join('')}${O.shown?'':'<button class="reveal" data-act="onb-show">Show the words</button>'}</div>
+    <label class="chk"><input type="checkbox" id="oSaved" ${O.saved?'checked':''} ${O.shown?'':'disabled'}>I wrote these words down somewhere safe</label>
+    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-next" ${O.saved&&O.shown?'':'disabled'}>Continue</button></div>`;
+  else if (O.step === 1) b = `${n}<h1>Enter your recovery phrase</h1><p class="lead">The 12 or 24 words, separated by spaces. They stay on this device.</p>
+    <form id="oForm"><div class="field"><label for="oSeed">Recovery phrase</label><textarea class="inp" id="oSeed" autocomplete="off" spellcheck="false" placeholder="amber orbit lantern …"></textarea><span class="err" id="oErr"></span></div>
+    <div class="onb-f"><button type="button" class="btn btn-q" data-act="onb-back">Back</button><button class="btn btn-p">Continue</button></div></form>`;
+  else if (O.step === 2) b = `${n}<h1>Fund your fee wallet</h1><p class="lead">Rotor made a fee wallet on this device. It pays the network fees for your actions and cannot move your funds.</p>
+    ${feePanel(O.fund)}
+    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-next" data-fee-next ${O.fund.s==='got'?'':'disabled'}>Continue</button></div>`;
+  else if (O.step === 3) b = `<h1>Setting up</h1><p class="lead">This takes a few seconds.</p><div class="derive" id="oDerive"></div>`;
+  else b = `<h1>You are quantum safe</h1><p class="lead">Your first key is ready. After each action it is retired and a new one takes over, so a key is never used twice.</p>
+    <div class="panel"><dl class="kv"><dt>Wallet</dt><dd>${W.name}</dd><dt>Fee wallet</dt><dd>${amt(S.fee.bal,'HBAR')}</dd><dt>Network</dt><dd>Hedera testnet</dd></dl></div>
+    <div class="onb-f"><button class="btn btn-p" data-act="onb-done">Open wallet</button></div>`;
+  el.innerHTML = `<div class="onb-top"><span class="brand">${document.querySelector('.brand svg').outerHTML}Rotor</span>${O.replay ? '<button class="link" data-act="onb-done">Back to wallet</button>' : ''}</div><div class="onb-c">${b}</div>`;
+  const f = document.getElementById('oForm'); if (f) f.addEventListener('submit', onbSubmit);
+  const c = document.getElementById('oSaved'); if (c) c.addEventListener('change', () => { O.saved = c.checked; renderOnb(); document.getElementById('oSaved').focus(); });
+  if (O.step === 3) derive();
+}
+function onbSubmit(e){
+  e.preventDefault();
+  const w = document.getElementById('oSeed').value.trim().split(/\s+/).filter(Boolean), ok = w.length === 12 || w.length === 24;
+  document.getElementById('oErr').textContent = ok ? '' : `That is ${w.length} word${w.length === 1 ? '' : 's'}. A recovery phrase has 12 or 24.`;
+  document.getElementById('oSeed').setAttribute('aria-invalid', !ok); if (ok) { O.step = 2; renderOnb(); }
+}
+function derive(){
+  const lines = ['Made your first one time key', `Fee wallet holds ${amt(S.fee.bal,'HBAR')}`, 'Found your wallet on Hedera testnet'], box = document.getElementById('oDerive');
+  const draw = n => { box.innerHTML = lines.map((l, i) => `<div class="${i<n?'d':''}"><span>${i<n?ic('check',18,2):i===n?'<span class="spin"></span>':'<span style="display:inline-block;width:18px"></span>'}</span><span>${l}</span></div>`).join(''); };
+  draw(0); lines.forEach((_, i) => setTimeout(() => { if (O.step !== 3) return; draw(i + 1); if (i === lines.length - 1) setTimeout(() => { if (O.step === 3) { O.step = 4; renderOnb(); } }, 500); }, 650 * (i + 1)));
+}
+function endOnb(){ O.on = false; document.body.classList.remove('onboarding'); try { localStorage.setItem('rotor.onboarded', '1'); } catch (e) {} renderOnb(); if (location.hash !== '#home') location.hash = '#home'; else render(); }
+
+function toast(msg, bad){ const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; document.getElementById('toasts').appendChild(t); setTimeout(() => t.remove(), 4500); }
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-act]'); if (!el) { if (e.target === scrim && modal && modal.kind !== 'review') closeModal(); return; }
+  const el = e.target.closest('[data-act]'); if (!el) { if (e.target === scrim) closeSheet(); return; }
   const act = el.dataset.act;
-  if (act === 'toggle') { const id = el.dataset.id; S.open.has(id) ? S.open.delete(id) : S.open.add(id); el.closest('.tx').classList.toggle('open'); el.setAttribute('aria-expanded', S.open.has(id)); }
-  else if (act === 'tab') { S.tab = el.dataset.t; history.replaceState(null,'','#'+(S.tab==='queue'?'transactions':'history')); render(); document.querySelector(`[data-t="${S.tab}"]`).focus(); }
+  if (act === 'open') openSheet({kind:'item', id:el.dataset.id});
   else if (act === 'filter') { S.filter = el.dataset.f; render(); const b = document.querySelector(`[data-f="${S.filter}"]`); if (b) b.focus(); }
-  else if (act === 'approve') { if (ownerBusy()) return; const a = approveAction(+el.dataset.pid); if (a) openModal({kind:'review', a}); }
-  else if (act === 'remove') { if (ownerBusy()) return; openModal({kind:'review', a:removeAction(+el.dataset.id)}); }
-  else if (act === 'send') { if (ownerBusy()) return; openModal({kind:'send', tok:el.dataset.tok || 'HBAR'}); }
-  else if (act === 'add') { if (ownerBusy()) return; openModal({kind:'add'}); }
-  else if (act === 'confirm') { if (ownerBusy()) return; const f = run(modal.a); modal = {kind:'flight', fid:f.fid}; renderModal(); render(); M.querySelector('.btn').focus(); }
-  else if (act === 'close') closeModal();
-  else if (act === 'open-flight') { const f = S.flights.find(f => f.signer === 0 && f.step < 3); if (f) openModal({kind:'flight', fid:f.fid}); }
-  else if (act === 'copy') { const v = el.dataset.v, isA = /^0x/.test(v), fail = () => toast(isA ? 'Copy is blocked here. ' + v : 'Copy is blocked here. Select the text instead.', true); try { navigator.clipboard.writeText(v).then(() => toast(isA ? 'Copied ' + short(v) : 'Copied'), fail); } catch (err) { fail(); } }
-  else if (act === 'demo-stall') { S.alarm.stalled = {title:'Swap 800 HBAR for USDC', who:'agent2', keyNo:sg(2).idx+1, t:Date.now()-3*MIN, retries:3, err:'reveal transaction expired before it reached consensus', busy:false}; render(); toast('Showing the reveal_stalled alarm.'); }
-  else if (act === 'demo-comp') { S.alarm.compromised = {keyNo:sg(0).idx+1, t:Date.now()-MIN, sup:'Send 2,000 USDC to treasury.kestrel.eth'}; render(); toast('Owner actions are blocked.', true); }
-  else if (act === 'al-clear') { S.alarm.compromised = null; render(); toast('Alarm cleared. Owner actions are available again.'); }
+  else if (act === 'approve') { if (!ownerBusy()) approve(+el.dataset.pid); }
+  else if (act === 'remove') { if (!ownerBusy()) removeAgent(+el.dataset.id); }
+  else if (act === 'send') { if (!ownerBusy()) openSheet({kind:'send'}); }
+  else if (act === 'add') { if (!ownerBusy()) openSheet({kind:'add'}); }
+  else if (act === 'receive') openSheet({kind:'receive'});
+  else if (act === 'topup') openSheet({kind:'topup', fund:{s:'wait'}});
+  else if (act === 'confirm') startOwner(sheet.a.go);
+  else if (act === 'close') closeSheet();
+  else if (act === 'copy') copy(el);
+  else if (act === 'fee-deposit') deposit();
+  else if (act === 'demo-stall') { S.alarm.stalled = {who:'Heron', t:Date.now() - 3*MIN, busy:false}; render(); }
+  else if (act === 'demo-comp') { S.alarm.comp = {t:Date.now()}; render(); window.scrollTo(0, 0); }
+  else if (act === 'demo-feelow') { S.fee.bal = 18.5; render(); }
+  else if (act === 'al-clear') { S.alarm.comp = null; render(); toast('Sending and approvals are back on.'); }
   else if (act === 'al-dismiss') { S.alarm.stalled = null; render(); }
-  else if (act === 'al-retry') { const t = S.alarm.stalled; if (!t || t.busy) return; t.busy = true; renderAlarms(); setTimeout(() => { if (S.alarm.stalled !== t) return; t.busy = false; t.retries++; t.err = 'no consensus within 30 seconds; the network is busy'; renderAlarms(); toast(`Reveal attempt ${t.retries} failed. The alarm stays until you dismiss it.`, true); }, 1400); }
+  else if (act === 'al-retry') { const t = S.alarm.stalled; if (!t || t.busy) return; t.busy = true; renderChrome(); setTimeout(() => { if (S.alarm.stalled !== t) return; t.busy = false; renderChrome(); toast('Still stuck. The network is busy; Rotor keeps trying.', true); }, 1400); }
   else if (act === 'onb-replay') startOnb(true);
   else if (act === 'onb-mode') { O.mode = el.dataset.m; O.step = 1; renderOnb(); }
   else if (act === 'onb-show') { O.shown = true; renderOnb(); }
   else if (act === 'onb-back') { O.step = Math.max(0, O.step - 1); renderOnb(); }
-  else if (act === 'onb-next') { if (O.step === 1 && !(O.saved && O.shown)) return; O.step++; renderOnb(); }
-  else if (act === 'onb-eye') { const k = document.getElementById('oKey'); k.type = k.type === 'password' ? 'text' : 'password'; el.setAttribute('aria-label', k.type === 'password' ? 'Show key' : 'Hide key'); }
+  else if (act === 'onb-next') { if (O.step === 1 && !(O.saved && O.shown)) return; if (O.step === 2 && O.fund.s !== 'got') return; O.step++; renderOnb(); }
   else if (act === 'onb-done') endOnb();
-  else if (act === 'drawer') document.body.classList.add('drawer');
-  else if (act === 'drawer-close') document.body.classList.remove('drawer');
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (modal) closeModal(); else document.body.classList.remove('drawer'); }
-  if (e.key === 'Tab' && modal) { const f = [...M.querySelectorAll('button,input,select,a[href]')].filter(x => !x.disabled); if (!f.length) return; const a = f[0], z = f[f.length-1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+  if (e.key === 'Escape' && sheet) closeSheet();
+  if (e.key === 'Tab' && sheet) { const f = [...SH.querySelectorAll('button,input,select,a[href],summary')].filter(x => !x.disabled); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
 });
-window.addEventListener('hashchange', () => { render(); document.getElementById('view').focus({preventScroll:true}); window.scrollTo(0,0); });
+window.addEventListener('hashchange', () => { render(); document.getElementById('view').focus({preventScroll:true}); window.scrollTo(0, 0); });
 
-/* Sample agent activity: one swap inside the limits, then one refused swap */
-function agentSwap(){
-  const a = sg(1); if (a.status !== 'active') return;
-  const r = a.rules[0], v = 600, out = +(v*PRICE.HBAR*0.997).toFixed(2);
-  run({signer:1, type:'Swap', icon:'swap', title:`Swap ${amt(v,'HBAR')} for USDC`, histTitle:`Swap ${amt(v,'HBAR')} for ${amt(out,'USDC')}`, why:'Second leg of the take profit: HBAR still 1.8% above the hourly open.', apply:()=>{S.bal.HBAR-=v; S.bal.USDC+=out; r.spent+=v;}});
+/* Sample agent activity: one trade inside the limits */
+function agentTrade(){
+  const a = ag(1); if (!a.on) return; const r = a.rules.HBAR, v = 5, out = +(v * PRICE.HBAR * 0.997).toFixed(2);
+  run({who:1, title:'', head:`${v} HBAR for ${out} USDC`, text:`Kestrel swapped ${v} HBAR for ${out} USDC`, apply:() => { S.bal.HBAR -= v; S.bal.USDC += out; r.spent += v; }});
 }
-function agentRefused(){
-  const a = sg(3); if (a.status !== 'active') return;
-  run({signer:3, type:'Swap', icon:'swap', title:'Swap 200 USDC for SAUCE', reason:'not_allowed_token', why:'SAUCE retesting the breakout level from below.', apply:()=>'Refused'});
-}
-setInterval(() => { tick(); }, 250);
-setInterval(() => { const p = document.getElementById('poll'); p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }, 5000);
+setInterval(tick, 250);
 let firstRun = true; try { firstRun = !localStorage.getItem('rotor.onboarded'); } catch (e) {}
+if (firstRun) S.fee.bal = 0;
 render();
 if (firstRun) startOnb();
-setTimeout(() => { S.booted = true; S.fadeNext = true; render(); }, 700);
-setTimeout(agentSwap, 2500);
-setTimeout(agentRefused, 45000);
+setTimeout(agentTrade, 4000);
 }
 </script>
 </body>
