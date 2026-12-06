@@ -19,7 +19,7 @@ The tool creates its own fee wallet. Nobody pastes a key.
    ```
    It checks every 3 seconds, prints the balance once it is above zero, then the Hedera account id (`0.0.x`) and writes it as `HEDERA_OPERATOR_ID`.
 5. Fill the rest of `.env`:
-   - `SEED_PATH`: a fresh path for the owner store, for example `.secrets/owner.json`
+   - `SEED_PATH`: a fresh path for the owner store, for example `owner.seed.json` at the repository root (names ending in `.seed.json` are ignored by git)
    - `LLM_API_KEY` (the only value you supply), `LLM_MODEL`
    - `AGENT_ID=1`, `AGENT_TICK_SECONDS=60`, `SLIPPAGE_BPS=100`
    - `RPC_URL` and `MIRROR_URL` may stay empty: the tool then uses `https://testnet.hashio.io/api` and `https://testnet.mirrornode.hedera.com`.
@@ -83,7 +83,7 @@ Expect: `Wrote AUDIT_TOPIC_ID to .env` on stderr, then one line, the topic id (`
 
 Use a separate store for the agent. Set the second path in `.env` as `SEED_PATH`, or override per command. The owner store from step 2 must stay for owner commands.
 ```sh
-SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts enroll
+SEED_PATH=$PWD/agent1.seed.json bun run agent/src/index.ts enroll
 ```
 Expect: `agent 1 key 0: 0x...`. Copy the address. Look: nothing on chain yet.
 
@@ -100,7 +100,7 @@ Expect: JSON of the owner action (commit and reveal, about 10 seconds wait). Loo
 
 ## 7. First agent tick
 ```sh
-SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once
+SEED_PATH=$PWD/agent1.seed.json bun run agent/src/index.ts once
 ```
 Expect: log lines `signer: ...`, then `tick: {...}` with the model's decision. A first rebalance is over the HBAR limit per action, so the outcome is `pending` with a `pendingId`. Note the id (it is also in the audit entry, and `status` lists it as `pendingId`). Look: `/transaction/<revealTx>` and `/topic/<AUDIT_TOPIC_ID>` for the new message.
 
@@ -121,21 +121,21 @@ Expect: JSON with `fundTx` and `tinybars`. Balances rise in `bun run cli/src/ind
 
 ## 10. Second tick
 ```sh
-SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once
+SEED_PATH=$PWD/agent1.seed.json bun run agent/src/index.ts once
 ```
 Expect: a swap inside the limit, outcome `executed`, and the signer moved to its next key. Look: the commit carries one hash, the reveal carries the action, at `/transaction/<commitTx>` and `/transaction/<revealTx>`.
 
-To run continuously instead: `SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts run`.
+To run continuously instead: `SEED_PATH=$PWD/agent1.seed.json bun run agent/src/index.ts run`.
 
 ## 10b. Second agent (optional)
 
 Shows several agents on one account, each with its own seed store, id and limits. The agent id comes from `AGENT_ID` and the store from `SEED_PATH`, so override both per command. Limits: HBAR 2 per action = 200000000, 10 per day = 1000000000. USDC 4 per action = 4000000, 20 per day = 20000000.
 ```sh
-AGENT_ID=2 SEED_PATH=.secrets/agent2.json bun run agent/src/index.ts enroll
+AGENT_ID=2 SEED_PATH=$PWD/agent2.seed.json bun run agent/src/index.ts enroll
 bun run cli/src/index.ts owner add-agent 2 <agent 2 key 0 address> \
   0x0000000000000000000000000000000000000000 200000000 1000000000 \
   0x0000000000000000000000000000000000001549 4000000 20000000
-AGENT_ID=2 SEED_PATH=.secrets/agent2.json bun run agent/src/index.ts once
+AGENT_ID=2 SEED_PATH=$PWD/agent2.seed.json bun run agent/src/index.ts once
 ```
 Expect: `agent 2 key 0: 0x...`, then the owner action JSON (the owner store is the `SEED_PATH` from `.env`, so run `owner add-agent` without the override), then `tick: {...}` for agent 2 under its tighter limits. The audit entry names agent 2. Look: `/contract/<ACCOUNT>` for both agents and `/topic/<AUDIT_TOPIC_ID>`.
 
@@ -151,7 +151,7 @@ Expect: `Simulated revert BadIndex. Sending the replay.` on stderr, then JSON wi
 
 A swap into a token with no rule, signed with the agent's own seed. The token field takes `HBAR`, `USDC` or an EVM address. SAUCE is `0x0000000000000000000000000000000000120f46`.
 ```sh
-SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once --force \
+SEED_PATH=$PWD/agent1.seed.json bun run agent/src/index.ts once --force \
   '{"tokenIn":"HBAR","tokenOut":"0x0000000000000000000000000000000000120f46","amountIn":"100000000","why":"forced off policy demo"}'
 ```
 Expect: `forced swap index N: refused (...)` and exit code 0 or 2. The key is still retired. Look: the reveal at `/transaction/<revealTx>`, no balance change.
