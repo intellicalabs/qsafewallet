@@ -205,7 +205,7 @@ export function Home() {
                     <div style={{ marginTop: 6 }}>{r && <Bar value={spent} max={r.perDay} />}</div>
                   </div>
                   <span className="num li-s">
-                    {r ? `${fmtAmount(spent, tokenMeta(r.token).decimals, 0)} / ${fmtToken(r.perDay, r.token, 0)}` : ""}
+                    {r ? `${fmtAmount(spent, tokenMeta(r.token).decimals)} / ${fmtToken(r.perDay, r.token)}` : ""}
                   </span>
                 </li>
               );
@@ -228,7 +228,7 @@ export function Home() {
         </div>
         {history === null ? (
           <div className="card-b">
-            <Sk w="90%" />
+            {errors.history ? <Note tone="err">Cannot read the history from the mirror node: {errors.history}</Note> : <Sk w="90%" />}
           </div>
         ) : history.length === 0 ? (
           <Empty title="No actions yet">Every finished action appears here with the key it retired.</Empty>

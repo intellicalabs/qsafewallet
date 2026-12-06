@@ -13,7 +13,8 @@ export function fmtAmount(v: bigint, decimals: number, maxFraction = 4): string 
   const s = formatUnits(neg ? -v : v, decimals);
   const [i, f = ""] = s.split(".");
   let frac = f.slice(0, maxFraction).replace(/0+$/, "");
-  if (!frac && f && /[1-9]/.test(f) && i === "0") return `${neg ? "-" : ""}<0.${"0".repeat(maxFraction - 1)}1`;
+  if (!frac && f && /[1-9]/.test(f) && i === "0")
+    return `${neg ? "-" : ""}<${maxFraction > 0 ? `0.${"0".repeat(maxFraction - 1)}1` : "1"}`;
   return `${neg ? "-" : ""}${group(i)}${frac ? "." + frac : ""}`;
 }
 

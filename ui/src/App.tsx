@@ -59,7 +59,13 @@ function Shell() {
   const { feePayerWei } = useData();
   const ready = keys.seedPresent && feePayerWei !== null && feePayerWei > 0n;
   // While the balance is unknown the setup screen is held back, so a funded wallet does not flash it.
-  const needsSetup = keys.loaded && feePayerWei !== null && !ready && !skipped && route !== "settings";
+  const wantsSetup = keys.loaded && feePayerWei !== null && !ready && !skipped && route !== "settings";
+  // Once shown, the setup screen stays until Continue or skip, so funding shows "Received" first.
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (wantsSetup) setHeld(true);
+  }, [wantsSetup]);
+  const needsSetup = (wantsSetup || held) && !skipped && route !== "settings";
 
   return (
     <div className="app">

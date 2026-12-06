@@ -58,8 +58,16 @@ export function loadConfig(): Config {
 }
 
 export const CHAIN_ID = 296;
-export const POLL_MS = 5_000;
+/**
+ * The Hedera relay allows about 100 eth_call a minute per IP, shared with the agent. One account
+ * read costs 6 eth_call, plus 4 per agent and 1 per pending id ever created, so the idle UI polls
+ * every 30 seconds and the pool price every 5 minutes, and stops while the tab is hidden.
+ */
+export const POLL_MS = 30_000;
+export const PRICE_POLL_MS = 300_000;
+/** Fee wallet balance (eth_getBalance): fast only while it is empty, that is on the funding screen. */
 export const FEE_POLL_MS = 3_000;
+export const FEE_IDLE_POLL_MS = 15_000;
 /** Below this the fee wallet shows a low balance warning. A token sale costs about 2.7 HBAR. */
 export const FEE_LOW_WEI = 5n * 10n ** 18n;
 export const FAUCET_URL = "https://portal.hedera.com/faucet";

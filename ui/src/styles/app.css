@@ -55,3 +55,6 @@ button.tx-h{cursor:pointer;color:inherit;font:inherit}
 .topup ol{margin:6px 0 0;padding-left:18px;color:var(--mut)}
 .feechip{text-decoration:none}
 @media (max-width:640px){.feechip{display:none}}
+
+/* Long spent lines wrap instead of being clipped by the agent card. */
+.spent{flex-wrap:wrap;gap:2px 12px}
