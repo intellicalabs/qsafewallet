@@ -109,7 +109,9 @@ contract RotatingAccount is IRotatingAccount {
         bytes32 r = bytes32(signature[:32]);
         bytes32 s = bytes32(signature[32:64]);
         uint8 v = uint8(signature[64]);
-        if ((v != 27 && v != 28) || uint256(s) > HALF_ORDER || ecrecover(digest, v, r, s) != oldKey) revert BadSigner();
+        if ((v != 27 && v != 28) || uint256(s) > HALF_ORDER) revert BadSigner();
+        address recovered = ecrecover(digest, v, r, s);
+        if (recovered == address(0) || recovered != oldKey) revert BadSigner();
 
         revealing = true;
         signer.key = nextKey;

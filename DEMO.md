@@ -1,0 +1,148 @@
+# Testnet demo runbook
+
+Run from the repository root. All commands use Bun. Hedera testnet only. HashScan base: `https://hashscan.io/testnet`.
+Steps marked `TODO: no command yet` have no command in the repo today.
+
+## 0. Keys and HBAR
+
+1. Open `https://portal.hedera.com`, create a testnet account, copy the account id (`0.0.x`) and the ECDSA key. The faucet gives 100 HBAR per address per day. Make two or three accounts before the demo (a token sale costs about 2.7 HBAR of gas).
+2. Install: `bun install`
+3. Copy the template: `cp .env.example .env`
+4. Fill `.env`:
+   - `RPC_URL=https://testnet.hashio.io/api`
+   - `MIRROR_URL=https://testnet.mirrornode.hedera.com`
+   - `FEE_PAYER_KEY`: ECDSA private key (hex, 32 bytes) of the funded account
+   - `SEED_PATH`: a fresh path for the owner store, for example `.secrets/owner.json`
+   - `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY`: the Hedera account id and its key
+   - `LLM_API_KEY`, `LLM_MODEL`
+   - `AGENT_ID=1`, `AGENT_TICK_SECONDS=60`, `SLIPPAGE_BPS=100`
+   - Leave `ACCOUNT` and `AUDIT_TOPIC_ID` empty for now. Steps 2 and 4 give them.
+
+Expect: the account shows its HBAR balance. Look: `/account/0.0.x`.
+
+## 1. Build and test contracts
+```sh
+cd contracts && forge build && forge test && cd ..
+```
+Expect: build succeeds, all tests pass. `deploy` reads `contracts/out/RotatingAccount.sol/RotatingAccount.json`, so the build is required. Look: nothing on HashScan yet.
+
+## 2. Deploy
+```sh
+bun run cli/src/index.ts deploy
+```
+Expect: a line `Deployment transaction 0x...` on stderr, then `max_automatic_token_associations=N`, then the contract address. Put the address in `.env` as `ACCOUNT`. Deploy refuses a `SEED_PATH` that already holds a seed. Look: `/contract/<ACCOUNT>`, check the admin key is empty and the association count.
+
+## 3. Fund the account
+
+TODO: no command yet. Send 60 HBAR to `ACCOUNT` from a wallet (the policy in SPEC section 7 assumes 60 HBAR). Associate USDC first with `bun run cli/src/index.ts owner associate 0x0000000000000000000000000000000000001549`.
+
+Check:
+```sh
+bun run cli/src/index.ts status
+```
+Expect: JSON with the account's HBAR, USDC and SAUCE balances. Look: `/contract/<ACCOUNT>` balance.
+
+## 4. Create the audit topic
+```sh
+bun run cli/src/index.ts topic create
+```
+Expect: one line, the topic id (`0.0.n`). Put it in `.env` as `AUDIT_TOPIC_ID`. Look: `/topic/<AUDIT_TOPIC_ID>`, empty for now.
+
+## 5. Enroll the agent
+
+Use a separate store for the agent. Set the second path in `.env` as `SEED_PATH`, or override per command. The owner store from step 2 must stay for owner commands.
+```sh
+SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts enroll
+```
+Expect: `agent 1 key 0: 0x...`. Copy the address. Look: nothing on chain yet.
+
+## 6. Add the agent with the demo policy
+
+Units: HBAR has 8 decimals, USDC has 6. HBAR is the zero address. USDC is `0x0000000000000000000000000000000000001549`.
+HBAR 5 per action = 500000000, 30 per day = 3000000000. USDC 10 per action = 10000000, 60 per day = 60000000.
+```sh
+bun run cli/src/index.ts owner add-agent 1 <agent key 0 address> \
+  0x0000000000000000000000000000000000000000 500000000 3000000000 \
+  0x0000000000000000000000000000000000001549 10000000 60000000
+```
+Expect: JSON of the owner action (commit and reveal, about 10 seconds wait). Look: `/contract/<ACCOUNT>` events and the reveal under `/transaction/<hash>`.
+
+## 7. First agent tick
+```sh
+SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once
+```
+Expect: log lines `signer: ...`, then `tick: {...}` with the model's decision. A first rebalance is over the HBAR limit per action, so the outcome is `pending` with a `pendingId`. Note the id (it is also in the audit entry). Look: `/transaction/<revealTx>` and `/topic/<AUDIT_TOPIC_ID>` for the new message.
+
+## 8. Approve the pending swap
+```sh
+bun run cli/src/index.ts owner approve <pendingId>
+```
+Expect: JSON of the owner action. The swap executes, the agent's spent total stays unchanged. Look: `/transaction/<revealTx>`, the swap internal calls, and `status` again.
+
+## 9. Deposit
+
+TODO: no command yet. Send a few HBAR to `ACCOUNT` from a wallet.
+
+Expect: balances rise in `bun run cli/src/index.ts status`. Look: `/contract/<ACCOUNT>`.
+
+## 10. Second tick
+```sh
+SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once
+```
+Expect: a swap inside the limit, outcome `executed`, and the signer moved to its next key. Look: the commit carries one hash, the reveal carries the action, at `/transaction/<commitTx>` and `/transaction/<revealTx>`.
+
+To run continuously instead: `SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts run`.
+
+## 11. Replay attack
+```sh
+bun run cli/src/index.ts attack replay
+```
+Expect: JSON with `revealTx`, `signerId`, `revealIndex`, `currentIndex`, `active`, `indexRetired: true`. This command only reads. It does not submit the old reveal.
+TODO: no command yet that resubmits the reveal (SPEC section 10 says it should, and expects a `BadIndex` revert). Look: `/transaction/<revealTx>` for the original reveal.
+
+## 12. Forced off policy swap
+
+A swap into a token with no rule, signed with the agent's own seed. The token field takes `HBAR`, `USDC` or an EVM address. SAUCE is `0x0000000000000000000000000000000000120f46`.
+```sh
+SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once --force \
+  '{"tokenIn":"HBAR","tokenOut":"0x0000000000000000000000000000000000120f46","amountIn":"100000000","why":"forced off policy demo"}'
+```
+Expect: `forced swap index N: refused (...)` and exit code 0 or 2. The key is still retired. Look: the reveal at `/transaction/<revealTx>`, no balance change.
+
+## 13. Audit topic
+
+Open `https://hashscan.io/testnet/topic/<AUDIT_TOPIC_ID>`.
+
+Expect: one message per finished action, each with the agent's reason. Raw JSON: `curl "$MIRROR_URL/api/v1/topics/$AUDIT_TOPIC_ID/messages"` (messages are base64).
+
+## 14. Gateway
+
+Needs a Sepolia ENS name and an `OffchainResolver`, see `names/README.md` steps 1 to 6. Set in `.env`: `GATEWAY_SIGNER_KEY`, `RESOLVER_ADDRESS`, `ENS_NAME`, `SEPOLIA_RPC_URL`, `PORT`.
+```sh
+bun run names/src/gateway.ts
+```
+Expect: it starts, or refuses with a missing variable. Check CORS: `curl -i -X OPTIONS https://<gateway-host>/` returns `204`. Resolve names:
+```sh
+bun run names/src/resolve.ts
+```
+Expect: one line per name with address and `key.index`. After step 10 the agent address differs. Look: the printed address at `/account/<address>`.
+
+## 15. UI
+
+Add to `.env`: `VITE_ACCOUNT`, `VITE_RPC_URL`, `VITE_MIRROR_URL`, `VITE_SEPOLIA_RPC_URL`, `VITE_ENS_NAME`, `VITE_AUDIT_TOPIC_ID`.
+```sh
+bun run --cwd ui dev
+```
+Expect: Vite prints a local URL. The page shows balances, the agent with its policy, the queue. Look: `/contract/<ACCOUNT>` to cross check.
+
+## If it fails
+
+- Reveal withheld by the relay: the client retries every 3 seconds. Wait, or retry the command.
+- SaucerSwap call fails (never proven from a contract): fall back to a small constant price pool of our own and a plain ERC-20.
+- `ecrecover` on one time keys: step 6 proves it in a real transaction. A revert there means check the mirror node EVM.
+- Gas or faucet limit (100 HBAR per address per day): use the second or third funded account.
+- Relay rate limits (about 100 `eth_call` per address per minute): slow polling, pause the UI, retry.
+- ENS subname does not inherit the resolver: register `owner` and each agent as real subnames.
+- Same seed used from two stores: use one store per seed.
+- Deploy says `SEED_PATH already contains signer data`: use a fresh path.
+- Commit storage fills: out of scope for the MVP.
