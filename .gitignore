@@ -6,3 +6,5 @@ contracts/lib/
 .claude/
 *.seed.json
 dist/
+names/out/
+names/cache/
