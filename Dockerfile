@@ -89,6 +89,18 @@ server {
         try_files $uri $uri/ /app/index.html;
     }
 
+    # ENS gateway under the same domain: /ens/{sender}/{data}.json. The name is resolved per request
+    # through Docker's DNS, so the site still starts when the gateway is down.
+    location /ens/ {
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $gateway http://gateway:8787;
+        rewrite ^/ens/(.*)$ /$1 break;
+        proxy_pass $gateway;
+        proxy_set_header Host $host;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 20s;
+    }
+
     location / {
         add_header Cache-Control "no-cache";
         add_header X-Content-Type-Options nosniff;

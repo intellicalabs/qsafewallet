@@ -141,8 +141,8 @@ A video of five minutes or less, all on Hedera testnet, plus the live UI link. W
 | Account (Hedera testnet) | `0x908a3861e75c88ea5390d3e14c0f08f8f17011e5`, Hedera id `0.0.11764413` ([HashScan](https://hashscan.io/testnet/contract/0.0.11764413)) |
 | Audit topic | `0.0.11764423` ([HashScan](https://hashscan.io/testnet/topic/0.0.11764423)) |
 | Fee wallet | `0x02879244F780bA6b416f34559d1E4d2A74275908`, Hedera id `0.0.11764390` |
-| ENS name | `qsafewallet.eth`, registered on Sepolia (ENS v2) to `0x9Ec386f8c24BaB5A875014a3268fB58F8C406a60` ([register transaction](https://sepolia.etherscan.io/tx/0x4826bbaf5c168270ab3f9d09f224f4917fc7b9d054bf73f412ed909b65a743d5)). Resolver is set once the gateway has a public address |
-| Live UI | TBD |
+| ENS name | `qsafewallet.eth` on Sepolia (ENS v2). `owner.qsafewallet.eth` and `agent1.qsafewallet.eth` resolve to the live keys through resolver `0x3Fb9B90B2F327d4DF78e92bC82F8c552437d8C52` ([register transaction](https://sepolia.etherscan.io/tx/0x4826bbaf5c168270ab3f9d09f224f4917fc7b9d054bf73f412ed909b65a743d5)) |
+| Live UI | https://qsafewallet.anshudhar.dev |
 
 ## Testnet run
 

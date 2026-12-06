@@ -82,6 +82,8 @@ Tinybars everywhere: contract state, every `Action`, balances, limits, CLI argum
 
 ## Docker and Dokploy
 
+The exact values for a Dokploy deployment on one domain are in `DOKPLOY.md`. The site also forwards `/ens/` to the gateway, so one domain on the `web` service is enough.
+
 One command builds the images, starts the site and the gateway, waits for health and smoke tests them:
 
 ```
