@@ -1,0 +1,124 @@
+# @rkw/names
+
+A CCIP-Read (ERC-3668) gateway that makes an ENS name on Sepolia resolve live to the key addresses held in the Hedera account contract. See SPEC.md section 8.
+
+| Name | `addr` | Text records |
+|---|---|---|
+| `<wallet>.eth` | The account address | `description`, `url`, `key.retired` |
+| `owner.<wallet>.eth` | Current key of signer 0 | `signer.id`, `key.index` |
+| `agent<id>.<wallet>.eth` | Current key of signer `<id>`. Empty once removed | `signer.id`, `key.index`, `policy`, `spent`, `description` |
+
+The gateway holds no table. The label gives the signer id and the chain gives everything else. An unknown or removed signer gets an empty answer: the zero address for `addr(bytes32)`, empty bytes for `addr(bytes32,uint256)`, and an empty string for `text`. The same 20 bytes are served for coin type 60 and `0x80000128` (chain id 296). Other coin types get empty bytes.
+
+`policy` is JSON: `[{"token","perAction","perDay"}, ...]` for the two rules. `spent` is JSON: `[{"token","amount","windowStart"}, ...]` per rule token, with `amount` shown as 0 once the 24 hour window has lapsed. Numbers are decimal strings.
+
+Note: coin type 60 means "Ethereum mainnet". The wallet name serves the Hedera account address under it as a convenience. That address holds no contract on Ethereum. Send nothing there on any chain other than Hedera testnet.
+
+## Files
+
+- `src/gateway.ts`: the HTTP handler (`Bun.serve`), GET and POST forms, open CORS.
+- `src/resolve.ts`: resolves the names on Sepolia with viem and prints each address and `key.index`.
+- `test/gateway.test.ts`: calls the handler against a stubbed chain and checks the signature and answers.
+
+## Environment
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `ACCOUNT` | gateway, resolve | The account contract on Hedera testnet |
+| `RPC_URL` | gateway, resolve | Hedera JSON-RPC relay, for example `https://testnet.hashio.io/api` |
+| `GATEWAY_SIGNER_KEY` | gateway | 32 byte hex private key that signs answers. Keep it out of the repository |
+| `RESOLVER_ADDRESS` | gateway | The `OffchainResolver` on Sepolia. Requests from any other sender are refused |
+| `ENS_NAME` | gateway, resolve | The wallet name, for example `mywallet.eth` |
+| `PORT` | gateway | Listen port |
+| `SEPOLIA_RPC_URL` | resolve | A Sepolia JSON-RPC endpoint |
+
+`resolve.ts` reads `ACCOUNT` and `RPC_URL` only when no agent ids are given on the command line.
+
+## Setup
+
+Steps marked **(unverified)** were taken from documentation and have not been run by this project yet. Check each one when you do it, and remove the mark once it works.
+
+### 1. Make the gateway signer key
+
+```sh
+bun -e 'import { generatePrivateKey, privateKeyToAccount } from "viem/accounts"; const k = generatePrivateKey(); console.log(k, privateKeyToAccount(k).address)'
+```
+
+Put the key in `.env` as `GATEWAY_SIGNER_KEY`. Keep the address: it is the signer you give to the resolver. This key can forge answers for the name. It cannot move funds.
+
+### 2. Register the name on Sepolia **(unverified)**
+
+1. Fund a Sepolia wallet with Sepolia ETH from a faucet.
+2. Open `https://sepolia.app.ens.domains/` and connect that wallet.
+3. Search for the name and register it. Fees are paid in `MockUSDC`. Anyone can mint it: its `mint` has no access control. The app should offer to mint it. If it does not, find the token address in the ETHRegistrar configuration (Sepolia ETHRegistrar `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3`, from the ENS deployments page).
+4. Set `ENS_NAME` to the registered name.
+
+### 3. Choose the gateway host **(unverified)**
+
+Browsers and viem call the gateway directly, so it must be public HTTPS. A localhost URL fails for anyone else. Pick a stable host name now, because step 4 writes it into the resolver contract. Any host that runs Bun behind HTTPS works: a small VPS behind Caddy, Fly.io or Railway. A quick tunnel such as `cloudflared tunnel --url http://localhost:$PORT` gives a random name that changes on restart, so it suits a test only.
+
+### 4. Deploy the `OffchainResolver` on Sepolia **(unverified)**
+
+The resolver URL template is `https://<gateway-host>/{sender}/{data}.json`. With `{data}` in the URL, clients use the GET form. Without it they POST `{ "sender", "data" }` to the URL. The gateway answers both.
+
+Option A, the ccip-tools deploy page **(unverified)**:
+
+1. Open `https://ccip-tools.pages.dev` with the Sepolia wallet.
+2. Deploy `OffchainResolver` with the URL template above and the gateway signer address from step 1. The ccip-tools contract is set up with `initialize(string url, address[] signers)`.
+
+Option B, Foundry from `ensdomains/offchain-resolver` **(unverified)**:
+
+1. Clone `https://github.com/ensdomains/offchain-resolver` and take `packages/contracts/contracts/OffchainResolver.sol` and `SignatureVerifier.sol`.
+2. Deploy with constructor arguments `(string url, address[] signers)`:
+
+```sh
+forge create OffchainResolver --rpc-url $SEPOLIA_RPC_URL --private-key $DEPLOYER_KEY \
+  --constructor-args "https://<gateway-host>/{sender}/{data}.json" "[<gateway signer address>]"
+```
+
+Set `RESOLVER_ADDRESS` to the deployed address.
+
+### 5. Start the gateway
+
+On the host from step 3, with every variable of the Environment table set:
+
+```sh
+bun run names/src/gateway.ts
+```
+
+It refuses to start if a variable is missing. Check from outside:
+
+```sh
+curl -i -X OPTIONS https://<gateway-host>/
+```
+
+Expect `204` and `Access-Control-Allow-Origin: *`.
+
+### 6. Set it as the name's resolver **(unverified)**
+
+In `https://sepolia.app.ens.domains/`, open the name, go to its resolver setting, choose a custom resolver, and enter `RESOLVER_ADDRESS`. Confirm the transaction. Alternatively use `ens-cli` (`https://github.com/ensdomains/ens-cli`); its exact command was not checked.
+
+Under ENSv2 a name with no resolver of its own inherits the resolver of its closest ancestor, so `owner.<wallet>.eth` and every `agent<id>.<wallet>.eth` resolve through this resolver with no registration. The resolver must support `IExtendedResolver` (`resolve(bytes,bytes)`, interface id `0x9061b923`). Both resolver versions above do.
+
+### 7. Check resolution
+
+```sh
+bun run names/src/resolve.ts        # agent ids read from the account
+bun run names/src/resolve.ts 1 2    # or given explicitly
+```
+
+Each line prints the name, the address and `key.index`. Run an action that rotates a key, then run it again: `key.index` rises and the address changes with no Sepolia transaction.
+
+Sanity check that the library follows CCIP-Read on Sepolia: `test.offchaindemo.eth` should resolve to `0x779981590E7Ccc0CFAe8040Ce7151324747cDb97` (from the ENS ENSv2 readiness page, unverified here).
+
+## Test
+
+```sh
+bun test names/test/gateway.test.ts
+```
+
+The test runs the handler against a stubbed chain read. It recomputes `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))`, recovers the signer from the returned signature, and checks the decoded answers.
+
+## Trust
+
+The answer is as good as the gateway signer key and the Hedera relay. Hedera exposes no storage proofs, so no trustless verifier exists. An app that needs certainty reads `signers(id)` from the Hedera contract itself. A name gives an address to look up and show. A one time key signs nothing off chain, so do not use it to check signed messages.
