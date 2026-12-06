@@ -836,7 +836,7 @@ const WORDS = 'amber orbit lantern cedar pulse harbor quartz meadow falcon rippl
 /* Words the mock accepts as valid. A real wallet checks the standard list of 2048 words. */
 const VOCAB = new Set(WORDS.concat('apple river stone cloud maple tiger ocean pepper'.split(' ')));
 const PASS_MIN = 8, FEE_MIN = 12;
-const BACK = {pass:'welcome', words:'pass', check:'words', fee:'check', import:'welcome'};
+const BACK = {pass:'welcome', words:'pass', fee:'words', import:'welcome'};
 const IMP_DEMO = {
   ok:() => [WORDS.join(' '), W.pass || 'sample passphrase'],
   bad:() => [WORDS.slice(0, 23).join(' ') + ' qsafe', 'sample passphrase'],
@@ -844,8 +844,7 @@ const IMP_DEMO = {
   none:() => [WORDS.slice().reverse().join(' '), 'sample passphrase']
 };
 const normWords = t => t.toLowerCase().split(/[\s,]+/).filter(w => w && !/^\d+[.)]?$/.test(w));
-function pickTwo(){ const a = 1 + Math.floor(Math.random() * 24); let b = a; while (b === a) b = 1 + Math.floor(Math.random() * 24); return [Math.min(a, b), Math.max(a, b)]; }
-const freshO = () => ({at:'welcome', pass:'', pass2:'', show:false, perr:'', ask:pickTwo(), got:['', ''], cerr:['', ''], saved:false, fund:{s:'wait'}, imp:{words:Array(24).fill(''), pass:'', err:'', bad:new Set(), busy:false}});
+const freshO = () => ({at:'welcome', pass:'', pass2:'', show:false, perr:'', saved:false, fund:{s:'wait'}, imp:{words:Array(24).fill(''), pass:'', err:'', bad:new Set(), busy:false}});
 const O = Object.assign({on:false, seq:0}, freshO());
 function startOnb(){ Object.assign(O, freshO(), {on:true, seq:O.seq + 1}); closeSheet(); document.body.classList.add('onboarding'); renderOnb(); }
 function go(at){ O.at = at; renderOnb(true); window.scrollTo(0, 0); }
@@ -853,7 +852,7 @@ const pwIn = (id, label, v, auto, extra) => `<div class="field"><label for="${id
 const showBtn = () => `<button type="button" class="link" data-act="pass-show" aria-pressed="${O.show}">${O.show ? 'Hide passphrase' : 'Show passphrase'}</button>`;
 function renderOnb(moved){
   const el = document.getElementById('onb'); if (!O.on) { el.innerHTML = ''; return; }
-  const n = i => `<div class="step-n">Step ${i} of 4</div>`;
+  const n = i => `<div class="step-n">Step ${i} of 3</div>`;
   const back = '<button type="button" class="btn btn-q" data-act="onb-back">Back</button>';
   let b = '';
   if (O.at === 'welcome') b = `<h1>Go quantum safe now</h1><p class="lead">qsafewallet keeps your funds safe from quantum computers. Agents trade for you inside limits you set.</p>${keyRing()}
@@ -870,12 +869,9 @@ function renderOnb(moved){
   else if (O.at === 'words') b = `${n(2)}<h1>Write down your 24 words</h1><p class="lead">Write them on paper in this order and keep them offline. Anyone who has these words and your passphrase controls your wallet.</p>
     <ol class="words" aria-label="Your 24 words">${WORDS.map((w, i) => `<li><i>${i + 1}</i>${w}</li>`).join('')}</ol>
     <div class="words-f"><span class="hint">Sample words for this mock. A real wallet makes new ones for you.</span>${copyBtn(WORDS.join(' '), 'Copy words')}</div>
-    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-go" data-to="check">I wrote them down</button></div>`;
-  else if (O.at === 'check') b = `${n(3)}<h1>Check your words</h1><p class="lead">Type two of your words to make sure you have them.</p>
-    <form id="cForm" novalidate><div class="two">${O.ask.map((p, i) => `<div class="field"><label for="c${i}">Word ${p}</label><input class="inp" id="c${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(O.got[i])}" aria-describedby="c${i}e" ${O.cerr[i] ? 'aria-invalid="true"' : ''}><span class="err" id="c${i}e">${O.cerr[i]}</span></div>`).join('')}</div>
-      <label class="chk" for="cSaved"><input type="checkbox" id="cSaved" ${O.saved?'checked':''}>I wrote down my 24 words and my passphrase</label>
-      <div class="onb-f">${back}<button class="btn btn-p" id="cGo" ${O.saved?'':'disabled'}>Continue</button></div></form>`;
-  else if (O.at === 'fee') b = `${n(4)}<h1>Add fee credit</h1><p class="lead">qsafewallet made an account on this device to pay a small fee for each action. It cannot move your funds. Add at least ${amt(FEE_MIN,'HBAR')} and qsafewallet creates your wallet.</p>
+    <label class="chk" for="cSaved"><input type="checkbox" id="cSaved" ${O.saved?'checked':''}>I wrote down my 24 words and my passphrase</label>
+    <div class="onb-f">${back}<button class="btn btn-p" id="cGo" data-act="onb-words" ${O.saved?'':'disabled'}>Continue</button></div>`;
+  else if (O.at === 'fee') b = `${n(3)}<h1>Add fee credit</h1><p class="lead">qsafewallet made an account on this device to pay a small fee for each action. It cannot move your funds. Add at least ${amt(FEE_MIN,'HBAR')} and qsafewallet creates your wallet.</p>
     ${feePanel(O.fund, `Add at least ${amt(FEE_MIN,'HBAR')}. The testnet faucet gives it for free.`)}
     <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-create" data-fee-next ${O.fund.s==='got'?'':'disabled'}>Create wallet</button></div>`;
   else if (O.at === 'creating') b = `<h1>Creating your wallet</h1><p class="lead">This takes a few seconds.</p>${keyRing()}<div class="derive" id="oDerive"></div>`;
@@ -908,9 +904,6 @@ function renderOnb(moved){
   on('pForm', 'submit', passSubmit);
   on('p1', 'input', e => { O.pass = e.target.value; });
   on('p2', 'input', e => { O.pass2 = e.target.value; });
-  on('cForm', 'submit', checkSubmit);
-  on('c0', 'input', e => { O.got[0] = e.target.value; });
-  on('c1', 'input', e => { O.got[1] = e.target.value; });
   on('cSaved', 'change', e => { O.saved = e.target.checked; document.getElementById('cGo').disabled = !O.saved; });
   on('iForm', 'submit', importSubmit);
   on('iPass', 'input', e => { O.imp.pass = e.target.value; impTouch(); });
@@ -933,13 +926,6 @@ function passSubmit(e){
   O.perr = O.pass.length < PASS_MIN ? 'short' : O.pass !== O.pass2 ? 'same' : '';
   if (O.perr) { renderOnb(); document.getElementById(O.perr === 'short' ? 'p1' : 'p2').focus(); return; }
   go('words');
-}
-function checkSubmit(e){
-  e.preventDefault(); if (!O.saved) return;
-  O.cerr = O.ask.map((p, i) => O.got[i].trim().toLowerCase() === WORDS[p - 1] ? '' : `That is not word ${p}.`);
-  const bad = O.cerr.findIndex(x => x);
-  if (bad >= 0) { renderOnb(); document.getElementById('c' + bad).focus(); return; }
-  go('fee');
 }
 const impReady = () => O.imp.words.every(w => w.trim()) && !!O.imp.pass;
 /* Paint the word boxes without a re-render so focus and caret stay put */
@@ -1008,6 +994,7 @@ document.addEventListener('click', e => {
   else if (act === 'al-retry') { const t = S.alarm.stalled; if (!t || t.busy) return; t.busy = true; renderChrome(); setTimeout(() => { if (S.alarm.stalled !== t) return; t.busy = false; renderChrome(); toast('Still stuck. The network is busy; qsafewallet keeps trying.', true); }, 1400); }
   else if (act === 'onb-go') go(el.dataset.to);
   else if (act === 'onb-back') go(BACK[O.at] || 'welcome');
+  else if (act === 'onb-words') { if (O.saved) go('fee'); }
   else if (act === 'onb-create') { if (O.fund.s === 'got') go('creating'); }
   else if (act === 'onb-done') { if (O.at === 'ready') endOnb(); }
   else if (act === 'pass-show') { O.show = !O.show; document.querySelectorAll('#onb [data-pw]').forEach(i => { i.type = O.show ? 'text' : 'password'; }); el.textContent = O.show ? 'Hide passphrase' : 'Show passphrase'; el.setAttribute('aria-pressed', O.show); }
