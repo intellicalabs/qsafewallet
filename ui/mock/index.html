@@ -306,6 +306,14 @@ body.onboarding .onb{display:block}
 .words{list-style:none;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-m);background:var(--raised)}
 .words li{display:flex;gap:var(--space-2);padding:8px 10px;border-radius:var(--radius-s);background:var(--surface);font-weight:500}
 .words li i{font-style:normal;color:var(--muted);min-width:1.5em;font-variant-numeric:tabular-nums}
+.wset{border:0;margin:0 0 var(--space-4);padding:0}
+.wset legend{padding:0;margin-bottom:6px;font-size:14px;font-weight:500;color:var(--ink-2)}
+.wgrid .wcell{display:flex;align-items:center;gap:var(--space-2);min-height:44px;padding:0 10px;border-radius:var(--radius-s);background:var(--surface);box-shadow:inset 0 0 0 1px transparent;cursor:text}
+.wcell i{font-style:normal;color:var(--muted);min-width:1.5em;font-variant-numeric:tabular-nums}
+.wcell input{flex:1;width:100%;height:42px;border:0;padding:0;background:none;font-size:16px;font-weight:500;outline:none}
+.wcell:focus-within{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.wcell.bad{box-shadow:inset 0 0 0 1.5px #d9a79b}
+.wcell.bad:focus-within{box-shadow:inset 0 0 0 1.5px var(--danger)}
 .words-f{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3) var(--space-4);flex-wrap:wrap;margin-top:var(--space-3)}
 details.adv{margin-top:var(--space-5)}
 .derive{display:grid;gap:var(--space-3)}
@@ -383,6 +391,7 @@ body.lock{overflow:hidden}
 
 .tabbar{display:none}
 @media (max-width:720px){
+.words{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nav{display:none}
 .bar-in{height:60px;padding:0 var(--space-4)}
 .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(250,246,238,.97);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -403,12 +412,12 @@ body.lock{overflow:hidden}
 .fw-st{grid-template-columns:20px minmax(0,1fr)}
 .fw-go{grid-column:2;justify-content:flex-start}
 .two{grid-template-columns:1fr}
-.words{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ag{grid-template-columns:44px minmax(0,1fr) auto;gap:var(--space-3)}
 .ag .av.lg{width:44px;height:44px;font-size:22px}
 .ag h3{font-size:22px}
 .acts .btn{flex:1}
 }
+@media (max-width:440px){.words{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -836,7 +845,7 @@ const IMP_DEMO = {
 };
 const normWords = t => t.toLowerCase().split(/[\s,]+/).filter(w => w && !/^\d+[.)]?$/.test(w));
 function pickTwo(){ const a = 1 + Math.floor(Math.random() * 24); let b = a; while (b === a) b = 1 + Math.floor(Math.random() * 24); return [Math.min(a, b), Math.max(a, b)]; }
-const freshO = () => ({at:'welcome', pass:'', pass2:'', show:false, perr:'', ask:pickTwo(), got:['', ''], cerr:['', ''], saved:false, fund:{s:'wait'}, imp:{words:'', pass:'', err:'', on:'', busy:false}});
+const freshO = () => ({at:'welcome', pass:'', pass2:'', show:false, perr:'', ask:pickTwo(), got:['', ''], cerr:['', ''], saved:false, fund:{s:'wait'}, imp:{words:Array(24).fill(''), pass:'', err:'', bad:new Set(), busy:false}});
 const O = Object.assign({on:false, seq:0}, freshO());
 function startOnb(){ Object.assign(O, freshO(), {on:true, seq:O.seq + 1}); closeSheet(); document.body.classList.add('onboarding'); renderOnb(); }
 function go(at){ O.at = at; renderOnb(true); window.scrollTo(0, 0); }
@@ -875,17 +884,20 @@ function renderOnb(moved){
     <div class="onb-f"><button class="btn btn-p" data-act="onb-done">Open wallet</button></div>`;
   else b = `<h1>Import a wallet</h1><p class="lead">Enter your 24 words and your passphrase. They stay on this device.</p>
     <form id="iForm" novalidate>
-      <div class="field"><label for="iWords">Your 24 words</label><textarea class="inp" id="iWords" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste your words, separated by spaces" aria-describedby="iErr" ${O.imp.on === 'words' ? 'aria-invalid="true"' : ''}>${esc(O.imp.words)}</textarea></div>
-      ${pwIn('iPass', 'Passphrase', O.imp.pass, 'current-password', `aria-describedby="iErr" ${O.imp.on === 'pass' ? 'aria-invalid="true"' : ''}`)}
+      <fieldset class="wset"><legend>Your 24 words</legend>
+        <div class="words wgrid">${O.imp.words.map((w, i) => `<label class="wcell" for="w${i}"><i aria-hidden="true">${i + 1}</i><input id="w${i}" data-w="${i}" aria-label="Word ${i + 1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(w)}"></label>`).join('')}</div>
+        <div class="words-f"><span class="err" id="wErr" aria-live="polite"></span><button type="button" class="link" data-act="imp-clear">Clear</button></div>
+      </fieldset>
+      ${pwIn('iPass', 'Passphrase', O.imp.pass, 'current-password', 'aria-describedby="iErr"')}
       ${showBtn()}
       <p class="err" id="iErr" role="alert" style="margin:var(--space-2) 0 0">${esc(O.imp.err)}</p>
-      <div class="onb-f">${back}<button class="btn btn-p" ${O.imp.busy?'disabled':''}>${O.imp.busy ? '<span class="spin"></span> Importing' : 'Import'}</button></div>
+      <div class="onb-f">${back}<button class="btn btn-p" id="iGo" ${O.imp.busy || !impReady() ?'disabled':''}>${O.imp.busy ? '<span class="spin"></span> Importing' : 'Import'}</button></div>
     </form>
     <details class="adv"><summary>Advanced: import from a file</summary><p class="hint" style="margin:0 0 var(--space-3)">Import from a file is not part of this mock.</p></details>
-    <details class="tuck"><summary>Demo states</summary><p class="hint" style="margin:var(--space-2) 0 var(--space-3)">Sample entries for review. Each one fills in the form.</p><div class="demo">
+    <details class="tuck"><summary>Demo states</summary><p class="hint" style="margin:var(--space-2) 0 var(--space-3)">Sample entries for review. Each one fills in the boxes.</p><div class="demo">
       <div class="demo-r"><span>Matching words<small>Imports and opens the wallet.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="ok">Use</button></div>
-      <div class="demo-r"><span>A word that is not valid<small>One word is not on the word list.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="bad">Use</button></div>
-      <div class="demo-r"><span>Too few words<small>Only 20 of the 24 words.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="count">Use</button></div>
+      <div class="demo-r"><span>A word that is not valid<small>Word 24 is not in the word list.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="bad">Use</button></div>
+      <div class="demo-r"><span>Too few words<small>Import stays off until all 24 are filled.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="count">Use</button></div>
       <div class="demo-r"><span>No wallet found<small>Valid words in the wrong order.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="none">Use</button></div>
     </div></details>`;
   const keep = !!el.querySelector('details.tuck[open]');
@@ -901,8 +913,19 @@ function renderOnb(moved){
   on('c1', 'input', e => { O.got[1] = e.target.value; });
   on('cSaved', 'change', e => { O.saved = e.target.checked; document.getElementById('cGo').disabled = !O.saved; });
   on('iForm', 'submit', importSubmit);
-  on('iWords', 'input', e => { O.imp.words = e.target.value; });
-  on('iPass', 'input', e => { O.imp.pass = e.target.value; });
+  on('iPass', 'input', e => { O.imp.pass = e.target.value; impTouch(); });
+  const ig = el.querySelector('.wgrid');
+  if (ig) {
+    ig.addEventListener('input', e => { const t = e.target, i = +t.dataset.w, v = t.value;
+      if (/\s/.test(v)) { const k = normWords(v); if (k.length) fillFrom(i, k); else { t.value = ''; O.imp.words[i] = ''; impTouch(); } }
+      else { O.imp.words[i] = v; O.imp.bad.delete(i); impTouch(); } });
+    ig.addEventListener('paste', e => { const t = e.target; if (!t.dataset || t.dataset.w === undefined) return; const k = normWords((e.clipboardData || window.clipboardData).getData('text') || ''); if (!k.length) return; e.preventDefault(); fillFrom(+t.dataset.w, k); });
+    ig.addEventListener('keydown', e => { const t = e.target, i = +t.dataset.w;
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); focusW(i + 1); }
+      else if (e.key === 'Backspace' && !t.value && i > 0) { e.preventDefault(); focusW(i - 1); } });
+    ig.addEventListener('focusout', e => { const t = e.target, i = +t.dataset.w, v = t.value.trim().toLowerCase(); if (v && !VOCAB.has(v)) O.imp.bad.add(i); else O.imp.bad.delete(i); wPaint(); });
+    wPaint();
+  }
   if (O.at === 'creating' && moved) derive();
 }
 function passSubmit(e){
@@ -918,18 +941,28 @@ function checkSubmit(e){
   if (bad >= 0) { renderOnb(); document.getElementById('c' + bad).focus(); return; }
   go('fee');
 }
+const impReady = () => O.imp.words.every(w => w.trim()) && !!O.imp.pass;
+/* Paint the word boxes without a re-render so focus and caret stay put */
+function wPaint(){
+  O.imp.words.forEach((w, i) => { const x = document.getElementById('w' + i); if (!x) return; if (x.value !== w) x.value = w; const b = O.imp.bad.has(i);
+    x.parentNode.classList.toggle('bad', b); if (b) { x.setAttribute('aria-invalid', 'true'); x.setAttribute('aria-describedby', 'wErr'); } else { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); } });
+  const f = Math.min(...O.imp.bad), we = document.getElementById('wErr'); if (we) we.textContent = isFinite(f) ? `Word ${f + 1} is not in the word list.` : '';
+  const g = document.getElementById('iGo'); if (g) g.disabled = O.imp.busy || !impReady();
+}
+function impTouch(){ O.imp.err = ''; const e = document.getElementById('iErr'); if (e) e.textContent = ''; wPaint(); }
+function focusW(i){ const x = document.getElementById(i > 23 ? 'iPass' : 'w' + Math.max(0, i)); if (!x) return; x.focus(); const n = x.value.length; try { x.setSelectionRange(n, n); } catch (e) {} }
+/* Several words typed or pasted into one box fill the boxes from there onward */
+function fillFrom(i, k){
+  k.slice(0, 24 - i).forEach((t, n) => { O.imp.words[i + n] = t; const v = t.trim().toLowerCase(); if (VOCAB.has(v)) O.imp.bad.delete(i + n); else O.imp.bad.add(i + n); });
+  impTouch(); focusW(i + k.length);
+}
 function importSubmit(e){
-  e.preventDefault(); if (O.imp.busy) return;
-  const ws = normWords(O.imp.words), pass = O.imp.pass, bad = ws.findIndex(w => !VOCAB.has(w));
-  let err = '', on = 'words';
-  if (!ws.length) err = 'Enter your 24 words.';
-  else if (ws.length !== 24) err = `That is ${ws.length} word${ws.length === 1 ? '' : 's'}. Enter all 24.`;
-  else if (bad >= 0) err = `Word ${bad + 1}, "${ws[bad]}", is not a valid word. Check its spelling.`;
-  else if (!pass) { err = 'Enter your passphrase.'; on = 'pass'; }
-  else if (ws.join(' ') !== WORDS.join(' ') || (W.pass && pass !== W.pass)) err = 'No wallet found for these words and passphrase.';
-  Object.assign(O.imp, {err, on:err ? on : ''});
-  if (err) { renderOnb(); document.getElementById(on === 'pass' ? 'iPass' : 'iWords').focus(); return; }
-  O.imp.busy = true; renderOnb();
+  e.preventDefault(); if (O.imp.busy || !impReady()) return;
+  const ws = O.imp.words.map(w => w.trim().toLowerCase()), pass = O.imp.pass;
+  O.imp.bad = new Set(ws.map((w, i) => VOCAB.has(w) ? -1 : i).filter(i => i >= 0));
+  if (O.imp.bad.size) { wPaint(); focusW(Math.min(...O.imp.bad)); return; }
+  if (ws.join(' ') !== WORDS.join(' ') || (W.pass && pass !== W.pass)) { O.imp.err = 'No wallet found for these words and passphrase.'; renderOnb(); document.getElementById('w0').focus(); return; }
+  O.imp.err = ''; O.imp.busy = true; renderOnb();
   const seq = O.seq;
   setTimeout(() => { if (!O.on || O.seq !== seq || O.at !== 'import') return; W.pass = pass; endOnb(); toast(feeLow() ? 'Wallet imported. Add fee credit before you act.' : 'Wallet imported.'); }, 1100);
 }
@@ -978,7 +1011,8 @@ document.addEventListener('click', e => {
   else if (act === 'onb-create') { if (O.fund.s === 'got') go('creating'); }
   else if (act === 'onb-done') { if (O.at === 'ready') endOnb(); }
   else if (act === 'pass-show') { O.show = !O.show; document.querySelectorAll('#onb [data-pw]').forEach(i => { i.type = O.show ? 'text' : 'password'; }); el.textContent = O.show ? 'Hide passphrase' : 'Show passphrase'; el.setAttribute('aria-pressed', O.show); }
-  else if (act === 'imp-demo') { const [w, pw] = IMP_DEMO[el.dataset.k](); Object.assign(O.imp, {words:w, pass:pw, err:'', on:''}); renderOnb(); document.getElementById('iWords').focus(); }
+  else if (act === 'imp-demo') { const [w, pw] = IMP_DEMO[el.dataset.k](), k = normWords(w); Object.assign(O.imp, {words:Array.from({length:24}, (_, i) => k[i] || ''), pass:pw, err:'', bad:new Set(k.map((x, i) => VOCAB.has(x) ? -1 : i).filter(i => i >= 0))}); renderOnb(); focusW(Math.min(k.length, 23)); }
+  else if (act === 'imp-clear') { Object.assign(O.imp, {words:Array(24).fill(''), err:'', bad:new Set()}); renderOnb(); focusW(0); }
   else if (act === 'unlink') openSheet({kind:'unlink', saved:false});
   else if (act === 'unlink-chk') { if (sheet && sheet.kind === 'unlink') { sheet.saved = el.checked; SH.querySelector('[data-act=unlink-go]').disabled = !el.checked; } }
   else if (act === 'unlink-go') { if (sheet && sheet.kind === 'unlink' && sheet.saved) removeWallet(); }
