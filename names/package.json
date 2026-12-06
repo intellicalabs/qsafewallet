@@ -1,0 +1,2 @@
+{ "name": "@rkw/names", "version": "0.1.0", "type": "module",
+  "dependencies": { "@rkw/core": "workspace:*", "viem": "^2.35.0" } }

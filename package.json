@@ -1,0 +1,7 @@
+{
+  "name": "quantum-wallet",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "agent", "cli", "names", "ui"],
+  "devDependencies": { "typescript": "^5.6.0", "@types/bun": "latest" }
+}
