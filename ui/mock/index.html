@@ -14,7 +14,7 @@
    PICTURE the large serif balance with the quantum safe seal under it
    COLOUR beige ground, paper surfaces, ink for primary actions, one deep green for success
    TYPE   Instrument Serif for titles and numbers, Inter Tight for the interface, mono only for addresses
-   LAYOUT one centred column to 760px; top bar on desktop, bottom tab bar under 720px */
+   LAYOUT one centred column to 1040px; top bar on desktop, bottom tab bar under 720px */
 
 /* qsafewallet design tokens. One source for the landing page, the mock and the app. */
 :root {
@@ -66,7 +66,7 @@
   --shadow-2: 0 1px 0 rgba(27, 25, 21, 0.05), 0 24px 60px -24px rgba(27, 25, 21, 0.22);
 
   --measure: 62ch;
-  --page: 1120px;
+  --page: 1360px;
 }
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -100,7 +100,7 @@ h1,h2,h3{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:bala
 .fees .num{font-weight:500}
 .fees.low i{background:var(--warn)}
 
-.page{max-width:760px;margin:0 auto;padding:var(--space-7) var(--space-5) var(--space-9)}
+.page{max-width:1040px;margin:0 auto;padding:var(--space-7) var(--space-5) var(--space-9)}
 .ph{margin-bottom:var(--space-6)}
 .ph h1{font-size:clamp(36px,6vw,46px);line-height:1.05}
 .ph p{margin:var(--space-2) 0 0;color:var(--ink-2);max-width:var(--measure)}
@@ -241,7 +241,7 @@ details[open] summary::before{transform:rotate(45deg)}
 
 /* Alarms */
 .alarms:empty{display:none}
-.alarms{max-width:760px;margin:0 auto;padding:var(--space-5) var(--space-5) 0;display:grid;gap:var(--space-3)}
+.alarms{max-width:1040px;margin:0 auto;padding:var(--space-5) var(--space-5) 0;display:grid;gap:var(--space-3)}
 .alarm{padding:var(--space-4) var(--space-5);border-radius:var(--radius-m);border:1px solid}
 .alarm b{display:block;font-weight:600}
 .alarm p{margin:4px 0 0;font-size:15px}
@@ -291,21 +291,23 @@ textarea.inp{height:auto;min-height:110px;padding:var(--space-3) 14px;resize:ver
 body.onboarding .app{display:none}
 .onb{display:none;min-height:100vh;padding:var(--space-5) var(--space-4) var(--space-8)}
 body.onboarding .onb{display:block}
-.onb-top{max-width:560px;margin:0 auto var(--space-7);display:flex;align-items:center;justify-content:space-between}
-.onb-c{max-width:560px;margin:0 auto}
+.onb-top{max-width:680px;margin:0 auto var(--space-7);display:flex;align-items:center;justify-content:space-between}
+.onb-c{max-width:680px;margin:0 auto}
 .onb-c h1{font-size:clamp(38px,7vw,52px);line-height:1.05}
 .onb-c .lead{margin:var(--space-3) 0 var(--space-6);color:var(--ink-2);font-size:17px;max-width:var(--measure)}
 .step-n{font-size:14px;color:var(--muted);margin-bottom:var(--space-3)}
-.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-m);background:var(--raised);position:relative}
-.words span{display:flex;gap:var(--space-2);padding:8px 10px;border-radius:var(--radius-s);background:var(--surface);font-weight:500}
-.words span i{font-style:normal;color:var(--muted);min-width:1.5em;font-variant-numeric:tabular-nums}
-.words.hid span{filter:blur(6px);user-select:none}
-.words .reveal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(250,246,238,.4);border:0;border-radius:var(--radius-m);font-weight:600}
 .chk{display:flex;width:max-content;max-width:100%;gap:var(--space-3);align-items:center;margin-top:var(--space-4);font-size:15px;cursor:pointer;min-height:44px}
 .chk input{width:20px;height:20px;accent-color:var(--ink)}
 .onb-f{display:flex;justify-content:space-between;gap:var(--space-3);margin-top:var(--space-6)}
 .onb-f .btn-p{margin-left:auto}
 .choice{display:grid;gap:var(--space-3)}
+.choice .link{justify-self:center}
+.onb-c h1:focus{outline:none}
+.words{list-style:none;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-m);background:var(--raised)}
+.words li{display:flex;gap:var(--space-2);padding:8px 10px;border-radius:var(--radius-s);background:var(--surface);font-weight:500}
+.words li i{font-style:normal;color:var(--muted);min-width:1.5em;font-variant-numeric:tabular-nums}
+.words-f{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3) var(--space-4);flex-wrap:wrap;margin-top:var(--space-3)}
+details.adv{margin-top:var(--space-5)}
 .derive{display:grid;gap:var(--space-3)}
 .derive div{display:flex;align-items:center;gap:var(--space-3);color:var(--muted);font-size:16px}
 .derive div.d{color:var(--ink)}
@@ -400,8 +402,8 @@ body.lock{overflow:hidden}
 .fw-qr{display:none}
 .fw-st{grid-template-columns:20px minmax(0,1fr)}
 .fw-go{grid-column:2;justify-content:flex-start}
-.words{grid-template-columns:repeat(2,minmax(0,1fr))}
 .two{grid-template-columns:1fr}
+.words{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ag{grid-template-columns:44px minmax(0,1fr) auto;gap:var(--space-3)}
 .ag .av.lg{width:44px;height:44px;font-size:22px}
 .ag h3{font-size:22px}
@@ -459,7 +461,8 @@ const mw = t => String(t).replace(/(?<![#\w.])\$?\d[\d,]*(?:\.\d+)?(?: (?:HBAR|U
 function left(ms){ if (ms <= 0) return 'Expired'; const h = Math.floor(ms / HR), m = Math.floor(ms % HR / MIN); return h ? `Expires in ${h} h ${m} min` : `Expires in ${m} min`; }
 
 /* Sample data. Testnet amounts, not real funds. */
-const W = {name:'qsafewallet.eth', account:addr('qsafewallet-sample'), hid:'0.0.5184372'};
+/* The wallet this device made for its owner */
+const W = {name:'qsafewallet.eth', account:'0x19be' + hex('qsafewallet-sample', 32) + '5a07', hid:'0.0.5184372'};
 const S = {
   bal:{HBAR:1240, USDC:318.5},
   fee:{addr:addr('qsafewallet-fee-sample'), id:'0.0.5184311', bal:48.6},
@@ -628,12 +631,12 @@ V.preferences = () => { const low = feeLow(); return `<div class="ph"><h1>Settin
     ${low ? `<div class="note note-warn" style="margin-bottom:var(--space-4)">Fee credit is low. When it runs out, you and your agents cannot act.</div>` : ''}
     <div class="key" style="margin-bottom:var(--space-4)"><span class="mono">${short(S.fee.addr)}</span>${copyBtn(S.fee.addr)}</div>
     <button class="btn ${low?'btn-p':'btn-q'} btn-s" data-act="topup">Add fee credit</button></div></section>
-  <section class="set"><div><h3>Wallet</h3></div><dl class="kv"><dt>Name</dt><dd>${W.name}</dd><dt>Network</dt><dd>Hedera testnet</dd></dl></section>
+  <section class="set"><div><h3>Wallet</h3></div><div><dl class="kv"><dt>Name</dt><dd>${W.name}</dd><dt>Address</dt><dd><span class="key" style="margin:0"><span class="mono">${short(W.account)}</span>${copyBtn(W.account)}</span></dd><dt>Network</dt><dd>Hedera testnet</dd></dl><p class="hint" style="margin:var(--space-3) 0 0">Your 24 words are not kept on this device.</p></div></section>
+  <div class="danger-zone"><p>Removing the wallet from this device does not touch your funds. You can import it again with your 24 words and passphrase.</p><button class="btn btn-d btn-s" data-act="unlink">Remove wallet from this device</button></div>
   <details class="tuck"><summary>Demo states</summary><p class="hint" style="margin:var(--space-2) 0 var(--space-3)">Sample states for review. Nothing is sent to the chain.</p><div class="demo">
     <div class="demo-r"><span>Stuck trade<small>An agent's trade started but did not finish.</small></span><button class="btn btn-q btn-s" data-act="demo-stall" ${S.alarm.stalled?'disabled':''}>${S.alarm.stalled?'Showing':'Show'}</button></div>
     <div class="demo-r"><span>Key alert<small>Your key was used outside qsafewallet.</small></span><button class="btn btn-q btn-s" data-act="demo-comp" ${S.alarm.comp?'disabled':''}>${S.alarm.comp?'Showing':'Show'}</button></div>
     <div class="demo-r"><span>Low fee credit<small>Fee credit drops under ${amt(FEE_LOW,'HBAR')}.</small></span><button class="btn btn-q btn-s" data-act="demo-feelow" ${low?'disabled':''}>${low?'Showing':'Show'}</button></div>
-    <div class="demo-r"><span>Replay onboarding<small>Recovery phrase and fee credit.</small></span><button class="btn btn-q btn-s" data-act="onb-replay">Replay</button></div>
     <label class="demo-sw" for="demoSw"><input type="checkbox" id="demoSw" data-act="demo-sw" ${S.demo?'checked':''}>Show a simulated deposit button when adding fee credit</label>
   </div></details>`; };
 
@@ -731,12 +734,18 @@ function addSheet(){
     <span class="err" id="eAdd"></span>
     <div class="sh-f"><button type="button" class="btn btn-q" data-act="close">Cancel</button><button class="btn btn-p">Add agent</button></div></form>`;
 }
+function unlinkSheet(s){
+  return shHead('Remove wallet from this device?', 'Your funds stay in the wallet. To open it again, import it with your 24 words and your passphrase. Without them, the wallet cannot be opened again.') +
+    `<label class="chk" for="uSaved" style="margin-top:0"><input type="checkbox" id="uSaved" data-act="unlink-chk" ${s.saved?'checked':''}>I have my 24 words and my passphrase</label>
+    <div class="sh-f"><button class="btn btn-q" data-act="close">Cancel</button><button class="btn btn-d" data-act="unlink-go" ${s.saved?'':'disabled'}>Remove wallet</button></div>`;
+}
 function renderSheet(){
   if (!sheet) return; const k = sheet.kind;
   if (k === 'item') SH.innerHTML = itemSheet(S.hist.find(h => h.id === sheet.id));
   else if (k === 'progress') { const f = S.flights.find(f => f.fid === sheet.fid); if (!f) return closeSheet(); const open = SH.querySelector('details[open]'); SH.innerHTML = progressSheet(f); if (open) SH.querySelector('details').open = true; }
   else if (k === 'confirm') SH.innerHTML = confirmSheet(sheet.a);
   else if (k === 'qs') SH.innerHTML = qsSheet();
+  else if (k === 'unlink') SH.innerHTML = unlinkSheet(sheet);
   else if (k === 'receive') SH.innerHTML = shHead('Receive', 'Send HBAR or USDC to this address.') + `<div class="fw" style="grid-template-columns:minmax(0,1fr)"><div><span class="fw-l">${W.name}</span><div class="fw-addr">${W.account}</div><div class="fw-act">${copyBtn(W.account, 'Copy address')}</div></div></div><div class="sh-f"><button class="btn btn-q" data-act="close">Done</button></div>`;
   else if (k === 'topup') SH.innerHTML = shHead('Add fee credit', `Balance ${amt(S.fee.bal,'HBAR')}, about ${feeActs()} actions.`) + feePanel(sheet.fund) + `<div class="sh-f"><button class="btn btn-q" data-act="close">Done</button></div>`;
   else if (k === 'send') { SH.innerHTML = sendSheet(); const u = () => { const t = document.getElementById('sTok').value; document.getElementById('sBal').textContent = `You have ${amt(S.bal[t],t)}`; }; document.getElementById('sTok').addEventListener('change', u); u(); document.getElementById('sf').addEventListener('submit', submitSend); }
@@ -790,10 +799,10 @@ function feeStatus(st){
   return `<span class="fw-dot"></span><div><b>Waiting for funds</b><span class="hint">${st.s === 'seen' ? 'Looking for your deposit.' : 'qsafewallet checks every few seconds.'}</span></div>
     <div class="fw-go"><a class="link" href="https://portal.hedera.com/faucet" target="_blank" rel="noopener" data-act="fee-deposit">Open faucet</a>${S.demo ? '<button type="button" class="link" data-act="fee-deposit">Simulate deposit</button>' : ''}</div>`;
 }
-function feePanel(st){
+function feePanel(st, note){
   return `<div class="fw"><div class="fw-qr">${qr(S.fee.addr)}</div><div><span class="fw-l">Fee credit address</span><div class="fw-addr">${S.fee.addr}</div><div class="fw-act">${copyBtn(S.fee.addr, 'Copy address')}</div></div></div>
     <div class="fw-st ${st.s === 'got' ? 'got' : ''}" data-fee-st role="status" aria-live="polite">${feeStatus(st)}</div>
-    <p class="hint" style="margin:var(--space-3) 0 0">Send ${amt(FEE_SUGGEST,'HBAR')}. It covers about ${Math.round(FEE_SUGGEST / FEE_PER)} actions.</p>`;
+    <p class="hint" style="margin:var(--space-3) 0 0">${note || `Send ${amt(FEE_SUGGEST,'HBAR')}. It covers about ${Math.round(FEE_SUGGEST / FEE_PER)} actions.`}</p>`;
 }
 const fundCtx = () => O.on ? O.fund : sheet && sheet.kind === 'topup' ? sheet.fund : null;
 function paintFund(st){
@@ -808,55 +817,135 @@ function deposit(){
 }
 function copy(el){
   const v = el.dataset.v, home = el.dataset.h || (el.dataset.h = el.innerHTML), lbl = el.classList.contains('btn');
-  const ok = () => { el.innerHTML = ic('check', lbl ? 16 : 17, 2) + (lbl ? 'Copied' : ''); el.classList.add('ok-state'); el.setAttribute('aria-label', 'Copied'); clearTimeout(el._t); el._t = setTimeout(() => { if (el.isConnected) { el.innerHTML = home; el.classList.remove('ok-state'); el.setAttribute('aria-label', 'Copy address'); } }, 1800); };
+  const ok = () => { el.innerHTML = ic('check', lbl ? 16 : 17, 2) + (lbl ? 'Copied' : ''); el.classList.add('ok-state'); el.setAttribute('aria-label', 'Copied'); clearTimeout(el._t); el._t = setTimeout(() => { if (el.isConnected) { el.innerHTML = home; el.classList.remove('ok-state'); if (lbl) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', 'Copy address'); } }, 1800); };
   const fail = () => toast(`Copy is blocked here. The address is ${v}`, true);
   try { navigator.clipboard.writeText(v).then(ok, fail); } catch (e) { fail(); }
 }
 
-/* Onboarding */
-const WL = 'amber orbit lantern cedar pulse harbor quartz meadow falcon ripple summit velvet anchor ember glacier hollow canyon prism tundra willow beacon marble saddle thistle'.split(' ');
-const O = {on:false, step:0, mode:'create', words:[], shown:false, saved:false, fund:{s:'wait'}};
-function newWords(){ const h = hex('seed' + Date.now(), 24); return Array.from({length:12}, (_, i) => WL[parseInt(h.slice(i*2, i*2+2), 16) % WL.length]); }
-function startOnb(replay){ Object.assign(O, {on:true, replay:!!replay, step:0, mode:'create', words:newWords(), shown:false, saved:false, fund:{s:'wait'}}); closeSheet(); document.body.classList.add('onboarding'); renderOnb(); }
-function renderOnb(){
+/* Onboarding: one wallet per device. Create makes a wallet from 24 words and a passphrase the person picks; import opens one from them. */
+const WORDS = 'amber orbit lantern cedar pulse harbor quartz meadow falcon ripple summit velvet anchor ember glacier hollow canyon prism tundra willow beacon marble saddle thistle'.split(' ');
+/* Words the mock accepts as valid. A real wallet checks the standard list of 2048 words. */
+const VOCAB = new Set(WORDS.concat('apple river stone cloud maple tiger ocean pepper'.split(' ')));
+const PASS_MIN = 8, FEE_MIN = 12;
+const BACK = {pass:'welcome', words:'pass', check:'words', fee:'check', import:'welcome'};
+const IMP_DEMO = {
+  ok:() => [WORDS.join(' '), W.pass || 'sample passphrase'],
+  bad:() => [WORDS.slice(0, 23).join(' ') + ' qsafe', 'sample passphrase'],
+  count:() => [WORDS.slice(0, 20).join(' '), 'sample passphrase'],
+  none:() => [WORDS.slice().reverse().join(' '), 'sample passphrase']
+};
+const normWords = t => t.toLowerCase().split(/[\s,]+/).filter(w => w && !/^\d+[.)]?$/.test(w));
+function pickTwo(){ const a = 1 + Math.floor(Math.random() * 24); let b = a; while (b === a) b = 1 + Math.floor(Math.random() * 24); return [Math.min(a, b), Math.max(a, b)]; }
+const freshO = () => ({at:'welcome', pass:'', pass2:'', show:false, perr:'', ask:pickTwo(), got:['', ''], cerr:['', ''], saved:false, fund:{s:'wait'}, imp:{words:'', pass:'', err:'', on:'', busy:false}});
+const O = Object.assign({on:false, seq:0}, freshO());
+function startOnb(){ Object.assign(O, freshO(), {on:true, seq:O.seq + 1}); closeSheet(); document.body.classList.add('onboarding'); renderOnb(); }
+function go(at){ O.at = at; renderOnb(true); window.scrollTo(0, 0); }
+const pwIn = (id, label, v, auto, extra) => `<div class="field"><label for="${id}">${label}</label><input class="inp" id="${id}" data-pw type="${O.show?'text':'password'}" autocomplete="${auto}" spellcheck="false" value="${esc(v)}" ${extra || ''}></div>`;
+const showBtn = () => `<button type="button" class="link" data-act="pass-show" aria-pressed="${O.show}">${O.show ? 'Hide passphrase' : 'Show passphrase'}</button>`;
+function renderOnb(moved){
   const el = document.getElementById('onb'); if (!O.on) { el.innerHTML = ''; return; }
-  const n = O.step >= 1 && O.step <= 2 ? `<div class="step-n">Step ${O.step} of 2</div>` : '';
-  const back = '<button class="btn btn-q" data-act="onb-back">Back</button>';
+  const n = i => `<div class="step-n">Step ${i} of 4</div>`;
+  const back = '<button type="button" class="btn btn-q" data-act="onb-back">Back</button>';
   let b = '';
-  if (O.step === 0) b = `<h1>Go quantum safe now</h1><p class="lead">qsafewallet keeps your funds safe from quantum computers. Agents trade for you inside limits you set.</p>${keyRing()}
-    <div class="choice"><button class="btn btn-p" data-act="onb-mode" data-m="create">Create a new wallet</button><button class="btn btn-q" data-act="onb-mode" data-m="import">I already have a recovery phrase</button></div>
-    <p class="hint" style="margin-top:var(--space-5)">Testnet build. Do not use a phrase that holds real funds.</p>`;
-  else if (O.step === 1 && O.mode === 'create') b = `${n}<h1>Write down your recovery phrase</h1><p class="lead">These 12 words restore your wallet. Anyone who has them controls it, so keep them offline.</p>
-    <div class="words ${O.shown?'':'hid'}">${O.words.map((w,i) => `<span><i>${i+1}</i>${w}</span>`).join('')}${O.shown?'':'<button class="reveal" data-act="onb-show">Show the words</button>'}</div>
-    <label class="chk" for="oSaved"><input type="checkbox" id="oSaved" ${O.saved?'checked':''} ${O.shown?'':'disabled'}>I wrote these words down somewhere safe</label>
-    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-next" ${O.saved&&O.shown?'':'disabled'}>Continue</button></div>`;
-  else if (O.step === 1) b = `${n}<h1>Enter your recovery phrase</h1><p class="lead">The 12 or 24 words, separated by spaces. They stay on this device.</p>
-    <form id="oForm"><div class="field"><label for="oSeed">Recovery phrase</label><textarea class="inp" id="oSeed" autocomplete="off" spellcheck="false" placeholder="amber orbit lantern …"></textarea><span class="err" id="oErr"></span></div>
-    <div class="onb-f"><button type="button" class="btn btn-q" data-act="onb-back">Back</button><button class="btn btn-p">Continue</button></div></form>`;
-  else if (O.step === 2) b = `${n}<h1>Add fee credit</h1><p class="lead">qsafewallet made an account on this device. It pays a small fee for each action and cannot move your funds.</p>
-    ${feePanel(O.fund)}
-    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-next" data-fee-next ${O.fund.s==='got'?'':'disabled'}>Continue</button></div>`;
-  else if (O.step === 3) b = `<h1>Setting up</h1><p class="lead">This takes a few seconds.</p><div class="derive" id="oDerive"></div>`;
-  else b = `<h1>You are quantum safe</h1><p class="lead">Your first key is ready. After each action it is retired and a new one takes over, so a key is never used twice.</p>
-    <div class="panel"><dl class="kv"><dt>Wallet</dt><dd>${W.name}</dd><dt>Fee credit</dt><dd class="num">${amt(S.fee.bal,'HBAR')}</dd></dl></div>
+  if (O.at === 'welcome') b = `<h1>Go quantum safe now</h1><p class="lead">qsafewallet keeps your funds safe from quantum computers. Agents trade for you inside limits you set.</p>${keyRing()}
+    <div class="choice"><button class="btn btn-p" data-act="onb-go" data-to="pass">Create a wallet</button><button class="link" data-act="onb-go" data-to="import">I already have a wallet</button></div>
+    <p class="hint" style="margin-top:var(--space-5)">Testnet build. Do not use it for real funds.</p>`;
+  else if (O.at === 'pass') b = `${n(1)}<h1>Choose a passphrase</h1><p class="lead">Your 24 words and this passphrase together restore your wallet. Nobody can reset them, not even qsafewallet, so keep both safe.</p>
+    <form id="pForm" novalidate>
+      ${pwIn('p1', 'Passphrase', O.pass, 'new-password', `aria-describedby="p1h" ${O.perr === 'short' ? 'aria-invalid="true"' : ''}`)}
+      <p class="hint" id="p1h" style="margin:-8px 0 var(--space-4)">At least ${PASS_MIN} characters. A short sentence is easy to remember.</p>
+      ${pwIn('p2', 'Type it again', O.pass2, 'new-password', `aria-describedby="pErr" ${O.perr === 'same' ? 'aria-invalid="true"' : ''}`)}
+      <p class="err" id="pErr" role="alert" style="margin:-8px 0 var(--space-3)">${O.perr === 'short' ? `Use at least ${PASS_MIN} characters.` : O.perr === 'same' ? 'The two passphrases do not match.' : ''}</p>
+      ${showBtn()}
+      <div class="onb-f">${back}<button class="btn btn-p">Continue</button></div></form>`;
+  else if (O.at === 'words') b = `${n(2)}<h1>Write down your 24 words</h1><p class="lead">Write them on paper in this order and keep them offline. Anyone who has these words and your passphrase controls your wallet.</p>
+    <ol class="words" aria-label="Your 24 words">${WORDS.map((w, i) => `<li><i>${i + 1}</i>${w}</li>`).join('')}</ol>
+    <div class="words-f"><span class="hint">Sample words for this mock. A real wallet makes new ones for you.</span>${copyBtn(WORDS.join(' '), 'Copy words')}</div>
+    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-go" data-to="check">I wrote them down</button></div>`;
+  else if (O.at === 'check') b = `${n(3)}<h1>Check your words</h1><p class="lead">Type two of your words to make sure you have them.</p>
+    <form id="cForm" novalidate><div class="two">${O.ask.map((p, i) => `<div class="field"><label for="c${i}">Word ${p}</label><input class="inp" id="c${i}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(O.got[i])}" aria-describedby="c${i}e" ${O.cerr[i] ? 'aria-invalid="true"' : ''}><span class="err" id="c${i}e">${O.cerr[i]}</span></div>`).join('')}</div>
+      <label class="chk" for="cSaved"><input type="checkbox" id="cSaved" ${O.saved?'checked':''}>I wrote down my 24 words and my passphrase</label>
+      <div class="onb-f">${back}<button class="btn btn-p" id="cGo" ${O.saved?'':'disabled'}>Continue</button></div></form>`;
+  else if (O.at === 'fee') b = `${n(4)}<h1>Add fee credit</h1><p class="lead">qsafewallet made an account on this device to pay a small fee for each action. It cannot move your funds. Add at least ${amt(FEE_MIN,'HBAR')} and qsafewallet creates your wallet.</p>
+    ${feePanel(O.fund, `Add at least ${amt(FEE_MIN,'HBAR')}. The testnet faucet gives it for free.`)}
+    <div class="onb-f">${back}<button class="btn btn-p" data-act="onb-create" data-fee-next ${O.fund.s==='got'?'':'disabled'}>Create wallet</button></div>`;
+  else if (O.at === 'creating') b = `<h1>Creating your wallet</h1><p class="lead">This takes a few seconds.</p>${keyRing()}<div class="derive" id="oDerive"></div>`;
+  else if (O.at === 'ready') b = `<h1>Your wallet is ready</h1><p class="lead">It was made for you on this device. Your 24 words and your passphrase restore it on any device.</p>
+    <div class="panel"><dl class="kv"><dt>Wallet</dt><dd><span class="key" style="margin:0"><span class="mono">${short(W.account)}</span>${copyBtn(W.account)}</span></dd><dt>Fee credit</dt><dd class="num">${amt(S.fee.bal,'HBAR')}</dd></dl></div>
     <div class="onb-f"><button class="btn btn-p" data-act="onb-done">Open wallet</button></div>`;
-  el.innerHTML = `<div class="onb-top"><span class="brand">${document.querySelector('.brand svg').outerHTML}qsafewallet</span>${O.replay ? '<button class="link" data-act="onb-done">Back to wallet</button>' : ''}</div><div class="onb-c">${b}</div>`;
-  const f = document.getElementById('oForm'); if (f) f.addEventListener('submit', onbSubmit);
-  const c = document.getElementById('oSaved'); if (c) c.addEventListener('change', () => { O.saved = c.checked; renderOnb(); document.getElementById('oSaved').focus(); });
-  if (O.step === 3) derive();
+  else b = `<h1>Import a wallet</h1><p class="lead">Enter your 24 words and your passphrase. They stay on this device.</p>
+    <form id="iForm" novalidate>
+      <div class="field"><label for="iWords">Your 24 words</label><textarea class="inp" id="iWords" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste your words, separated by spaces" aria-describedby="iErr" ${O.imp.on === 'words' ? 'aria-invalid="true"' : ''}>${esc(O.imp.words)}</textarea></div>
+      ${pwIn('iPass', 'Passphrase', O.imp.pass, 'current-password', `aria-describedby="iErr" ${O.imp.on === 'pass' ? 'aria-invalid="true"' : ''}`)}
+      ${showBtn()}
+      <p class="err" id="iErr" role="alert" style="margin:var(--space-2) 0 0">${esc(O.imp.err)}</p>
+      <div class="onb-f">${back}<button class="btn btn-p" ${O.imp.busy?'disabled':''}>${O.imp.busy ? '<span class="spin"></span> Importing' : 'Import'}</button></div>
+    </form>
+    <details class="adv"><summary>Advanced: import from a file</summary><p class="hint" style="margin:0 0 var(--space-3)">Import from a file is not part of this mock.</p></details>
+    <details class="tuck"><summary>Demo states</summary><p class="hint" style="margin:var(--space-2) 0 var(--space-3)">Sample entries for review. Each one fills in the form.</p><div class="demo">
+      <div class="demo-r"><span>Matching words<small>Imports and opens the wallet.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="ok">Use</button></div>
+      <div class="demo-r"><span>A word that is not valid<small>One word is not on the word list.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="bad">Use</button></div>
+      <div class="demo-r"><span>Too few words<small>Only 20 of the 24 words.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="count">Use</button></div>
+      <div class="demo-r"><span>No wallet found<small>Valid words in the wrong order.</small></span><button type="button" class="btn btn-q btn-s" data-act="imp-demo" data-k="none">Use</button></div>
+    </div></details>`;
+  const keep = !!el.querySelector('details.tuck[open]');
+  el.innerHTML = `<div class="onb-top"><span class="brand">${document.querySelector('.brand svg').outerHTML}qsafewallet</span></div><div class="onb-c">${b}</div>`;
+  if (keep && !moved) { const d = el.querySelector('details.tuck'); if (d) d.open = true; }
+  if (moved) { const h = el.querySelector('h1'); h.tabIndex = -1; h.focus({preventScroll:true}); }
+  const on = (id, ev, fn) => { const x = document.getElementById(id); if (x) x.addEventListener(ev, fn); };
+  on('pForm', 'submit', passSubmit);
+  on('p1', 'input', e => { O.pass = e.target.value; });
+  on('p2', 'input', e => { O.pass2 = e.target.value; });
+  on('cForm', 'submit', checkSubmit);
+  on('c0', 'input', e => { O.got[0] = e.target.value; });
+  on('c1', 'input', e => { O.got[1] = e.target.value; });
+  on('cSaved', 'change', e => { O.saved = e.target.checked; document.getElementById('cGo').disabled = !O.saved; });
+  on('iForm', 'submit', importSubmit);
+  on('iWords', 'input', e => { O.imp.words = e.target.value; });
+  on('iPass', 'input', e => { O.imp.pass = e.target.value; });
+  if (O.at === 'creating' && moved) derive();
 }
-function onbSubmit(e){
+function passSubmit(e){
   e.preventDefault();
-  const w = document.getElementById('oSeed').value.trim().split(/\s+/).filter(Boolean), ok = w.length === 12 || w.length === 24;
-  document.getElementById('oErr').textContent = ok ? '' : `That is ${w.length} word${w.length === 1 ? '' : 's'}. A recovery phrase has 12 or 24.`;
-  document.getElementById('oSeed').setAttribute('aria-invalid', !ok); if (ok) { O.step = 2; renderOnb(); }
+  O.perr = O.pass.length < PASS_MIN ? 'short' : O.pass !== O.pass2 ? 'same' : '';
+  if (O.perr) { renderOnb(); document.getElementById(O.perr === 'short' ? 'p1' : 'p2').focus(); return; }
+  go('words');
+}
+function checkSubmit(e){
+  e.preventDefault(); if (!O.saved) return;
+  O.cerr = O.ask.map((p, i) => O.got[i].trim().toLowerCase() === WORDS[p - 1] ? '' : `That is not word ${p}.`);
+  const bad = O.cerr.findIndex(x => x);
+  if (bad >= 0) { renderOnb(); document.getElementById('c' + bad).focus(); return; }
+  go('fee');
+}
+function importSubmit(e){
+  e.preventDefault(); if (O.imp.busy) return;
+  const ws = normWords(O.imp.words), pass = O.imp.pass, bad = ws.findIndex(w => !VOCAB.has(w));
+  let err = '', on = 'words';
+  if (!ws.length) err = 'Enter your 24 words.';
+  else if (ws.length !== 24) err = `That is ${ws.length} word${ws.length === 1 ? '' : 's'}. Enter all 24.`;
+  else if (bad >= 0) err = `Word ${bad + 1}, "${ws[bad]}", is not a valid word. Check its spelling.`;
+  else if (!pass) { err = 'Enter your passphrase.'; on = 'pass'; }
+  else if (ws.join(' ') !== WORDS.join(' ') || (W.pass && pass !== W.pass)) err = 'No wallet found for these words and passphrase.';
+  Object.assign(O.imp, {err, on:err ? on : ''});
+  if (err) { renderOnb(); document.getElementById(on === 'pass' ? 'iPass' : 'iWords').focus(); return; }
+  O.imp.busy = true; renderOnb();
+  const seq = O.seq;
+  setTimeout(() => { if (!O.on || O.seq !== seq || O.at !== 'import') return; W.pass = pass; endOnb(); toast(feeLow() ? 'Wallet imported. Add fee credit before you act.' : 'Wallet imported.'); }, 1100);
 }
 function derive(){
-  const lines = ['Made your first one time key', `Fee credit holds ${amt(S.fee.bal,'HBAR')}`, 'Your wallet is ready'], box = document.getElementById('oDerive');
+  const lines = ['Fee credit received', 'Made your wallet', 'Made your first one time key'], box = document.getElementById('oDerive'), seq = O.seq;
+  const live = () => O.on && O.seq === seq && O.at === 'creating';
   const draw = n => { box.innerHTML = lines.map((l, i) => `<div class="${i<n?'d':''}"><span>${i<n?ic('check',18,2):i===n?'<span class="spin"></span>':'<span style="display:inline-block;width:18px"></span>'}</span><span>${l}</span></div>`).join(''); };
-  draw(0); lines.forEach((_, i) => setTimeout(() => { if (O.step !== 3) return; draw(i + 1); if (i === lines.length - 1) setTimeout(() => { if (O.step === 3) { O.step = 4; renderOnb(); } }, 500); }, 650 * (i + 1)));
+  draw(0); lines.forEach((_, i) => setTimeout(() => { if (!live()) return; draw(i + 1); if (i === lines.length - 1) setTimeout(() => { if (live()) { W.pass = O.pass; go('ready'); } }, 600); }, 900 * (i + 1)));
 }
 function endOnb(){ O.on = false; document.body.classList.remove('onboarding'); try { localStorage.setItem('qsafewallet.onboarded', '1'); } catch (e) {} renderOnb(); if (location.hash !== '#home') location.hash = '#home'; else render(); }
+function removeWallet(){
+  closeSheet(); S.fee.bal = 0; S.alarm.stalled = null; S.alarm.comp = null;
+  try { localStorage.removeItem('qsafewallet.onboarded'); } catch (e) {}
+  history.replaceState(null, '', '#home'); render(); startOnb(); window.scrollTo(0, 0);
+  toast('Wallet removed from this device.');
+}
 
 function toast(msg, bad){ const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; document.getElementById('toasts').appendChild(t); setTimeout(() => t.remove(), 4500); }
 
@@ -884,12 +973,15 @@ document.addEventListener('click', e => {
   else if (act === 'al-clear') { S.alarm.comp = null; render(); toast('Sending and approvals are back on.'); }
   else if (act === 'al-dismiss') { S.alarm.stalled = null; render(); }
   else if (act === 'al-retry') { const t = S.alarm.stalled; if (!t || t.busy) return; t.busy = true; renderChrome(); setTimeout(() => { if (S.alarm.stalled !== t) return; t.busy = false; renderChrome(); toast('Still stuck. The network is busy; qsafewallet keeps trying.', true); }, 1400); }
-  else if (act === 'onb-replay') startOnb(true);
-  else if (act === 'onb-mode') { O.mode = el.dataset.m; O.step = 1; renderOnb(); }
-  else if (act === 'onb-show') { O.shown = true; renderOnb(); }
-  else if (act === 'onb-back') { O.step = Math.max(0, O.step - 1); renderOnb(); }
-  else if (act === 'onb-next') { if (O.step === 1 && !(O.saved && O.shown)) return; if (O.step === 2 && O.fund.s !== 'got') return; O.step++; renderOnb(); }
-  else if (act === 'onb-done') endOnb();
+  else if (act === 'onb-go') go(el.dataset.to);
+  else if (act === 'onb-back') go(BACK[O.at] || 'welcome');
+  else if (act === 'onb-create') { if (O.fund.s === 'got') go('creating'); }
+  else if (act === 'onb-done') { if (O.at === 'ready') endOnb(); }
+  else if (act === 'pass-show') { O.show = !O.show; document.querySelectorAll('#onb [data-pw]').forEach(i => { i.type = O.show ? 'text' : 'password'; }); el.textContent = O.show ? 'Hide passphrase' : 'Show passphrase'; el.setAttribute('aria-pressed', O.show); }
+  else if (act === 'imp-demo') { const [w, pw] = IMP_DEMO[el.dataset.k](); Object.assign(O.imp, {words:w, pass:pw, err:'', on:''}); renderOnb(); document.getElementById('iWords').focus(); }
+  else if (act === 'unlink') openSheet({kind:'unlink', saved:false});
+  else if (act === 'unlink-chk') { if (sheet && sheet.kind === 'unlink') { sheet.saved = el.checked; SH.querySelector('[data-act=unlink-go]').disabled = !el.checked; } }
+  else if (act === 'unlink-go') { if (sheet && sheet.kind === 'unlink' && sheet.saved) removeWallet(); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) closeSheet();

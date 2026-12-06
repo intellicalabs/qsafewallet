@@ -1,4 +1,25 @@
-{ "name": "@rkw/ui", "version": "0.1.0", "private": true, "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview", "site": "bun run scripts/build-site.ts" },
-  "dependencies": { "@rkw/core": "workspace:*", "viem": "^2.35.0", "react": "^18.3.1", "react-dom": "^18.3.1" },
-  "devDependencies": { "vite": "^5.4.0", "@vitejs/plugin-react": "^4.3.0", "@types/react": "^18.3.0", "@types/react-dom": "^18.3.0" } }
+{
+  "name": "@rkw/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "site": "bun run scripts/build-site.ts"
+  },
+  "dependencies": {
+    "@rkw/core": "workspace:*",
+    "@scure/bip39": "1.6.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "viem": "^2.35.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0"
+  }
+}
