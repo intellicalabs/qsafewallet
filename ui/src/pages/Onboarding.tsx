@@ -7,6 +7,7 @@ import { KV } from "../components/ui";
 import { Logo } from "../components/Icons";
 import { FeePanel } from "../components/TxFlow";
 import { fmtHbar } from "../components/Shell";
+import { KeyRing } from "../components/infographics/KeyRing";
 
 function plainSeedError(e: unknown): string {
   const t = errText(e);
@@ -16,7 +17,7 @@ function plainSeedError(e: unknown): string {
   return t;
 }
 
-/** First run: welcome, owner seed, fund the fee wallet, ready. */
+/** First run: welcome, owner seed, add fee credit, ready. */
 export function Onboarding({ onDone, onSkip }: { onDone(): void; onSkip(): void }) {
   const { config } = useApp();
   const { account, feePayerWei } = useData();
@@ -51,10 +52,8 @@ export function Onboarding({ onDone, onSkip }: { onDone(): void; onSkip(): void 
     body = (
       <>
         <h1>Go quantum safe now</h1>
-        <p className="lead">
-          qsafewallet signs every action with a key that is used once, so your funds stay safe from quantum computers while Hedera upgrades at its own
-          pace. Agents trade for you inside limits you set.
-        </p>
+        <p className="lead">qsafewallet keeps your funds safe from quantum computers. Agents trade for you inside limits you set.</p>
+        <KeyRing />
         <div className="choice">
           <button className="btn btn-p" onClick={() => setStep(1)}>
             Set up this device
@@ -108,8 +107,8 @@ export function Onboarding({ onDone, onSkip }: { onDone(): void; onSkip(): void 
     body = (
       <>
         {n}
-        <h1>Fund your fee wallet</h1>
-        <p className="lead">qsafewallet made a fee wallet on this device. It pays the network fees for your actions and cannot move your funds.</p>
+        <h1>Add fee credit</h1>
+        <p className="lead">qsafewallet made an account on this device. It pays a small fee for each action and cannot move your funds.</p>
         <FeePanel />
         <div className="onb-f">
           {!keys.seedPresent && (
@@ -132,7 +131,7 @@ export function Onboarding({ onDone, onSkip }: { onDone(): void; onSkip(): void 
           <KV
             rows={[
               ["Wallet", config.ensName ?? "Your wallet"],
-              ["Fee wallet", feePayerWei !== null ? fmtHbar(feePayerWei) : "…"],
+              ["Fee credit", feePayerWei !== null ? fmtHbar(feePayerWei) : "…"],
               ["Network", "Hedera testnet"],
             ]}
           />

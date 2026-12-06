@@ -9,7 +9,8 @@ import { fmtToken } from "../lib/tokens";
 import { fmtUsd } from "../lib/format";
 import { pendingWords } from "../lib/words";
 import { HistoryUnavailable, Row, Sk } from "../components/ui";
-import { Seal } from "../components/Icons";
+import { Ic, Seal } from "../components/Icons";
+import { useWaiting } from "../state/ignored";
 
 export function Home() {
   const { config } = useApp();
@@ -20,7 +21,7 @@ export function Home() {
   const total = totalValue(account, hbarPrice);
   const hbar = balanceOf(account, HBAR);
   const usdc = balanceOf(account, net.usdc);
-  const waiting = account?.pending ?? [];
+  const waiting = useWaiting() ?? [];
   const first = waiting[0];
   const latest = list?.slice(0, 5) ?? [];
 
@@ -47,7 +48,7 @@ export function Home() {
               </p>
             </div>
             <a className="btn btn-p" href={href("approvals")}>
-              Review
+              Review {waiting.length} approval{waiting.length > 1 ? "s" : ""}
             </a>
           </div>
         )}
@@ -60,12 +61,15 @@ export function Home() {
           </button>
         </div>
         {!canSign.ok && <p className="block">{canSign.reason}</p>}
-        <div className="seal">
+        <button type="button" className="seal" onClick={() => openFlow({ kind: "qs" })}>
           <Seal />
           <span>
             <b>Quantum safe.</b> Every action is signed with a key that is used once.
           </span>
-        </div>
+          <span className="chev">
+            <Ic name="chev" size={16} />
+          </span>
+        </button>
       </section>
       <section className="sec">
         <div className="sec-h">

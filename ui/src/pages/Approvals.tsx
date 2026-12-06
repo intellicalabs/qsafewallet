@@ -5,11 +5,13 @@ import { useNames } from "../state/names";
 import { useLines } from "../state/lines";
 import { fmtToken } from "../lib/tokens";
 import { pastApprovals, pendingWords } from "../lib/words";
-import { ByDay, Expires, HistoryUnavailable } from "../components/ui";
+import { ByDay, Expires, HistoryUnavailable, Money } from "../components/ui";
+import { useIgnored, useWaiting } from "../state/ignored";
 
 export function WaitCard({ p }: { p: PendingSwap }) {
   const { account } = useData();
-  const { canSign, openFlow } = useActions();
+  const { canSign, openFlow, toast } = useActions();
+  const { ignore } = useIgnored();
   const name = useNames();
   const now = useNow(15_000);
   const w = pendingWords(p, name);
@@ -19,7 +21,9 @@ export function WaitCard({ p }: { p: PendingSwap }) {
   const expired = Number(p.expiresAt) * 1000 <= now;
   return (
     <article className="panel appr">
-      <div className="t">{w.ask}</div>
+      <div className="t">
+        <Money text={w.ask} />
+      </div>
       {rule && <p>It is over {w.agent}'s limit of {fmtToken(rule.perAction, rule.token)} per trade.</p>}
       <div className="appr-f">
         <button
@@ -28,6 +32,17 @@ export function WaitCard({ p }: { p: PendingSwap }) {
           onClick={() => openFlow({ kind: "review", action: { type: "approve", pendingId: p.pendingId } })}
         >
           Approve
+        </button>
+        <button
+          type="button"
+          className="link ign"
+          onClick={() => {
+            ignore(p.pendingId);
+            toast("Ignored. It expires by itself within the hour.");
+            document.querySelector<HTMLElement>("main.page")?.focus({ preventScroll: true });
+          }}
+        >
+          Ignore
         </button>
         <span className="hint">
           <Expires at={p.expiresAt} />
@@ -38,11 +53,19 @@ export function WaitCard({ p }: { p: PendingSwap }) {
   );
 }
 
+export function IgnoreNote() {
+  return (
+    <p className="hint" style={{ margin: 0 }}>
+      An ignored request disappears from here and expires by itself within the hour.
+    </p>
+  );
+}
+
 export function Approvals() {
   const { account } = useData();
   const name = useNames();
   const { list, failing } = useLines();
-  const waiting = account?.pending ?? [];
+  const waiting = useWaiting() ?? [];
   const past = list ? pastApprovals(list) : null;
   return (
     <>
@@ -57,7 +80,12 @@ export function Approvals() {
         {!account ? (
           <div className="empty">Loading</div>
         ) : waiting.length ? (
-          waiting.map((p) => <WaitCard key={p.pendingId.toString()} p={p} />)
+          <>
+            {waiting.map((p) => (
+              <WaitCard key={p.pendingId.toString()} p={p} />
+            ))}
+            <IgnoreNote />
+          </>
         ) : (
           <div className="empty">
             <b>Nothing waits for you</b>

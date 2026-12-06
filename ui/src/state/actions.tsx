@@ -40,6 +40,7 @@ export type Flow =
   | { kind: "progress" }
   | { kind: "receive" }
   | { kind: "topup" }
+  | { kind: "qs" }
   | { kind: "item"; id: string };
 
 export type Toast = { id: number; text: string; bad?: boolean };
@@ -79,7 +80,7 @@ function explain(e: unknown): string {
   if (/SeedMismatch|seed_mismatch/.test(hay)) return "The seed on this device does not match this wallet. Nothing was signed.";
   if (/SignerRemoved|signer_removed/.test(hay)) return "This wallet cannot sign right now. Nothing was signed.";
   if (/OutstandingAction|outstanding_action/.test(hay)) return "Your last action is still finishing. Try again in a few seconds.";
-  if (/insufficient funds|gas/i.test(hay)) return "The fee wallet cannot pay for this. Top up first.";
+  if (/insufficient funds|gas/i.test(hay)) return "Fee credit cannot pay for this. Add fee credit first.";
   return `Something went wrong: ${errText(e)}`;
 }
 
@@ -135,7 +136,7 @@ export function ActionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const makeSigner = useCallback(() => {
-    if (!keys.feePayer) throw new ActionBlockedError("The fee wallet is not ready yet.");
+    if (!keys.feePayer) throw new ActionBlockedError("Fee credit is not ready yet.");
     if (!keys.seedPresent) throw new ActionBlockedError("Import the owner seed in Settings first.");
     return createSigner({
       store: keys.ownerStore,
@@ -243,9 +244,9 @@ export function ActionProvider({ children }: { children: ReactNode }) {
       : !keys.seedPresent
         ? { ok: false, reason: "Set up this device in Settings to send and approve." }
         : !keys.feePayer || data.feePayerWei === null
-          ? { ok: false, reason: "Checking the fee wallet." }
+          ? { ok: false, reason: "Checking fee credit." }
           : data.feePayerWei === 0n
-            ? { ok: false, reason: "The fee wallet is empty. Top up first." }
+            ? { ok: false, reason: "Fee credit is empty. Add fee credit first." }
             : compromised
               ? { ok: false, reason: STOPPED }
               : running || keys.outstanding

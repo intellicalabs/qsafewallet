@@ -2,6 +2,7 @@ import { formatUnits } from "viem";
 import { useData } from "../state/data";
 import { useActions } from "../state/actions";
 import { useKeys } from "../state/keys";
+import { useWaiting } from "../state/ignored";
 import { href, type Page } from "../state/router";
 import { FEE_LOW_WEI } from "../lib/config";
 import { Ic, Logo, type IconName } from "./Icons";
@@ -38,14 +39,14 @@ export function fmtHbar(wei: bigint): string {
   return `${n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 2 : 1 })} HBAR`;
 }
 
-/** Rough count of owner actions the fee wallet can pay for, at about 3 HBAR each. */
+/** Rough count of owner actions fee credit can pay for, at about 3 HBAR each. */
 export const actionsLeft = (wei: bigint) => Number(wei / (3n * 10n ** 18n));
 
 export function Bar({ cur }: { cur: Page }) {
-  const { account, feePayerWei } = useData();
+  const { feePayerWei } = useData();
   const { feePayer } = useKeys();
   const { openFlow } = useActions();
-  const waiting = account?.pending.length ?? 0;
+  const waiting = useWaiting()?.length ?? 0;
   const low = feePayerWei !== null && feePayerWei < FEE_LOW_WEI;
   return (
     <>
@@ -62,8 +63,8 @@ export function Bar({ cur }: { cur: Page }) {
             <button
               className={`fees ${low ? "low" : ""}`}
               onClick={() => openFlow({ kind: "topup" })}
-              title={low ? "Fee wallet is low. Top up." : feePayerWei !== null ? `Fee wallet, about ${actionsLeft(feePayerWei)} actions left` : "Fee wallet"}
-              aria-label={`Fee wallet ${feePayerWei !== null ? fmtHbar(feePayerWei) : ""}${low ? ", low" : ""}. Top up`}
+              title={low ? "Fee credit is low. Add more." : feePayerWei !== null ? `Fee credit, about ${actionsLeft(feePayerWei)} actions left` : "Fee credit"}
+              aria-label={`Fees: ${feePayerWei !== null ? fmtHbar(feePayerWei) : ""}${low ? ", low" : ""}. Add fee credit`}
             >
               <i />
               <span className="fl">Fees</span>
@@ -77,10 +78,10 @@ export function Bar({ cur }: { cur: Page }) {
 }
 
 export function Tabbar({ cur }: { cur: Page }) {
-  const { account } = useData();
+  const waiting = useWaiting()?.length ?? 0;
   return (
     <nav className="tabbar" aria-label="Main">
-      <NavItems cur={cur} waiting={account?.pending.length ?? 0} />
+      <NavItems cur={cur} waiting={waiting} />
     </nav>
   );
 }

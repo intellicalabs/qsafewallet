@@ -7,9 +7,14 @@ import { agentHref, href } from "../state/router";
 import { fmtToken } from "../lib/tokens";
 import { shortAddr } from "../lib/format";
 import { pastApprovals } from "../lib/words";
-import { Avatar, ByDay, CopyBtn, HistoryUnavailable } from "../components/ui";
+import { keyNo, signerName } from "../lib/describe";
+import { useApp } from "../state/app";
+import { useWaiting } from "../state/ignored";
+import { Lifeline } from "../components/infographics/Lifeline";
+import { Avatar, ByDay, CopyBtn, Details, HistoryUnavailable } from "../components/ui";
 import { Ic } from "../components/Icons";
-import { WaitCard } from "./Approvals";
+import { IgnoreNote, WaitCard } from "./Approvals";
+import { hashscan } from "../lib/config";
 
 const WINDOW = 86_400n;
 
@@ -20,13 +25,14 @@ export function spentInEffect(agent: SignerState, token: string, nowSec: bigint)
   return s.amount;
 }
 
-function LiveKey({ k }: { k: string }) {
+/** "Key N, live", the short address and a copy control. The sentence about keys changing is said once, at the top. */
+function KeyLine({ s }: { s: SignerState }) {
   return (
-    <>
-      <span className="mono">{shortAddr(k)}</span>
-      <CopyBtn text={k} />
-      <span className="hint">Changes after every action</span>
-    </>
+    <div className="keyline">
+      <b>{keyNo(s.index)}, live</b>
+      <span className="mono">{shortAddr(s.key)}</span>
+      <CopyBtn text={s.key} />
+    </div>
   );
 }
 
@@ -39,32 +45,33 @@ export function Agents() {
     <>
       <div className="ph">
         <h1>Agents</h1>
-        <p>Each agent trades inside limits you set. Every key below changes after every action.</p>
+        <p>Each agent trades inside limits you set. A key changes after every action, so each row shows the one that is live now.</p>
       </div>
       <div className="panel ag-wrap">
         <div className="ag">
           <Avatar id={0} name="You" lg />
           <div>
-            <h3>Your key</h3>
-            <div className="key">{account ? <LiveKey k={account.owner.key} /> : <span className="hint">Loading</span>}</div>
+            <h3>You</h3>
+            {account ? <KeyLine s={account.owner} /> : <div className="keyline"><span className="hint">Loading</span></div>}
           </div>
           <span className="state">Live</span>
         </div>
         {agents.map((a) => (
-          <a key={a.id} className="ag" href={agentHref(a.id)}>
+          <div key={a.id} className="ag">
             <Avatar id={a.id} name={name(a.id)} lg />
             <div>
-              <h3>{name(a.id)}</h3>
-              <div className="key">
-                {a.active ? (
-                  <>
-                    <span className="mono">{shortAddr(a.key)}</span>
-                    <span className="hint">Changes after every action</span>
-                  </>
-                ) : (
+              <h3>
+                <a className="ag-l" href={agentHref(a.id)}>
+                  {name(a.id)}
+                </a>
+              </h3>
+              {a.active ? (
+                <KeyLine s={a} />
+              ) : (
+                <div className="keyline">
                   <span className="hint">Removed. It can no longer sign.</span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
             <span className={`state ${a.active ? "" : "off"}`}>
               {a.active ? "Trading" : "Removed"}{" "}
@@ -72,7 +79,7 @@ export function Agents() {
                 <Ic name="chev" size={16} />
               </span>
             </span>
-          </a>
+          </div>
         ))}
       </div>
       <div className="acts">
@@ -108,7 +115,9 @@ function Limit({ rule, agent }: { rule: Rule; agent: SignerState }) {
 }
 
 export function AgentPage({ id }: { id: number }) {
-  const { account } = useData();
+  const { config } = useApp();
+  const { account, history } = useData();
+  const waiting = useWaiting();
   const { openFlow, canSign } = useActions();
   const name = useNames();
   const { list, failing } = useLines();
@@ -137,7 +146,8 @@ export function AgentPage({ id }: { id: number }) {
       </>
     );
   const n = name(id);
-  const wait = account.pending.filter((p) => p.signerId === id);
+  const wait = (waiting ?? []).filter((p) => p.signerId === id);
+  const used = history ? history.filter((h) => h.signerId === id).map((h) => h.index) : [];
   const past = list ? pastApprovals(list).filter((l) => l.agentId === id) : [];
   const acts = list ? list.filter((l) => l.item.signerId === id) : [];
   return (
@@ -147,18 +157,17 @@ export function AgentPage({ id }: { id: number }) {
         <Avatar id={id} name={n} lg />
         <div>
           <h1>{n}</h1>
-          <div className="key">
-            {a.active ? (
-              <>
-                <span className="state">Trading</span>
-                <LiveKey k={a.key} />
-              </>
-            ) : (
-              <span className="state off">Removed</span>
-            )}
-          </div>
+          {config.ensName && <div className="ens">{signerName(id, config.ensName)}</div>}
         </div>
       </div>
+      {a.active ? (
+        <section className="panel" style={{ marginBottom: "var(--space-7)" }}>
+          <KeyLine s={a} />
+          <Lifeline id={id} name={n} used={used} live={a.index} />
+        </section>
+      ) : (
+        <p className="state off">Removed. It can no longer sign.</p>
+      )}
       <section>
         <div className="sec-h">
           <h2>Limits</h2>
@@ -168,6 +177,9 @@ export function AgentPage({ id }: { id: number }) {
             <Limit key={r.token} rule={r} agent={a} />
           ))}
         </div>
+        <p className="hint" style={{ margin: "var(--space-3) 0 0" }}>
+          Limits are set when the agent is added.
+        </p>
       </section>
       <section className="sec">
         <div className="sec-h">
@@ -176,6 +188,7 @@ export function AgentPage({ id }: { id: number }) {
         {wait.map((p) => (
           <WaitCard key={p.pendingId.toString()} p={p} />
         ))}
+        {wait.length > 0 && <IgnoreNote />}
         {past.length > 0 && <ByDay list={past} name={name} />}
         {!wait.length && !past.length && <div className="empty">{list === null ? `Nothing from ${n} waits for you.` : `${n} has not asked for an approval.`}</div>}
       </section>
@@ -186,10 +199,24 @@ export function AgentPage({ id }: { id: number }) {
         {list === null ? failing ? <HistoryUnavailable /> : <div className="empty">Loading</div> : acts.length ? <ByDay list={acts} name={name} /> : <div className="empty">No actions yet.</div>}
       </section>
       {a.active && (
+        <Details
+          rows={[
+            [
+              "Live key",
+              <a key="k" href={hashscan.account(a.key)} target="_blank" rel="noopener noreferrer">
+                {a.key}
+              </a>,
+            ],
+            ["Keys used", a.index.toString()],
+            ["Signer id", String(id)],
+          ]}
+        />
+      )}
+      {a.active && (
         <div className="danger-zone">
           <p>Removing {n} stops it from trading. Its waiting approvals are cancelled.</p>
           <button className="btn btn-d btn-s" disabled={!canSign.ok} onClick={() => openFlow({ kind: "review", action: { type: "removeAgent", id } })}>
-            Remove agent…
+            Remove agent
           </button>
         </div>
       )}

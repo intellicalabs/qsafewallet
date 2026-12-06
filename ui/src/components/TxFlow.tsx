@@ -13,9 +13,11 @@ import { BALANCE_TOKENS, fmtToken, RULE_TOKENS, sameAddr, tokenMeta } from "../l
 import { AmountError, errText, fmtAmount, parseAmount, shortAddr } from "../lib/format";
 import { FAUCET_URL, FEE_LOW_WEI } from "../lib/config";
 import { findCommitTx } from "../lib/mirror";
-import { actionDoing, actionDone, plainReason, when, type Line } from "../lib/words";
+import { actionDoing, actionDone, actionDoneTitle, plainReason, when, type Line } from "../lib/words";
 import { CopyBtn, Details, KV, SheetHead, TxLink } from "./ui";
 import { Ic } from "./Icons";
+import { ActionPicture, type ActionPhase } from "./infographics/ActionPicture";
+import { ExposureTimeline, NowLater } from "./infographics/QuantumSafe";
 import { actionsLeft, fmtHbar } from "./Shell";
 
 export function TxFlow() {
@@ -49,6 +51,14 @@ export function TxFlow() {
     };
   }, [flow?.kind, closeFlow]);
 
+  // The page behind an open sheet does not scroll.
+  const open = flow !== null;
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add("lock");
+    return () => document.body.classList.remove("lock");
+  }, [open]);
+
   if (!flow) return null;
   const progress = flow.kind === "progress" || (busy && (flow.kind === "send" || flow.kind === "addAgent"));
   return (
@@ -68,6 +78,8 @@ export function TxFlow() {
           <TopUp />
         ) : flow.kind === "item" ? (
           <Item id={flow.id} />
+        ) : flow.kind === "qs" ? (
+          <QuantumSafeSheet />
         ) : null}
       </div>
     </div>
@@ -337,7 +349,7 @@ function Confirm({ action }: { action: Action }) {
         rows={[
           ["Signs with", account ? `${keyNo(account.owner.index)}, used once` : "…"],
           ["Next key", nextKey ? <span className="mono">{shortAddr(nextKey)}</span> : "Made when this signs"],
-          ["Fee", "Paid by the fee wallet"],
+          ["Fee", "Paid from fee credit"],
         ]}
       />
       <Foot>
@@ -428,9 +440,11 @@ function Progress() {
   };
   const r = run.receipt;
   const out = r ? outcomeLine(r) : null;
+  const phase: ActionPhase = run.step === "preparing" || run.step === "signed" ? "seal" : run.step === "committed" ? "wait" : st >= 2 ? "turn" : st === 1 ? "wait" : "seal";
   return (
     <>
-      <SheetHead title={actionDoing(run.action, name)} />
+      <SheetHead title={st === 3 && !failed && !out ? actionDoneTitle(run.action, name) : actionDoing(run.action, name)} />
+      {!failed && !out?.bad && <ActionPicture phase={phase} readyAt={run.readyAt} committedAt={run.committedAt} waitSecs={wait} />}
       <ol className="prog">
         <li className={cls(0)}>
           {mark(0)}
@@ -460,7 +474,7 @@ function Progress() {
           ["Signed with", run.index !== null ? keyNo(run.index) : "Your current key"],
           ["Commit", r?.commitTx ? <TxLink hash={r.commitTx} /> : run.c ? "Sent" : "Pending"],
           ["Reveal", r?.revealTx ? <TxLink hash={r.revealTx} /> : "After the wait"],
-          ["Fee", "Paid by the fee wallet"],
+          ["Fee", "Paid from fee credit"],
         ]}
       />
       <Foot>
@@ -506,7 +520,7 @@ function Receive() {
   );
 }
 
-/** The fee wallet address and a live funding status. Used in onboarding and the top up sheet. */
+/** The fee credit address and a live funding status. Used in onboarding and the Add fee credit sheet. */
 export function FeePanel() {
   const { feePayer } = useKeys();
   const { feePayerWei } = useData();
@@ -514,13 +528,13 @@ export function FeePanel() {
   useEffect(() => {
     if (start === null && feePayerWei !== null) setStart(feePayerWei);
   }, [feePayerWei, start]);
-  if (!feePayer) return <div className="fw">Making your fee wallet…</div>;
+  if (!feePayer) return <div className="fw">Making your fee credit account…</div>;
   const got = start !== null && feePayerWei !== null && feePayerWei > start ? feePayerWei - start : null;
   return (
     <>
       <div className="fw" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
         <div>
-          <span className="fw-l">Fee wallet address on Hedera testnet</span>
+          <span className="fw-l">Fee credit address on Hedera testnet</span>
           <div className="fw-addr">{feePayer.address}</div>
           <div className="fw-act">
             <CopyBtn text={feePayer.address} label="Copy address" />
@@ -566,10 +580,10 @@ function TopUp() {
   const { feePayerWei } = useData();
   return (
     <>
-      <SheetHead title="Top up fee wallet" sub={feePayerWei !== null ? `Balance ${fmtHbar(feePayerWei)}, about ${actionsLeft(feePayerWei)} actions.` : undefined} />
+      <SheetHead title="Add fee credit" sub={feePayerWei !== null ? `Balance ${fmtHbar(feePayerWei)}, about ${actionsLeft(feePayerWei)} actions.` : undefined} />
       {feePayerWei !== null && feePayerWei < FEE_LOW_WEI && (
         <div className="note note-warn" style={{ marginBottom: "var(--space-4)" }}>
-          The balance is low. When it runs out, you cannot send or approve.
+          Fee credit is low. When it runs out, you cannot send or approve.
         </div>
       )}
       <FeePanel />
@@ -661,6 +675,19 @@ function Item({ id }: { id: string }) {
         ]}
       />
       <ItemDetails l={l} />
+      <Foot>
+        <CloseBtn label="Close" />
+      </Foot>
+    </>
+  );
+}
+
+function QuantumSafeSheet() {
+  return (
+    <>
+      <SheetHead title="How your wallet stays quantum safe" />
+      <ExposureTimeline />
+      <NowLater />
       <Foot>
         <CloseBtn label="Close" />
       </Foot>

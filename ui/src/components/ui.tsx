@@ -86,17 +86,36 @@ export function KV({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
+const MONEY = /(?<![#\w.])\$?\d[\d,]*(?:\.\d+)?(?: (?:HBAR|USDC|SAUCE))?/g;
+
+/** Sets amounts inside a sentence in the sans face with tabular figures; the serif is for words only. */
+export function Money({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MONEY)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(text.slice(last, at));
+    out.push(
+      <span key={at} className="amt">
+        {m[0]}
+      </span>,
+    );
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+/** One close control per sheet: the footer button. Escape and the backdrop also close. */
 export function SheetHead({ title, sub }: { title: string; sub?: ReactNode }) {
-  const { closeFlow } = useActions();
   return (
     <div className="sh-h">
       <div>
-        <h2 id="shT">{title}</h2>
+        <h2 id="shT">
+          <Money text={title} />
+        </h2>
         {sub ? <p>{sub}</p> : null}
       </div>
-      <button type="button" className="ibtn" onClick={closeFlow} aria-label="Close">
-        <Ic name="x" size={20} />
-      </button>
     </div>
   );
 }

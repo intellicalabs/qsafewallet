@@ -25,15 +25,9 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .cfg h1{font-size:36px;margin-bottom:var(--space-3)}
 @media (max-width:520px){.ag-wrap{padding:var(--space-1) var(--space-3)}}
 
-/* Owner fixes ahead of the revised mock: money in the sans face with tabular figures, serif for words only;
-   a darker muted text; every control at least 44 px tall. */
+/* The muted text of the revised mock; ui/design/tokens.css still carries the older value. */
 :root{--muted:#6a6358}
-.big,.fee-bal{font-family:var(--font-ui);font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.big{font-size:clamp(52px,11vw,84px);line-height:1}
-.fee-bal{font-size:34px}
-.appr .t{font-family:var(--font-ui);font-size:20px;font-weight:500;line-height:1.35;font-variant-numeric:tabular-nums}
-.home-wait{margin-top:var(--space-5)}
-.btn-s,.chip,.fees,.alarm .btn{height:44px}
-.ibtn{width:44px;height:44px;margin:-6px}
-.link{min-height:44px;display:inline-flex;align-items:center}
-.chk{min-height:44px}
+.home-wait{margin-top:var(--space-6)}
+
+/* The wait ring follows the real wait, so it is drawn from state rather than a fixed ten second animation. */
+.pg-ring{transform:rotate(-90deg);transform-origin:44px 44px;stroke-dasharray:226.2;transition:stroke-dashoffset .3s linear}

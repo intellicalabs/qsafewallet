@@ -22,8 +22,8 @@ export function Settings({ onSetup }: { onSetup(): void }) {
       </div>
       <section className="set">
         <div>
-          <h3>Fee wallet</h3>
-          <p>qsafewallet made this wallet on this device. It pays the network fees and cannot move your funds.</p>
+          <h3>Fee credit</h3>
+          <p>qsafewallet made this account on this device. It pays a small fee for each action and cannot move your funds.</p>
         </div>
         <div>
           <div className={`fee-bal num ${low ? "low" : ""}`}>{feePayerWei === null ? <Sk /> : fmtHbar(feePayerWei)}</div>
@@ -32,7 +32,7 @@ export function Settings({ onSetup }: { onSetup(): void }) {
           </p>
           {low && (
             <div className="note note-warn" style={{ marginBottom: "var(--space-4)" }}>
-              The balance is low. When it runs out, you cannot send or approve. Top up now.
+              Fee credit is low. When it runs out, you cannot send or approve.
             </div>
           )}
           {keys.feePayer && (
@@ -42,7 +42,7 @@ export function Settings({ onSetup }: { onSetup(): void }) {
             </div>
           )}
           <button className={`btn ${low ? "btn-p" : "btn-q"} btn-s`} onClick={() => openFlow({ kind: "topup" })}>
-            Top up
+            Add fee credit
           </button>
         </div>
       </section>
@@ -68,8 +68,8 @@ export function Settings({ onSetup }: { onSetup(): void }) {
             ]}
           />
           <p className="store-note">
-            {keys.seedPresent ? "Your owner seed and the fee wallet key are kept in this browser." : "This device cannot sign yet."} Clearing this
-            site's browser data removes the seed and the fee wallet key.
+            {keys.seedPresent ? "Your owner seed and the fee credit key are kept in this browser." : "This device cannot sign yet."} Clearing this
+            site's browser data removes the seed and the fee credit key.
           </p>
           {!keys.seedPresent && (
             <button className="btn btn-q btn-s" style={{ marginTop: "var(--space-3)" }} onClick={onSetup}>

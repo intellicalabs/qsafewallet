@@ -69,18 +69,18 @@ export function lines(history: HistoryItem[], account: AccountState | null, name
     const base = { id, item: h, action: a, time };
     const res: Result = h.kind === "executed" ? "Done" : h.kind === "refused" ? "Refused" : h.kind === "failed" ? "Failed" : "Waiting";
     if (h.signerId === 0) {
-      if (!a) return { ...base, text: "You signed an action", head: "Action", result: res };
+      if (!a) return { ...base, text: "You signed an action", head: "Signed an action", result: res };
       switch (a.type) {
         case "transfer":
-          return { ...base, text: `You sent ${fmtToken(a.amount, a.token)} to ${shortAddr(a.to)}`, head: `${fmtToken(a.amount, a.token)} sent`, result: res, why: res === "Done" ? undefined : plainReason(h.reason, "You") };
+          return { ...base, text: `You sent ${fmtToken(a.amount, a.token)} to ${shortAddr(a.to)}`, head: res === "Done" ? `Sent ${fmtToken(a.amount, a.token)}` : `Tried to send ${fmtToken(a.amount, a.token)}`, result: res, why: res === "Done" ? undefined : plainReason(h.reason, "You") };
         case "swap":
-          return { ...base, text: `You swapped ${swapWords(a, receivedOf(h.result))}`, head: swapWords(a, receivedOf(h.result)), result: res };
+          return { ...base, text: `You swapped ${swapWords(a, receivedOf(h.result))}`, head: `Swapped ${swapWords(a, receivedOf(h.result))}`, result: res };
         case "addAgent":
-          return { ...base, text: `You added ${name(a.id)} as an agent`, head: `${name(a.id)} added`, result: res };
+          return { ...base, text: `You added ${name(a.id)} as an agent`, head: `Added ${name(a.id)}`, result: res };
         case "removeAgent":
-          return { ...base, text: `You removed ${name(a.id)}`, head: `${name(a.id)} removed`, result: res };
+          return { ...base, text: `You removed ${name(a.id)}`, head: `Removed ${name(a.id)}`, result: res };
         case "associate":
-          return { ...base, text: `You turned on ${tokenMeta(a.token).symbol} for this wallet`, head: `${tokenMeta(a.token).symbol} turned on`, result: res };
+          return { ...base, text: `You turned on ${tokenMeta(a.token).symbol} for this wallet`, head: `Turned on ${tokenMeta(a.token).symbol}`, result: res };
         case "approve": {
           const req = requests.get(a.pendingId.toString());
           const ra = req ? safeDecode(req.actionType, req.actionData) : null;
@@ -89,7 +89,7 @@ export function lines(history: HistoryItem[], account: AccountState | null, name
           return {
             ...base,
             text: res === "Done" ? `You approved ${what}` : `Your approval of ${what} did not go through`,
-            head: ra?.type === "swap" ? swapWords(ra, receivedOf(h.result)) : "Approval",
+            head: `${res === "Done" ? "Approved" : "Tried to approve"} ${ra?.type === "swap" ? swapWords(ra, receivedOf(h.result)) : "a request"}`,
             result: res === "Done" ? "Approved" : res,
             why: res === "Done" ? undefined : plainReason(h.reason, agent),
             agentId: req?.signerId,
@@ -97,19 +97,19 @@ export function lines(history: HistoryItem[], account: AccountState | null, name
         }
       }
     }
-    if (a?.type !== "swap") return { ...base, text: `${who} signed an action`, head: "Action", result: res };
+    if (a?.type !== "swap") return { ...base, text: `${who} signed an action`, head: "Signed an action", result: res };
     const words = swapWords(a, receivedOf(h.result));
-    if (h.kind === "executed") return { ...base, text: `${who} swapped ${words}`, head: words, result: res };
+    if (h.kind === "executed") return { ...base, text: `${who} swapped ${words}`, head: `Swapped ${words}`, result: res };
     if (h.kind === "refused")
-      return { ...base, text: `${who} tried to swap ${words}`, head: words, result: res, why: plainReason(h.reason, who) };
+      return { ...base, text: `${who} tried to swap ${words}`, head: `Refused a swap of ${words}`, result: res, why: plainReason(h.reason, who) };
     if (h.kind === "failed")
-      return { ...base, text: `${who}'s swap of ${words} did not go through`, head: words, result: res, why: plainReason(h.reason, who) };
+      return { ...base, text: `${who}'s swap of ${words} did not go through`, head: `Tried to swap ${words}`, result: res, why: plainReason(h.reason, who) };
     const pid = h.pendingId?.toString() ?? "";
     const waiting = !!account?.pending.some((p) => p.pendingId.toString() === pid);
     const approved = approvals.has(pid);
     const agentOff = account ? account.agents.some((x) => x.id === h.signerId && !x.active) : false;
     const r: Result = waiting ? "Waiting" : approved ? "Approved" : agentOff ? "Cancelled" : "Expired";
-    return { ...base, text: `${who} asked to swap ${words}`, head: words, result: r, agentId: h.signerId };
+    return { ...base, text: `${who} asked to swap ${words}`, head: `Asked to swap ${words}`, result: r, agentId: h.signerId };
   });
 }
 
@@ -120,8 +120,8 @@ export function pastApprovals(all: Line[]): Line[] {
     .map((l) => {
       if (l.item.signerId !== 0) {
         const tail = l.result === "Expired" ? "expired before you approved it" : "was cancelled";
-        const who = l.text.split(" asked to swap ")[0];
-        return { ...l, text: `${who}'s swap of ${l.head} ${tail}` };
+        const [who, words] = l.text.split(" asked to swap ");
+        return { ...l, text: `${who}'s swap of ${words} ${tail}` };
       }
       return l;
     });
@@ -155,6 +155,25 @@ export function actionDoing(a: Action | null, name: Names): string {
       return "Approving the swap";
     case "associate":
       return `Turning on ${tokenMeta(a.token).symbol}`;
+  }
+}
+
+/** Title for the progress sheet once the action has finished: a verb in the past. */
+export function actionDoneTitle(a: Action | null, name: Names): string {
+  if (!a) return "Finished";
+  switch (a.type) {
+    case "transfer":
+      return `Sent ${fmtToken(a.amount, a.token)}`;
+    case "swap":
+      return `Swapped ${fmtToken(a.amountIn, a.tokenIn)}`;
+    case "addAgent":
+      return `Added ${name(a.id)}`;
+    case "removeAgent":
+      return `Removed ${name(a.id)}`;
+    case "approve":
+      return "Approved";
+    case "associate":
+      return `Turned on ${tokenMeta(a.token).symbol}`;
   }
 }
 
