@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rotor: quantum safe wallet</title>
-<meta name="description" content="Rotor is a quantum safe wallet for people and their AI trading agents. Every key signs once.">
+<title>qsafewallet: quantum safe wallet</title>
+<meta name="description" content="qsafewallet is a quantum safe wallet for people and their AI trading agents. Every key signs once.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE    calm and exact, a product page for people who hold money
-   IDEA     a rotor: a ring of keys that turns one notch each time a key is spent
-   PICTURE  the ring in ink on beige, the live key at the pointer, spent keys hollow
-   COLOUR   Rotor tokens: warm beige ground, ink, one green used once or twice
-   TYPE     Instrument Serif for headlines and figures, Inter Tight for everything else
-   LAYOUT   long scroll, one idea per band, wide margins; phone stacks title, ring, actions */
+   IDEA     a key that signs once: every picture shows a key used one time, then retired
+   PICTURE  the real Home screen beside the headline; slow ink diagrams on beige below
+   COLOUR   qsafewallet tokens: warm beige ground, ink, one green for the quantum safe parts
+   TYPE     Instrument Serif for headlines and words, Inter Tight for names, money and everything else
+   LAYOUT   long scroll, one idea per band, wide margins; phone stacks headline, sentence, button, picture */
 
-/* Rotor design tokens, verbatim from ui/design/tokens.css */
+/* qsafewallet design tokens, verbatim from ui/design/tokens.css */
 :root {
   --bg: #f3ede2;
   --bg-deep: #ebe3d5;
@@ -55,139 +55,113 @@
   --measure: 62ch;
   --page: 1120px;
 }
+/* This page only: a darker muted ink for text contrast on beige */
+:root { --muted: #6a6358; color-scheme: light; }
 
-:root { color-scheme: light; }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.6 var(--font-ui); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 .wrap { max-width: var(--page); margin: 0 auto; padding-left: max(5vw, 20px); padding-right: max(5vw, 20px); }
-.band { padding-block: clamp(var(--space-8), 11vw, 168px); }
+.band { padding-block: clamp(var(--space-8), 9vw, 144px); }
 .rule { border-top: 1px solid var(--line); }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; letter-spacing: -0.015em; text-wrap: balance; }
-h2 { font-size: clamp(44px, 6.4vw, 88px); line-height: 1.02; }
-h3 { font-size: clamp(28px, 2.6vw, 34px); line-height: 1.1; }
+h2 { font-size: clamp(42px, 5.6vw, 80px); line-height: 1.02; }
 p { margin: 0; }
 .lede { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; color: var(--ink-2); max-width: 34em; }
 .small { font-size: 14px; color: var(--muted); }
+.num { font-family: var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ens { font-family: var(--font-ui); font-weight: 500; letter-spacing: 0; overflow-wrap: anywhere; }
+.head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 6vw, 96px); align-items: end; }
+.graphic { margin-top: clamp(40px, 5vw, 72px); }
 
 /* Navigation */
 .nav { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 1px solid transparent; transition: border-color .3s; }
 .nav.scrolled { border-bottom-color: var(--line); }
 .nav .wrap { display: flex; align-items: center; gap: var(--space-6); height: 72px; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--font-display); font-size: 28px; letter-spacing: -0.01em; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-family: var(--font-ui); font-weight: 600; font-size: 21px; letter-spacing: -0.02em; }
 .brand svg { width: 22px; height: 22px; }
 .nav ul { display: flex; gap: var(--space-5); list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 15px; }
-.nav ul a { text-decoration: none; color: var(--ink-2); padding: 6px 0; }
+.nav ul a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--ink-2); }
 .nav ul a:hover { color: var(--ink); }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 26px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); text-decoration: none; font-weight: 500; font-size: 16px; white-space: nowrap; transition: background .2s; }
 .btn:hover { background: var(--ink-2); }
-.btn.sm { min-height: 40px; padding: 0 18px; font-size: 15px; }
-.quiet { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 6px; padding: 12px 4px; }
-.quiet:hover { text-decoration-color: var(--ink); }
+.btn.sm { min-height: 44px; padding: 0 20px; font-size: 15px; }
 
 /* Hero */
-.hero { padding-block: clamp(48px, 7vw, 112px) clamp(64px, 8vw, 128px); }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "title title" "copy ring"; column-gap: clamp(24px, 5vw, 80px); align-items: start; }
-.hero h1 { grid-area: title; font-size: clamp(54px, 11.5vw, 172px); line-height: .94; letter-spacing: -0.025em; }
-.hero .copy { grid-area: copy; margin-top: clamp(32px, 5vw, 72px); align-self: start; }
-.hero .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); margin-top: var(--space-6); }
-.ring { grid-area: ring; width: 100%; max-width: 460px; justify-self: end; aspect-ratio: 1; margin-top: clamp(24px, 4vw, 56px); }
-.ring svg { width: 100%; height: 100%; display: block; overflow: visible; }
-#notches { transition: transform 1.2s cubic-bezier(.6, 0, .2, 1); transform-origin: 250px 250px; }
-.n-used { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
-.n-live { fill: var(--ink); }
-.n-next { fill: var(--ink-2); }
-.ring .count { font-family: var(--font-display); font-size: 72px; fill: var(--ink); }
-.ring .cap { font-family: var(--font-ui); font-size: 20px; fill: var(--muted); }
+.hero { padding-block: clamp(32px, 5vw, 72px) clamp(56px, 7vw, 104px); }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "title app" "copy app"; column-gap: clamp(32px, 6vw, 96px); align-items: start; }
+.hero h1 { grid-area: title; font-size: clamp(54px, 7.6vw, 116px); line-height: .94; letter-spacing: -0.025em; align-self: end; }
+.hero .copy { grid-area: copy; margin-top: clamp(24px, 3vw, 40px); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-6); }
+.hero .app { grid-area: app; align-self: center; }
+.under { margin-top: clamp(56px, 7vw, 104px); padding-top: clamp(40px, 5vw, 64px); border-top: 1px solid var(--line); }
+.under h2 { font-size: clamp(32px, 3.4vw, 46px); margin-bottom: clamp(24px, 3vw, 36px); }
 
-/* Figures */
-.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.fig { padding: var(--space-7) var(--space-5) var(--space-7) 0; }
-.fig + .fig { border-left: 1px solid var(--line); padding-left: clamp(20px, 3vw, 40px); }
-.fig b { display: block; font-family: var(--font-display); font-weight: 400; font-size: clamp(72px, 9vw, 128px); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
-.fig span { display: block; margin-top: var(--space-3); color: var(--ink-2); max-width: 15em; }
+/* App Home screen, after ui/mock Home */
+.app { width: 100%; max-width: 480px; justify-self: end; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow-2); padding: 18px clamp(20px, 2.4vw, 28px) 26px; }
+.app-bar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.app-bar .brand { font-size: 16px; min-height: 0; color: var(--ink); }
+.app-bar .brand svg { width: 18px; height: 18px; }
+.app .who { margin-top: 22px; color: var(--muted); font-size: 15px; }
+.app .big { font-size: clamp(44px, 4.6vw, 60px); font-weight: 500; line-height: 1; letter-spacing: -0.03em; margin: 6px 0 12px; }
+.app .assets { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 16px; font-weight: 500; }
+.app .seal { display: flex; align-items: center; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.app .seal svg { flex: none; color: var(--accent); }
+.app .seal b { font-weight: 600; color: var(--accent); }
+.app .wait { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 20px; padding: 18px 20px; border: 1px solid #e6d4a8; background: #fdf7ea; border-radius: var(--radius-l); }
+.app .wait h3 { font-size: 22px; line-height: 1.15; }
+.app .wait p { margin-top: 4px; color: var(--ink-2); font-size: 15px; }
+.app .pill { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); font-size: 14px; font-weight: 600; }
+.app-note { margin-top: 10px; text-align: right; }
 
-/* How it works */
-.how h2 { max-width: 9em; }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 64px); margin: clamp(48px, 6vw, 88px) 0 0; padding: 0; list-style: none; counter-reset: s; }
-.steps li { counter-increment: s; border-top: 1px solid var(--ink); padding-top: var(--space-5); }
-.steps li::before { content: counter(s); display: block; font-family: var(--font-display); font-size: 22px; color: var(--muted); margin-bottom: var(--space-6); }
-.steps p { margin-top: var(--space-3); color: var(--ink-2); }
+/* Why */
+.why { background: var(--bg-deep); }
+.why .say p { font-family: var(--font-display); font-size: clamp(23px, 2.2vw, 30px); line-height: 1.35; }
+.why .say p + p { margin-top: var(--space-4); }
+.why .qs-nl { --raised: var(--bg-deep); }
 
-/* Feature bands */
-.feature .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 112px); align-items: center; }
-.feature .text p { margin-top: var(--space-5); }
-.feature.flip .text { order: 2; }
+/* Agents */
+.agents .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 112px); align-items: center; }
+.agents .lede + .lede { margin-top: var(--space-4); }
 .panel { background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-2); padding: clamp(24px, 3vw, 40px); }
-.panel .name { font-family: var(--font-display); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.1; overflow-wrap: anywhere; }
+.panel > .ens { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; }
 .panel dl { margin: var(--space-5) 0 0; }
 .panel dl div { display: flex; justify-content: space-between; gap: var(--space-4); padding: 14px 0; border-top: 1px solid var(--line); font-size: 16px; }
 .panel dt { color: var(--muted); }
 .panel dd { margin: 0; text-align: right; }
 .tag { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .panel .small { margin-top: var(--space-4); }
-.key { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding: 18px 0; border-top: 1px solid var(--line); }
-.key:first-of-type { margin-top: var(--space-5); }
-.key .k { font-family: var(--font-display); font-size: 28px; white-space: nowrap; }
-.key code { font-family: var(--font-mono); font-size: 14px; color: var(--ink-2); }
-.key.old .k, .key.old code { color: var(--muted); }
-.key.old code { text-decoration: line-through; text-decoration-color: var(--line-strong); }
-
-/* Why now */
-.why { background: var(--bg-deep); }
-.why .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
-.why p { font-family: var(--font-display); font-size: clamp(24px, 2.4vw, 32px); line-height: 1.35; color: var(--ink); }
-.why p + p { margin-top: var(--space-5); }
-
-/* FAQ */
-.faq .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); }
-details { border-top: 1px solid var(--line); }
-details:last-child { border-bottom: 1px solid var(--line); }
-summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--space-5); padding: 24px 0; font-size: 19px; font-weight: 500; }
-summary::-webkit-details-marker { display: none; }
-summary::after { content: ""; flex: none; width: 12px; height: 12px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: rotate(45deg) translate(-3px, -3px); transition: transform .25s; }
-details[open] summary::after { transform: rotate(225deg) translate(-3px, -3px); }
-details p { padding: 0 0 26px; color: var(--ink-2); max-width: var(--measure); }
 
 /* Closing */
 .close { text-align: center; }
-.close h2 { font-size: clamp(52px, 8vw, 120px); }
+.close h2 { font-size: clamp(50px, 7.6vw, 112px); }
 .close .lede { margin: var(--space-5) auto 0; }
-.close .btn { margin-top: var(--space-7); }
+.close .actions { justify-content: center; margin-top: var(--space-7); }
 
 /* Footer */
 footer { border-top: 1px solid var(--line); padding-block: var(--space-7) var(--space-8); font-size: 15px; color: var(--ink-2); }
-footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-7); }
-footer .brand { font-size: 24px; color: var(--ink); }
-footer ul { display: flex; flex-wrap: wrap; gap: var(--space-5); list-style: none; margin: 0 0 0 auto; padding: 0; }
-footer ul a { text-decoration: none; }
-footer ul a:hover { text-decoration: underline; text-underline-offset: 4px; }
+footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-7); }
+footer .brand { font-size: 19px; color: var(--ink); }
 
 @media (max-width: 900px) {
   .nav ul { display: none; }
   .nav .btn { margin-left: auto; }
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "ring" "copy"; }
-  .ring { justify-self: start; max-width: 360px; margin-top: var(--space-6); }
-  .hero .copy { margin-top: var(--space-6); }
-  .steps, .feature .wrap, .why .wrap, .faq .wrap { grid-template-columns: minmax(0, 1fr); }
-  .feature.flip .text { order: 0; }
+  .hero-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "copy" "app"; }
+  .hero .app { justify-self: start; margin-top: var(--space-7); }
+  .head, .agents .wrap { grid-template-columns: minmax(0, 1fr); align-items: start; }
 }
 @media (max-width: 600px) {
   body { font-size: 16px; }
-  .figs { grid-template-columns: minmax(0, 1fr); }
-  .fig { padding: var(--space-6) 0; }
-  .fig + .fig { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
-  .ring { max-width: 300px; justify-self: center; }
-  .key code { font-size: 13px; }
-  footer ul { margin-left: 0; }
+  .app { border-radius: 22px; }
+  .app-note { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  #notches, .nav, summary::after, .btn { transition: none; }
+  .nav, .btn { transition: none; }
 }
 </style>
 </head>
@@ -195,15 +169,14 @@ footer ul a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Rotor home">
+    <a class="brand" href="#top" aria-label="qsafewallet home">
       <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="2" r="2.6" fill="currentColor"/></svg>
-      Rotor
+      qsafewallet
     </a>
     <ul>
+      <li><a href="#why">Why now</a></li>
       <li><a href="#how">How it works</a></li>
       <li><a href="#agents">Agents</a></li>
-      <li><a href="#names">Names</a></li>
-      <li><a href="#faq">Questions</a></li>
     </ul>
     <a class="btn sm" href="#open">Open wallet</a>
   </div>
@@ -213,123 +186,263 @@ footer ul a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
-      <h1 id="hero-title">Quantum safe, today.</h1>
-      <div class="ring">
-        <svg viewBox="0 0 500 500" role="img" aria-label="A ring of keys. Each key is used once, then the ring turns and the next key takes over.">
-          <circle cx="250" cy="250" r="214" fill="none" stroke="var(--line-strong)" stroke-width="1"/>
-          <circle cx="250" cy="250" r="150" fill="none" stroke="var(--line)" stroke-width="1"/>
-          <g id="notches"></g>
-          <path d="M250 18 l-8 -14 h16 z" fill="var(--ink)"/>
-          <line x1="250" y1="26" x2="250" y2="100" stroke="var(--ink)" stroke-width="1"/>
-          <text class="count" x="250" y="262" text-anchor="middle" id="keyno">Key 42</text>
-          <text class="cap" x="250" y="304" text-anchor="middle">signs once, then retires</text>
-        </svg>
-      </div>
-      <div class="copy">
-        <p class="lede">Go quantum safe now, and let the chain become quantum safe at its own pace. A wallet for you and the AI agents that trade for you.</p>
-        <div class="actions">
-          <a class="btn" href="#open">Open wallet</a>
-          <a class="quiet" href="#how">How it works</a>
+      <div class="hero-top">
+        <h1 id="hero-title">Quantum safe, today.</h1>
+        <div class="copy">
+          <p class="lede">Go quantum safe now, and let the chain become quantum safe at its own pace. A wallet for you and the AI agents that trade for you.</p>
+          <div class="actions">
+            <a class="btn" href="#open">Open wallet</a>
+            <span class="small">Testnet preview on Hedera</span>
+          </div>
+        </div>
+        <div class="app">
+          <div class="app-bar" aria-hidden="true">
+            <span class="brand"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="2" r="2.6" fill="var(--accent)"/></svg>qsafewallet</span>
+            <span>Home</span>
+          </div>
+          <div role="img" aria-label="The qsafewallet Home screen: a balance of 671.03 dollars, a line saying the wallet is quantum safe, and one trade waiting for approval.">
+            <div class="who">Trading wallet</div>
+            <div class="big num">$671.03</div>
+            <div class="assets"><span class="num">1,240 HBAR</span><span class="num">318.50 USDC</span></div>
+            <div class="seal"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="15" r="9" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2.6"/><path d="M10.5 15.3l3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Quantum safe.</b> Every action is signed with a key that is used once.</span></div>
+            <div class="wait">
+              <div><h3>Waiting for your approval</h3><p>agent1 wants to swap <span class="num">25 HBAR</span> for USDC.</p></div>
+              <span class="pill">Review</span>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section aria-label="Rotor in three figures">
-    <div class="wrap">
-      <div class="figs">
-        <div class="fig"><b>1</b><span>signature per key, never more</span></div>
-        <div class="fig"><b>10&nbsp;s</b><span>between the promise and the action</span></div>
-        <div class="fig"><b>0</b><span>changes for the apps you already use</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band how" id="how" aria-labelledby="how-title">
-    <div class="wrap">
-      <h2 id="how-title">Every key signs once.</h2>
-      <ol class="steps">
-        <li>
-          <h3>A key is used once</h3>
-          <p>Each key stays hidden until its single use. After that it is retired for good.</p>
-        </li>
-        <li>
-          <h3>Promise, wait, act</h3>
-          <p>The wallet first commits to a sealed promise of the action. Ten seconds later it opens the promise and carries it out.</p>
-        </li>
-        <li>
-          <h3>The next key takes over</h3>
-          <p>The same step installs a fresh key. A key that has been seen never controls your money.</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="band feature rule" id="agents" aria-labelledby="agents-title">
-    <div class="wrap">
-      <div class="text">
-        <h2 id="agents-title">Your agent trades. You set the limits.</h2>
-        <p class="lede">Give an AI agent its own key and its own limits. Bigger trades wait for your approval, and every decision is written to a public record.</p>
-      </div>
-      <div class="panel" aria-label="Example agent policy">
-        <div class="name">agent1.yourname.eth</div>
-        <dl>
-          <div><dt>May trade</dt><dd>HBAR and USDC</dd></div>
-          <div><dt>Per trade</dt><dd>up to 5 HBAR</dd></div>
-          <div><dt>Per day</dt><dd>up to 30 HBAR</dd></div>
-          <div><dt>Larger trades</dt><dd><span class="tag">Wait for you</span></dd></div>
-          <div><dt>Every decision</dt><dd>Public record</dd></div>
-        </dl>
-        <p class="small">Example policy</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="band feature flip rule" id="names" aria-labelledby="names-title">
-    <div class="wrap">
-      <div class="text">
-        <h2 id="names-title">One name. Always the live key.</h2>
-        <p class="lede">Your wallet and each agent have a name that always points to the key that is live right now. Keys turn over; nothing you connect needs to change.</p>
-      </div>
-      <div class="panel" aria-label="Example name resolving to the live key">
-        <div class="name">agent1.yourname.eth</div>
-        <div class="key"><span class="k">Key 43</span><code>0x19be…5a07</code></div>
-        <div class="key old"><span class="k">Key 42</span><code>0x7f3a…c21e</code></div>
-        <p class="small">Example. The name follows the newest key after every trade.</p>
+      <div class="under">
+        <h2>A key that signs once.</h2>
+        <figure class="qs-ko">
+<style>
+.qs-ko{--qs-ink:var(--ink,#1b1915);--qs-ink2:var(--ink-2,#4a453c);--qs-mut:#6a6358;--qs-line:var(--line,#e2d9c9);--qs-ls:var(--line-strong,#cfc4b0);--qs-acc:var(--accent,#26503a);--qs-bg:var(--raised,#fffdf8);margin:0;max-width:880px;font-family:var(--font-ui,"Inter Tight","Helvetica Neue",Arial,sans-serif);color:var(--qs-ink)}
+.qs-ko-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,32px)}
+.qs-ko-p{background:var(--qs-bg);border:1px solid var(--qs-line);border-radius:18px;padding:20px 22px}
+.qs-ko-h{margin:0;font-size:16px;font-weight:500;line-height:1.4}
+.qs-ko svg{display:block;width:100%;height:auto;margin:10px 0 8px}
+.qs-ko-chain{stroke:var(--qs-ls);stroke-width:1.5}
+.qs-ko-tx{font-size:13px;fill:var(--qs-mut)}
+.qs-ko-l{stroke:var(--qs-ls);stroke-width:1.2}
+.qs-ko-s{fill:var(--qs-ink)}
+.qs-ko-k{stroke:var(--qs-ls);fill:none;stroke-width:2.5;stroke-linecap:round}
+.qs-ko-k4{stroke:var(--qs-acc);fill:var(--qs-acc)}
+.qs-ko-old{stroke:var(--qs-ink);fill:none;stroke-width:2.5;stroke-linecap:round}
+.qs-ko-n{margin:0;display:grid;font-size:15px;line-height:1.4;color:var(--qs-mut)}
+.qs-ko-n>span{grid-area:1/1}
+.qs-ko-c{opacity:0}.qs-ko-c4{opacity:1}
+.qs-ko-cap{margin-top:14px;font-size:15px;line-height:1.5;color:var(--qs-mut)}
+@media (max-width:640px){.qs-ko-grid{grid-template-columns:minmax(0,1fr)}}
+.qs-ko-k0{animation:qs-ko-k0 12s linear infinite both}
+.qs-ko-s0{animation:qs-ko-s0 12s ease-in-out infinite both}
+.qs-ko-l0{animation:qs-ko-l0 12s linear infinite both}
+.qs-ko-c0{animation:qs-ko-c0 12s linear infinite both}
+.qs-ko-k1{animation:qs-ko-k1 12s linear infinite both}
+.qs-ko-s1{animation:qs-ko-s1 12s ease-in-out infinite both}
+.qs-ko-l1{animation:qs-ko-l1 12s linear infinite both}
+.qs-ko-c1{animation:qs-ko-c1 12s linear infinite both}
+.qs-ko-k2{animation:qs-ko-k2 12s linear infinite both}
+.qs-ko-s2{animation:qs-ko-s2 12s ease-in-out infinite both}
+.qs-ko-l2{animation:qs-ko-l2 12s linear infinite both}
+.qs-ko-c2{animation:qs-ko-c2 12s linear infinite both}
+.qs-ko-k3{animation:qs-ko-k3 12s linear infinite both}
+.qs-ko-s3{animation:qs-ko-s3 12s ease-in-out infinite both}
+.qs-ko-l3{animation:qs-ko-l3 12s linear infinite both}
+.qs-ko-c3{animation:qs-ko-c3 12s linear infinite both}
+.qs-ko-k4{animation:qs-ko-k4 12s linear infinite both}
+.qs-ko-s4{animation:qs-ko-s4 12s ease-in-out infinite both}
+.qs-ko-l4{animation:qs-ko-l4 12s linear infinite both}
+.qs-ko-c4{animation:qs-ko-c4 12s linear infinite both}
+.qs-ko-cz{animation:qs-ko-cz 12s linear infinite both}
+@keyframes qs-ko-k0{0%{stroke:var(--qs-ink2);fill:none}1.5%,16.67%{stroke:var(--qs-acc);fill:var(--qs-acc)}18.17%,100%{stroke:var(--qs-ls);fill:none}}
+@keyframes qs-ko-s0{0%,0%{opacity:0;transform:translate(var(--dx),var(--dy))}1.5%{opacity:1;transform:translate(var(--dx),var(--dy))}8%,100%{opacity:1;transform:translate(0,0)}}
+@keyframes qs-ko-l0{0%,7%{opacity:0}8%,100%{opacity:1}}
+@keyframes qs-ko-c0{0%,7.5%{opacity:0}8%,24.17%{opacity:1}24.67%,100%{opacity:0}}
+@keyframes qs-ko-k1{0%,16.67%{stroke:var(--qs-ink2);fill:none}18.17%,33.33%{stroke:var(--qs-acc);fill:var(--qs-acc)}34.83%,100%{stroke:var(--qs-ls);fill:none}}
+@keyframes qs-ko-s1{0%,16.67%{opacity:0;transform:translate(var(--dx),var(--dy))}18.17%{opacity:1;transform:translate(var(--dx),var(--dy))}24.67%,100%{opacity:1;transform:translate(0,0)}}
+@keyframes qs-ko-l1{0%,23.67%{opacity:0}24.67%,100%{opacity:1}}
+@keyframes qs-ko-c1{0%,24.17%{opacity:0}24.67%,40.83%{opacity:1}41.33%,100%{opacity:0}}
+@keyframes qs-ko-k2{0%,33.33%{stroke:var(--qs-ink2);fill:none}34.83%,50%{stroke:var(--qs-acc);fill:var(--qs-acc)}51.5%,100%{stroke:var(--qs-ls);fill:none}}
+@keyframes qs-ko-s2{0%,33.33%{opacity:0;transform:translate(var(--dx),var(--dy))}34.83%{opacity:1;transform:translate(var(--dx),var(--dy))}41.33%,100%{opacity:1;transform:translate(0,0)}}
+@keyframes qs-ko-l2{0%,40.33%{opacity:0}41.33%,100%{opacity:1}}
+@keyframes qs-ko-c2{0%,40.83%{opacity:0}41.33%,57.5%{opacity:1}58%,100%{opacity:0}}
+@keyframes qs-ko-k3{0%,50%{stroke:var(--qs-ink2);fill:none}51.5%,66.67%{stroke:var(--qs-acc);fill:var(--qs-acc)}68.17%,100%{stroke:var(--qs-ls);fill:none}}
+@keyframes qs-ko-s3{0%,50%{opacity:0;transform:translate(var(--dx),var(--dy))}51.5%{opacity:1;transform:translate(var(--dx),var(--dy))}58%,100%{opacity:1;transform:translate(0,0)}}
+@keyframes qs-ko-l3{0%,57%{opacity:0}58%,100%{opacity:1}}
+@keyframes qs-ko-c3{0%,57.5%{opacity:0}58%,74.17%{opacity:1}74.67%,100%{opacity:0}}
+@keyframes qs-ko-k4{0%,66.67%{stroke:var(--qs-ink2);fill:none}68.17%,83.33%{stroke:var(--qs-acc);fill:var(--qs-acc)}84.83%,100%{stroke:var(--qs-ls);fill:none}}
+@keyframes qs-ko-s4{0%,66.67%{opacity:0;transform:translate(var(--dx),var(--dy))}68.17%{opacity:1;transform:translate(var(--dx),var(--dy))}74.67%,100%{opacity:1;transform:translate(0,0)}}
+@keyframes qs-ko-l4{0%,73.67%{opacity:0}74.67%,100%{opacity:1}}
+@keyframes qs-ko-c4{0%,74.17%{opacity:0}74.67%,100%{opacity:1}}
+@keyframes qs-ko-cz{0%%,7.5%%{opacity:1}8%%,100%%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.qs-ko *{animation:none!important}}
+</style>
+<div class="qs-ko-grid">
+  <div class="qs-ko-p">
+    <p class="qs-ko-h">A classic wallet</p>
+    <svg viewBox="0 0 300 192" role="img" aria-label="One classic key signs five times. Every signature exposes the same public key."><text class="qs-ko-tx" x="16" y="26">On chain</text><line class="qs-ko-chain" x1="16" y1="40" x2="284" y2="40"/><line class="qs-ko-l qs-ko-l0" x1="150" y1="134" x2="50" y2="49"/><line class="qs-ko-l qs-ko-l1" x1="150" y1="134" x2="100" y2="49"/><line class="qs-ko-l qs-ko-l2" x1="150" y1="134" x2="150" y2="49"/><line class="qs-ko-l qs-ko-l3" x1="150" y1="134" x2="200" y2="49"/><line class="qs-ko-l qs-ko-l4" x1="150" y1="134" x2="250" y2="49"/><rect class="qs-ko-s qs-ko-s0" style="--dx:100px;--dy:105px" x="43" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s1" style="--dx:50px;--dy:105px" x="93" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s2" style="--dx:0px;--dy:105px" x="143" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s3" style="--dx:-50px;--dy:105px" x="193" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s4" style="--dx:-100px;--dy:105px" x="243" y="33" width="14" height="14" rx="3"/><g class="qs-ko-old"><circle cx="150" cy="148" r="11"/><path d="M150 159v26M150 174h8M150 182h6"/></g></svg>
+    <p class="qs-ko-n"><span class="qs-ko-c qs-ko-cz">Public key not seen yet</span><span class="qs-ko-c qs-ko-c0">Public key seen once</span><span class="qs-ko-c qs-ko-c1">Public key seen 2 times</span><span class="qs-ko-c qs-ko-c2">Public key seen 3 times</span><span class="qs-ko-c qs-ko-c3">Public key seen 4 times</span><span class="qs-ko-c qs-ko-c4">Public key seen 5 times</span></p>
+  </div>
+  <div class="qs-ko-p">
+    <p class="qs-ko-h">qsafewallet</p>
+    <svg viewBox="0 0 300 192" role="img" aria-label="Five qsafewallet keys. Each signs once and retires, and the next key takes over."><text class="qs-ko-tx" x="16" y="26">On chain</text><line class="qs-ko-chain" x1="16" y1="40" x2="284" y2="40"/><line class="qs-ko-l qs-ko-l0" x1="50" y1="134" x2="50" y2="49"/><line class="qs-ko-l qs-ko-l1" x1="100" y1="134" x2="100" y2="49"/><line class="qs-ko-l qs-ko-l2" x1="150" y1="134" x2="150" y2="49"/><line class="qs-ko-l qs-ko-l3" x1="200" y1="134" x2="200" y2="49"/><line class="qs-ko-l qs-ko-l4" x1="250" y1="134" x2="250" y2="49"/><rect class="qs-ko-s qs-ko-s0" style="--dx:0px;--dy:105px" x="43" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s1" style="--dx:0px;--dy:105px" x="93" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s2" style="--dx:0px;--dy:105px" x="143" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s3" style="--dx:0px;--dy:105px" x="193" y="33" width="14" height="14" rx="3"/><rect class="qs-ko-s qs-ko-s4" style="--dx:0px;--dy:105px" x="243" y="33" width="14" height="14" rx="3"/><g class="qs-ko-k qs-ko-k0"><circle cx="50" cy="148" r="11"/><path d="M50 159v26M50 174h8M50 182h6"/></g><g class="qs-ko-k qs-ko-k1"><circle cx="100" cy="148" r="11"/><path d="M100 159v26M100 174h8M100 182h6"/></g><g class="qs-ko-k qs-ko-k2"><circle cx="150" cy="148" r="11"/><path d="M150 159v26M150 174h8M150 182h6"/></g><g class="qs-ko-k qs-ko-k3"><circle cx="200" cy="148" r="11"/><path d="M200 159v26M200 174h8M200 182h6"/></g><g class="qs-ko-k qs-ko-k4"><circle cx="250" cy="148" r="11"/><path d="M250 159v26M250 174h8M250 182h6"/></g></svg>
+    <p class="qs-ko-n"><span>Each key signs once, then retires</span></p>
+  </div>
+</div>
+<figcaption class="qs-ko-cap">A classic key is exposed with every signature. Each qsafewallet key signs once, then retires.</figcaption>
+</figure>
       </div>
     </div>
   </section>
 
   <section class="band why" id="why" aria-labelledby="why-title">
     <div class="wrap">
-      <h2 id="why-title">Why not wait for the chain?</h2>
-      <div>
-        <p>Keys that sign many times leave their public key in the open. Those are the keys a future quantum computer can attack.</p>
-        <p>Chains will upgrade on their own schedule. Rotor does not wait for them: every key signs once, stays hidden until then, and is retired by the same step.</p>
+      <div class="head">
+        <h2 id="why-title">Why not wait for the chain?</h2>
+        <div class="say">
+          <p>Keys that sign many times leave their public key in the open. Those are the keys a future quantum computer can attack.</p>
+          <p>Chains will upgrade on their own schedule. qsafewallet does not wait for them.</p>
+        </div>
+      </div>
+      <div class="graphic">
+        <figure class="qs-nl">
+<style>
+.qs-nl{--qs-ink:var(--ink,#1b1915);--qs-ink2:var(--ink-2,#4a453c);--qs-mut:#6a6358;--qs-line:var(--line,#e2d9c9);--qs-ls:var(--line-strong,#cfc4b0);--qs-acc:var(--accent,#26503a);--qs-bg:var(--raised,#fffdf8);margin:0;max-width:760px;font-family:var(--font-ui,"Inter Tight","Helvetica Neue",Arial,sans-serif);color:var(--qs-ink)}
+.qs-nl svg{display:block;width:100%;height:auto;overflow:visible}
+.qs-nl .qs-t{font-size:15px;font-weight:500;fill:var(--qs-ink)}.qs-nl .qs-m{font-size:14px;fill:var(--qs-mut)}@media (max-width:700px){.qs-nl .qs-t,.qs-nl .qs-m{font-size:19px}}@media (max-width:480px){.qs-nl .qs-t,.qs-nl .qs-m{font-size:22px}}
+.qs-nl-old{stroke:var(--qs-ink2);stroke-width:6}
+.qs-nl-gap{stroke:var(--qs-ls);stroke-width:6;stroke-dasharray:6 6}
+.qs-nl-guide{stroke:var(--qs-ls);stroke-width:1;stroke-dasharray:2 4}
+.qs-nl-a1{stroke:var(--qs-acc);stroke-width:6;stroke-dasharray:300;stroke-dashoffset:0;animation:qs-nl-a1 12s linear infinite both}
+.qs-nl-a2{stroke:var(--qs-acc);stroke-width:6;stroke-dasharray:100;stroke-dashoffset:0;animation:qs-nl-a2 12s linear infinite both}
+.qs-nl-dot{stroke:var(--qs-bg);stroke-width:3}
+.qs-nl-d1{fill:var(--qs-ink2)}
+.qs-nl-d2{fill:var(--qs-acc);animation:qs-nl-d2 12s linear infinite both}
+.qs-nl-d3{fill:var(--qs-acc);animation:qs-nl-d3 12s linear infinite both}
+.qs-nl-cur{opacity:0;animation:qs-nl-cur 12s linear infinite both}
+.qs-nl-cur line{stroke:var(--qs-ink2);stroke-width:1.5}
+.qs-nl-lab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;text-align:center;font-size:15px;line-height:1.35}
+.qs-nl-lab p{margin:0}.qs-nl-lab b{display:block;font-weight:500;font-size:17px}.qs-nl-lab span{color:var(--qs-mut)}
+.qs-nl-cap{margin-top:14px;font-size:15px;line-height:1.5;color:var(--qs-mut)}
+@keyframes qs-nl-a1{0%,41.5%{stroke-dashoffset:300}80%,100%{stroke-dashoffset:0}}
+@keyframes qs-nl-a2{0%,67.17%{stroke-dashoffset:100}80%,100%{stroke-dashoffset:0}}
+@keyframes qs-nl-d2{0%,41.5%{opacity:0}42.5%,100%{opacity:1}}
+@keyframes qs-nl-d3{0%,67.17%{opacity:0}68.17%,100%{opacity:1}}
+@keyframes qs-nl-cur{0%{opacity:0;transform:translateX(0)}3%{opacity:1;transform:translateX(0)}80%{opacity:1;transform:translateX(600px)}88%,100%{opacity:0;transform:translateX(600px)}}
+@media (prefers-reduced-motion: reduce){.qs-nl *{animation:none!important}}
+</style>
+<svg viewBox="0 0 600 130" role="img" aria-label="A road map. Today the chain uses classic signatures. Now qsafewallet makes your account quantum safe. Later the chain upgrades at its own pace and your account does not change."><path class="qs-nl-guide" d="M100 30v100M300 30v100M500 30v100"/><text class="qs-t" x="0" y="22">Your account</text><line class="qs-nl-old" x1="0" y1="40" x2="300" y2="40"/><line class="qs-nl-a1" x1="300" y1="40" x2="600" y2="40"/><text class="qs-t" x="0" y="92">The chain</text><line class="qs-nl-old" x1="0" y1="110" x2="430" y2="110"/><line class="qs-nl-gap" x1="430" y1="110" x2="500" y2="110"/><line class="qs-nl-a2" x1="500" y1="110" x2="600" y2="110"/><circle class="qs-nl-dot qs-nl-d1" cx="100" cy="110" r="8"/><circle class="qs-nl-dot qs-nl-d2" cx="300" cy="40" r="8"/><circle class="qs-nl-dot qs-nl-d3" cx="500" cy="110" r="8"/><g class="qs-nl-cur"><line x1="0" y1="26" x2="0" y2="126"/></g></svg>
+<div class="qs-nl-lab">
+  <p><b>Today</b><span>Chains use classic signatures.</span></p>
+  <p><b>Now</b><span>qsafewallet wraps your account.</span></p>
+  <p><b>Later</b><span>The chain upgrades at its own pace. Nothing changes for you.</span></p>
+</div>
+<figcaption class="qs-nl-cap">Go quantum safe now. The chain catches up later, and your account stays as it is.</figcaption>
+</figure>
       </div>
     </div>
   </section>
 
-  <section class="band faq" id="faq" aria-labelledby="faq-title">
+  <section class="band rule" id="exposed" aria-labelledby="exposed-title">
     <div class="wrap">
-      <h2 id="faq-title">Questions</h2>
+      <div class="head">
+        <h2 id="exposed-title">Exposed for seconds, not years.</h2>
+        <p class="lede">A classic wallet shows its public key at the first trade and keeps it. A qsafewallet key is out for ten seconds, then it is retired for good.</p>
+      </div>
+      <div class="graphic">
+        <figure class="qs-ex">
+<style>
+.qs-ex{--qs-ink:var(--ink,#1b1915);--qs-ink2:var(--ink-2,#4a453c);--qs-mut:#6a6358;--qs-line:var(--line,#e2d9c9);--qs-ls:var(--line-strong,#cfc4b0);--qs-acc:var(--accent,#26503a);--qs-bg:var(--raised,#fffdf8);margin:0;max-width:760px;font-family:var(--font-ui,"Inter Tight","Helvetica Neue",Arial,sans-serif);color:var(--qs-ink)}
+.qs-ex svg{display:block;width:100%;height:auto;overflow:visible}
+.qs-ex .qs-t{font-size:15px;font-weight:500;fill:var(--qs-ink)}.qs-ex .qs-m{font-size:14px;fill:var(--qs-mut)}@media (max-width:700px){.qs-ex .qs-t,.qs-ex .qs-m{font-size:19px}}@media (max-width:480px){.qs-ex .qs-t,.qs-ex .qs-m{font-size:22px}}
+.qs-ex-bar{fill:var(--qs-ink);transform-box:fill-box;transform-origin:0 50%;animation:qs-ex-bar 12s linear infinite both}
+.qs-ex-sl{fill:var(--qs-acc)}
+.qs-ex-ax{stroke:var(--qs-ls);stroke-width:1.5}
+.qs-ex-cur{opacity:0;animation:qs-ex-cur 12s linear infinite both}
+.qs-ex-cur line{stroke:var(--qs-ink2);stroke-width:1.5}.qs-ex-cur circle{fill:var(--qs-ink)}
+.qs-ex-cap{margin-top:16px;font-size:15px;line-height:1.5;color:var(--qs-mut)}
+@keyframes qs-ex-bar{0%,3%{transform:scaleX(0)}78%,100%{transform:scaleX(1)}}
+@keyframes qs-ex-cur{0%{opacity:0;transform:translateX(0)}3%{opacity:1;transform:translateX(0)}78%{opacity:1;transform:translateX(600px)}86%,100%{opacity:0;transform:translateX(600px)}}
+.qs-ex-s0{animation:qs-ex-s0 12s linear infinite both}@keyframes qs-ex-s0{0%,3%{opacity:0}3.5%,100%{opacity:1}}
+.qs-ex-s1{animation:qs-ex-s1 12s linear infinite both}@keyframes qs-ex-s1{0%,11%{opacity:0}11.5%,100%{opacity:1}}
+.qs-ex-s2{animation:qs-ex-s2 12s linear infinite both}@keyframes qs-ex-s2{0%,21.75%{opacity:0}22.25%,100%{opacity:1}}
+.qs-ex-s3{animation:qs-ex-s3 12s linear infinite both}@keyframes qs-ex-s3{0%,29.5%{opacity:0}30%,100%{opacity:1}}
+.qs-ex-s4{animation:qs-ex-s4 12s linear infinite both}@keyframes qs-ex-s4{0%,40%{opacity:0}40.5%,100%{opacity:1}}
+.qs-ex-s5{animation:qs-ex-s5 12s linear infinite both}@keyframes qs-ex-s5{0%,49.38%{opacity:0}49.88%,100%{opacity:1}}
+.qs-ex-s6{animation:qs-ex-s6 12s linear infinite both}@keyframes qs-ex-s6{0%,59%{opacity:0}59.5%,100%{opacity:1}}
+.qs-ex-s7{animation:qs-ex-s7 12s linear infinite both}@keyframes qs-ex-s7{0%,69.25%{opacity:0}69.75%,100%{opacity:1}}
+.qs-ex-s8{animation:qs-ex-s8 12s linear infinite both}@keyframes qs-ex-s8{0%,77.62%{opacity:0}78.12%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.qs-ex *{animation:none!important}}
+</style>
+<svg viewBox="0 0 600 200" role="img" aria-label="On a three year time axis, a classic wallet key is exposed the whole time. Each qsafewallet key is exposed only for a ten second sliver."><text class="qs-t" x="0" y="24">A classic wallet</text><text class="qs-m" x="600" y="24" text-anchor="end">exposed for years</text><rect class="qs-ex-bar" x="0" y="36" width="600" height="22" rx="4"/><text class="qs-t" x="0" y="100">qsafewallet</text><text class="qs-m" x="600" y="100" text-anchor="end">ten seconds per key</text><rect class="qs-ex-sl qs-ex-s0" x="0" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s1" x="64" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s2" x="150" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s3" x="212" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s4" x="296" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s5" x="371" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s6" x="448" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s7" x="530" y="112" width="3" height="22" rx="1"/><rect class="qs-ex-sl qs-ex-s8" x="597" y="112" width="3" height="22" rx="1"/><line class="qs-ex-ax" x1="0" y1="160" x2="600" y2="160"/><path class="qs-ex-ax" d="M0.75 160v7M200 160v7M400 160v7M599.25 160v7"/><text class="qs-m" x="0" y="192">First trade</text><text class="qs-m" x="200" y="192" text-anchor="middle">1 year</text><text class="qs-m" x="400" y="192" text-anchor="middle">2 years</text><text class="qs-m" x="600" y="192" text-anchor="end">3 years</text><g class="qs-ex-cur"><line x1="0" y1="30" x2="0" y2="160"/><circle cx="0" cy="160" r="4.5"/></g></svg>
+<figcaption class="qs-ex-cap">A classic key stays exposed for years. A qsafewallet key, for ten seconds, drawn here at the thinnest visible width.</figcaption>
+</figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band rule" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="how-title">Promise, wait, act.</h2>
+        <p class="lede">Your wallet first puts a promise of the action on chain. Ten seconds later it acts with a key used only for that, and the next key takes over.</p>
+      </div>
+      <div class="graphic">
+        <figure class="qs-pw">
+<style>
+.qs-pw{--qs-ink:var(--ink,#1b1915);--qs-ink2:var(--ink-2,#4a453c);--qs-mut:#6a6358;--qs-line:var(--line,#e2d9c9);--qs-ls:var(--line-strong,#cfc4b0);--qs-acc:var(--accent,#26503a);--qs-bg:var(--raised,#fffdf8);margin:0;max-width:760px;font-family:var(--font-ui,"Inter Tight","Helvetica Neue",Arial,sans-serif);color:var(--qs-ink)}
+.qs-pw svg{display:block;width:100%;height:auto;overflow:visible}
+.qs-pw .qs-t{font-size:15px;font-weight:500;fill:var(--qs-ink)}.qs-pw .qs-m{font-size:14px;fill:var(--qs-mut)}@media (max-width:700px){.qs-pw .qs-t,.qs-pw .qs-m{font-size:19px}}@media (max-width:480px){.qs-pw .qs-t,.qs-pw .qs-m{font-size:22px}}
+.qs-pw-lab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;text-align:center;font-size:15px;line-height:1.35}
+.qs-pw-lab p{margin:0}.qs-pw-lab b{display:block;font-weight:500;font-size:17px}.qs-pw-lab span{color:var(--qs-mut)}
+.qs-pw-track{stroke:var(--qs-ls);stroke-width:2}
+.qs-pw-st{fill:var(--qs-bg);stroke:var(--qs-ink);stroke-width:2}
+.qs-pw-st1{fill:var(--qs-ink);animation:qs-pw-st1 14s linear infinite both}
+.qs-pw-ring{fill:none;stroke:var(--qs-acc);stroke-width:3.5;stroke-dasharray:113.1;stroke-dashoffset:0;animation:qs-pw-ring 14s linear infinite both}
+.qs-pw-tok{fill:var(--qs-bg);stroke:var(--qs-ls);stroke-width:2.5;animation:qs-pw-tok 14s ease-in-out infinite both}
+.qs-pw-late{stroke:var(--qs-ls);stroke-width:2;stroke-dasharray:4 7}
+.qs-pw-atk{fill:none;stroke:var(--qs-ink);stroke-width:2;stroke-dasharray:3 3;animation:qs-pw-atk 14s ease-in-out infinite both}
+.qs-pw-gate{stroke:var(--qs-ink);stroke-width:4;stroke-linecap:round;transform-box:fill-box;transform-origin:50% 50%;animation:qs-pw-gate 14s ease-out infinite both}
+.qs-pw-closed{animation:qs-pw-closed 14s linear infinite both}
+.qs-pw-cap{margin-top:14px;font-size:15px;line-height:1.5;color:var(--qs-mut)}
+@keyframes qs-pw-st1{0%,4%{fill:var(--qs-bg)}6%,100%{fill:var(--qs-ink)}}
+@keyframes qs-pw-ring{0%,22%{stroke-dashoffset:113.1}52%,100%{stroke-dashoffset:0}}
+@keyframes qs-pw-tok{0%{opacity:0;transform:translateX(-400px);fill:var(--qs-acc);stroke:var(--qs-acc)}4%,14%{opacity:1;transform:translateX(-400px);fill:var(--qs-acc);stroke:var(--qs-acc)}22%,52%{transform:translateX(-200px);fill:var(--qs-acc);stroke:var(--qs-acc)}60%,63%{transform:translateX(0);fill:var(--qs-acc);stroke:var(--qs-acc)}68%,100%{opacity:1;transform:translateX(0);fill:var(--qs-bg);stroke:var(--qs-ls)}}
+@keyframes qs-pw-gate{0%,62%{transform:scaleY(0)}66%,100%{transform:scaleY(1)}}
+@keyframes qs-pw-atk{0%,64%{opacity:0;transform:translateX(-450px)}66%{opacity:1;transform:translateX(-450px)}82%{transform:translateX(0)}84%{transform:translateX(-8px)}86%,100%{opacity:1;transform:translateX(0)}}
+@keyframes qs-pw-closed{0%,83%{opacity:0}86%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.qs-pw *{animation:none!important}}
+</style>
+<div class="qs-pw-lab">
+  <p><b>Promise</b><span>goes on chain</span></p>
+  <p><b>Wait</b><span>ten seconds</span></p>
+  <p><b>Act</b><span>the key retires</span></p>
+</div>
+<svg viewBox="0 0 600 170" role="img" aria-label="A promise goes on chain, waits ten seconds, then the action lands and the key retires. A copied signature that arrives later meets a closed gate."><line class="qs-pw-track" x1="100" y1="40" x2="500" y2="40"/><circle class="qs-pw-st qs-pw-st1" cx="100" cy="40" r="18"/><circle class="qs-pw-st" cx="300" cy="40" r="18" style="stroke:var(--qs-ls)"/><circle class="qs-pw-ring" cx="300" cy="40" r="18" transform="rotate(-90 300 40)"/><circle class="qs-pw-st" cx="500" cy="40" r="18"/><circle class="qs-pw-tok" cx="500" cy="40" r="9"/><text class="qs-m" x="0" y="120">A copied signature arrives late</text><line class="qs-pw-late" x1="0" y1="142" x2="470" y2="142"/><line class="qs-pw-gate" x1="482" y1="120" x2="482" y2="164"/><circle class="qs-pw-atk" cx="462" cy="142" r="8"/><text class="qs-t qs-pw-closed" x="496" y="149">Closed</text></svg>
+<figcaption class="qs-pw-cap">The action lands and its key retires, so a copied signature arrives at a closed gate.</figcaption>
+</figure>
+      </div>
+      <p class="small" style="margin-top: var(--space-6); max-width: 46em;">qsafewallet protects the keys that control your wallet. The network's own node keys and a token issuer's admin keys are outside it.</p>
+    </div>
+  </section>
+
+  <section class="band agents rule" id="agents" aria-labelledby="agents-title">
+    <div class="wrap">
       <div>
-        <details>
-          <summary>What exactly is quantum safe?</summary>
-          <p>The keys that control your wallet. Each one stays hidden behind a hash until its single use and is retired by that same transaction, so no exposed key is ever left in charge. Keys outside the wallet, such as the network's own node keys or a token issuer's admin key, are outside what Rotor protects.</p>
-        </details>
-        <details>
-          <summary>Do I need a new chain or new apps?</summary>
-          <p>No. Rotor is a smart account on the chain itself, and its names always point to the live key, so apps keep working as keys turn over.</p>
-        </details>
-        <details>
-          <summary>What can an AI agent do with its key?</summary>
-          <p>Only swap between the two tokens in its policy, inside a limit per trade and per day. It cannot send funds out, larger trades wait for you, and you can remove the agent at any time.</p>
-        </details>
-        <details>
-          <summary>Can I use it with real funds?</summary>
-          <p>Not yet. Rotor is a testnet preview on Hedera. Try it with test tokens while we finish the work for real money.</p>
-        </details>
+        <h2 id="agents-title">Your agent trades.<br>You set the limits.</h2>
+        <p class="lede" style="margin-top: var(--space-5);">Give an AI agent its own key and its own limits. Bigger trades wait for your approval, and every decision is written to a public record.</p>
+        <p class="lede">Each agent gets a name such as <span class="ens">agent1.qsafewallet.eth</span> that always points to its live key, so nothing you connect needs to change.</p>
+      </div>
+      <div class="panel" aria-label="Example agent policy">
+        <div class="ens">agent1.qsafewallet.eth</div>
+        <dl>
+          <div><dt>May trade</dt><dd>HBAR and USDC</dd></div>
+          <div><dt>Per trade</dt><dd>up to <span class="num">5 HBAR</span></dd></div>
+          <div><dt>Per day</dt><dd>up to <span class="num">30 HBAR</span></dd></div>
+          <div><dt>Larger trades</dt><dd><span class="tag">Wait for you</span></dd></div>
+          <div><dt>Every decision</dt><dd>Public record</dd></div>
+        </dl>
+        <p class="small">Example policy. The owner is <span class="ens">owner.qsafewallet.eth</span>.</p>
       </div>
     </div>
   </section>
@@ -338,7 +451,10 @@ footer ul a:hover { text-decoration: underline; text-underline-offset: 4px; }
     <div class="wrap">
       <h2 id="close-title">Go quantum safe now.</h2>
       <p class="lede">The chain can take its time. Your keys do not have to.</p>
-      <a class="btn" href="#open">Open wallet</a>
+      <div class="actions">
+        <a class="btn" href="#open">Open wallet</a>
+        <span class="small">Testnet preview on Hedera</span>
+      </div>
     </div>
   </section>
 
@@ -346,51 +462,17 @@ footer ul a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Rotor home">
+    <a class="brand" href="#top" aria-label="qsafewallet home">
       <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="2" r="2.6" fill="currentColor"/></svg>
-      Rotor
+      qsafewallet
     </a>
-    <span>Testnet preview on Hedera</span>
-    <ul>
-      <li><a href="#docs">Docs</a></li>
-      <li><a href="#source">Source</a></li>
-      <li><a href="#status">Status</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
+    <span>Testnet preview on Hedera. Not for real funds yet.</span>
   </div>
 </footer>
 
 <script>
 {
-  const N = 24, R = 214, C = 250, START = 42;
-  const g = document.getElementById('notches');
-  const label = document.getElementById('keyno');
   const nav = document.querySelector('.nav');
-  let step = 0;
-  const ns = 'http://www.w3.org/2000/svg';
-  const dots = [];
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2 - Math.PI / 2;
-    const c = document.createElementNS(ns, 'circle');
-    c.setAttribute('cx', (C + R * Math.cos(a)).toFixed(2));
-    c.setAttribute('cy', (C + R * Math.sin(a)).toFixed(2));
-    g.appendChild(c);
-    dots.push(c);
-  }
-  const paint = () => {
-    for (let i = 0; i < N; i++) {
-      const rel = ((i - step) % N + N) % N;
-      const d = dots[i];
-      if (rel === 0) { d.setAttribute('r', 11); d.setAttribute('class', 'n-live'); }
-      else if (rel > N / 2) { d.setAttribute('r', 6); d.setAttribute('class', 'n-used'); }
-      else { d.setAttribute('r', 4); d.setAttribute('class', 'n-next'); }
-    }
-    g.style.transform = 'rotate(' + (-360 / N * step) + 'deg)';
-    label.textContent = 'Key ' + (START + step);
-  };
-  paint();
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-  setInterval(() => { if (!still.matches && !document.hidden) { step++; paint(); } }, 3200);
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();

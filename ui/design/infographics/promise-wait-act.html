@@ -1,0 +1,33 @@
+<figure class="qs-pw">
+<style>
+.qs-pw{--qs-ink:var(--ink,#1b1915);--qs-ink2:var(--ink-2,#4a453c);--qs-mut:#6a6358;--qs-line:var(--line,#e2d9c9);--qs-ls:var(--line-strong,#cfc4b0);--qs-acc:var(--accent,#26503a);--qs-bg:var(--raised,#fffdf8);margin:0;max-width:760px;font-family:var(--font-ui,"Inter Tight","Helvetica Neue",Arial,sans-serif);color:var(--qs-ink)}
+.qs-pw svg{display:block;width:100%;height:auto;overflow:visible}
+.qs-pw .qs-t{font-size:15px;font-weight:500;fill:var(--qs-ink)}.qs-pw .qs-m{font-size:14px;fill:var(--qs-mut)}@media (max-width:700px){.qs-pw .qs-t,.qs-pw .qs-m{font-size:19px}}@media (max-width:480px){.qs-pw .qs-t,.qs-pw .qs-m{font-size:22px}}
+.qs-pw-lab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px;text-align:center;font-size:15px;line-height:1.35}
+.qs-pw-lab p{margin:0}.qs-pw-lab b{display:block;font-weight:500;font-size:17px}.qs-pw-lab span{color:var(--qs-mut)}
+.qs-pw-track{stroke:var(--qs-ls);stroke-width:2}
+.qs-pw-st{fill:var(--qs-bg);stroke:var(--qs-ink);stroke-width:2}
+.qs-pw-st1{fill:var(--qs-ink);animation:qs-pw-st1 14s linear infinite both}
+.qs-pw-ring{fill:none;stroke:var(--qs-acc);stroke-width:3.5;stroke-dasharray:113.1;stroke-dashoffset:0;animation:qs-pw-ring 14s linear infinite both}
+.qs-pw-tok{fill:var(--qs-bg);stroke:var(--qs-ls);stroke-width:2.5;animation:qs-pw-tok 14s ease-in-out infinite both}
+.qs-pw-late{stroke:var(--qs-ls);stroke-width:2;stroke-dasharray:4 7}
+.qs-pw-atk{fill:none;stroke:var(--qs-ink);stroke-width:2;stroke-dasharray:3 3;animation:qs-pw-atk 14s ease-in-out infinite both}
+.qs-pw-gate{stroke:var(--qs-ink);stroke-width:4;stroke-linecap:round;transform-box:fill-box;transform-origin:50% 50%;animation:qs-pw-gate 14s ease-out infinite both}
+.qs-pw-closed{animation:qs-pw-closed 14s linear infinite both}
+.qs-pw-cap{margin-top:14px;font-size:15px;line-height:1.5;color:var(--qs-mut)}
+@keyframes qs-pw-st1{0%,4%{fill:var(--qs-bg)}6%,100%{fill:var(--qs-ink)}}
+@keyframes qs-pw-ring{0%,22%{stroke-dashoffset:113.1}52%,100%{stroke-dashoffset:0}}
+@keyframes qs-pw-tok{0%{opacity:0;transform:translateX(-400px);fill:var(--qs-acc);stroke:var(--qs-acc)}4%,14%{opacity:1;transform:translateX(-400px);fill:var(--qs-acc);stroke:var(--qs-acc)}22%,52%{transform:translateX(-200px);fill:var(--qs-acc);stroke:var(--qs-acc)}60%,63%{transform:translateX(0);fill:var(--qs-acc);stroke:var(--qs-acc)}68%,100%{opacity:1;transform:translateX(0);fill:var(--qs-bg);stroke:var(--qs-ls)}}
+@keyframes qs-pw-gate{0%,62%{transform:scaleY(0)}66%,100%{transform:scaleY(1)}}
+@keyframes qs-pw-atk{0%,64%{opacity:0;transform:translateX(-450px)}66%{opacity:1;transform:translateX(-450px)}82%{transform:translateX(0)}84%{transform:translateX(-8px)}86%,100%{opacity:1;transform:translateX(0)}}
+@keyframes qs-pw-closed{0%,83%{opacity:0}86%,100%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.qs-pw *{animation:none!important}}
+</style>
+<div class="qs-pw-lab">
+  <p><b>Promise</b><span>goes on chain</span></p>
+  <p><b>Wait</b><span>ten seconds</span></p>
+  <p><b>Act</b><span>the key retires</span></p>
+</div>
+<svg viewBox="0 0 600 170" role="img" aria-label="A promise goes on chain, waits ten seconds, then the action lands and the key retires. A copied signature that arrives later meets a closed gate."><line class="qs-pw-track" x1="100" y1="40" x2="500" y2="40"/><circle class="qs-pw-st qs-pw-st1" cx="100" cy="40" r="18"/><circle class="qs-pw-st" cx="300" cy="40" r="18" style="stroke:var(--qs-ls)"/><circle class="qs-pw-ring" cx="300" cy="40" r="18" transform="rotate(-90 300 40)"/><circle class="qs-pw-st" cx="500" cy="40" r="18"/><circle class="qs-pw-tok" cx="500" cy="40" r="9"/><text class="qs-m" x="0" y="120">A copied signature arrives late</text><line class="qs-pw-late" x1="0" y1="142" x2="470" y2="142"/><line class="qs-pw-gate" x1="482" y1="120" x2="482" y2="164"/><circle class="qs-pw-atk" cx="462" cy="142" r="8"/><text class="qs-t qs-pw-closed" x="496" y="149">Closed</text></svg>
+<figcaption class="qs-pw-cap">The action lands and its key retires, so a copied signature arrives at a closed gate.</figcaption>
+</figure>

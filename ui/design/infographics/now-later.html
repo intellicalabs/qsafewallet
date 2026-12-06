@@ -1,0 +1,34 @@
+<figure class="qs-nl">
+<style>
+.qs-nl{--qs-ink:var(--ink,#1b1915);--qs-ink2:var(--ink-2,#4a453c);--qs-mut:#6a6358;--qs-line:var(--line,#e2d9c9);--qs-ls:var(--line-strong,#cfc4b0);--qs-acc:var(--accent,#26503a);--qs-bg:var(--raised,#fffdf8);margin:0;max-width:760px;font-family:var(--font-ui,"Inter Tight","Helvetica Neue",Arial,sans-serif);color:var(--qs-ink)}
+.qs-nl svg{display:block;width:100%;height:auto;overflow:visible}
+.qs-nl .qs-t{font-size:15px;font-weight:500;fill:var(--qs-ink)}.qs-nl .qs-m{font-size:14px;fill:var(--qs-mut)}@media (max-width:700px){.qs-nl .qs-t,.qs-nl .qs-m{font-size:19px}}@media (max-width:480px){.qs-nl .qs-t,.qs-nl .qs-m{font-size:22px}}
+.qs-nl-old{stroke:var(--qs-ink2);stroke-width:6}
+.qs-nl-gap{stroke:var(--qs-ls);stroke-width:6;stroke-dasharray:6 6}
+.qs-nl-guide{stroke:var(--qs-ls);stroke-width:1;stroke-dasharray:2 4}
+.qs-nl-a1{stroke:var(--qs-acc);stroke-width:6;stroke-dasharray:300;stroke-dashoffset:0;animation:qs-nl-a1 12s linear infinite both}
+.qs-nl-a2{stroke:var(--qs-acc);stroke-width:6;stroke-dasharray:100;stroke-dashoffset:0;animation:qs-nl-a2 12s linear infinite both}
+.qs-nl-dot{stroke:var(--qs-bg);stroke-width:3}
+.qs-nl-d1{fill:var(--qs-ink2)}
+.qs-nl-d2{fill:var(--qs-acc);animation:qs-nl-d2 12s linear infinite both}
+.qs-nl-d3{fill:var(--qs-acc);animation:qs-nl-d3 12s linear infinite both}
+.qs-nl-cur{opacity:0;animation:qs-nl-cur 12s linear infinite both}
+.qs-nl-cur line{stroke:var(--qs-ink2);stroke-width:1.5}
+.qs-nl-lab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;text-align:center;font-size:15px;line-height:1.35}
+.qs-nl-lab p{margin:0}.qs-nl-lab b{display:block;font-weight:500;font-size:17px}.qs-nl-lab span{color:var(--qs-mut)}
+.qs-nl-cap{margin-top:14px;font-size:15px;line-height:1.5;color:var(--qs-mut)}
+@keyframes qs-nl-a1{0%,41.5%{stroke-dashoffset:300}80%,100%{stroke-dashoffset:0}}
+@keyframes qs-nl-a2{0%,67.17%{stroke-dashoffset:100}80%,100%{stroke-dashoffset:0}}
+@keyframes qs-nl-d2{0%,41.5%{opacity:0}42.5%,100%{opacity:1}}
+@keyframes qs-nl-d3{0%,67.17%{opacity:0}68.17%,100%{opacity:1}}
+@keyframes qs-nl-cur{0%{opacity:0;transform:translateX(0)}3%{opacity:1;transform:translateX(0)}80%{opacity:1;transform:translateX(600px)}88%,100%{opacity:0;transform:translateX(600px)}}
+@media (prefers-reduced-motion: reduce){.qs-nl *{animation:none!important}}
+</style>
+<svg viewBox="0 0 600 130" role="img" aria-label="A road map. Today the chain uses classic signatures. Now qsafewallet makes your account quantum safe. Later the chain upgrades at its own pace and your account does not change."><path class="qs-nl-guide" d="M100 30v100M300 30v100M500 30v100"/><text class="qs-t" x="0" y="22">Your account</text><line class="qs-nl-old" x1="0" y1="40" x2="300" y2="40"/><line class="qs-nl-a1" x1="300" y1="40" x2="600" y2="40"/><text class="qs-t" x="0" y="92">The chain</text><line class="qs-nl-old" x1="0" y1="110" x2="430" y2="110"/><line class="qs-nl-gap" x1="430" y1="110" x2="500" y2="110"/><line class="qs-nl-a2" x1="500" y1="110" x2="600" y2="110"/><circle class="qs-nl-dot qs-nl-d1" cx="100" cy="110" r="8"/><circle class="qs-nl-dot qs-nl-d2" cx="300" cy="40" r="8"/><circle class="qs-nl-dot qs-nl-d3" cx="500" cy="110" r="8"/><g class="qs-nl-cur"><line x1="0" y1="26" x2="0" y2="126"/></g></svg>
+<div class="qs-nl-lab">
+  <p><b>Today</b><span>Chains use classic signatures.</span></p>
+  <p><b>Now</b><span>qsafewallet wraps your account.</span></p>
+  <p><b>Later</b><span>The chain upgrades at its own pace. Nothing changes for you.</span></p>
+</div>
+<figcaption class="qs-nl-cap">Go quantum safe now. The chain catches up later, and your account stays as it is.</figcaption>
+</figure>
