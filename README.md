@@ -141,8 +141,21 @@ A video of five minutes or less, all on Hedera testnet, plus the live UI link. W
 | Account (Hedera testnet) | `0x908a3861e75c88ea5390d3e14c0f08f8f17011e5`, Hedera id `0.0.11764413` ([HashScan](https://hashscan.io/testnet/contract/0.0.11764413)) |
 | Audit topic | `0.0.11764423` ([HashScan](https://hashscan.io/testnet/topic/0.0.11764423)) |
 | Fee wallet | `0x02879244F780bA6b416f34559d1E4d2A74275908`, Hedera id `0.0.11764390` |
-| ENS name | TBD |
+| ENS name | `qsafewallet.eth` on Sepolia (ENS v2), registration pending |
 | Live UI | TBD |
+
+## Testnet run
+
+Every row is a real transaction on Hedera testnet, sent on 6 December 2026. Each action used one key and retired it.
+
+| Action | Commit | Reveal | Result |
+|---|---|---|---|
+| Owner adds agent 1 with limits | [`0x74c28e12…`](https://hashscan.io/testnet/transaction/0x74c28e12d44186caec5f8d05bb5b666a8b98b00154ef42f493fcb9eea1ae181c) | [`0xa585db8e…`](https://hashscan.io/testnet/transaction/0xa585db8e6117f6e4664e68a7ead94a1a39477b06c22bae52c59645d505344831) | Executed. Owner key 0 retired |
+| Owner swaps 1 HBAR to USDC | [`0xc7499554…`](https://hashscan.io/testnet/transaction/0xc7499554a1f143aced6c8eb3d1fce33b4abb0f79812deeecd15634cab3b382df) | [`0xfb38fb4f…`](https://hashscan.io/testnet/transaction/0xfb38fb4fa98bcfad8f460e1d57a07adc32665623b2d4a510a61abf917e4175eb) | Executed. Received 2.351057 USDC |
+| Owner sends 0.1 HBAR | [`0x1982989d…`](https://hashscan.io/testnet/transaction/0x1982989dcfd7bd07d1a074b06102a3d757e7101d2c649c963cd7e2eb717efe89) | [`0x3b2fd3ab…`](https://hashscan.io/testnet/transaction/0x3b2fd3ab7bed59407337c3b4cf871682dc5f6641bcb4d514998782304edaad81) | Executed |
+| Agent 1 proposes a 2.95 HBAR rebalance, above its 0.5 HBAR limit | [`0x2cd985bc…`](https://hashscan.io/testnet/transaction/0x2cd985bcd81e2d6d7abe60ffc81fd02817bfa4db4d55eb53c0cb9af821af4884) | [`0xded92cc8…`](https://hashscan.io/testnet/transaction/0xded92cc8955c067224c85c71db8c613ba5203304c670d64c7f3ec3e08596b673) | Held for approval as pending swap 1. Agent key 0 retired. Reason written to the audit topic |
+| Owner approves pending swap 1 | [`0xe75448b2…`](https://hashscan.io/testnet/transaction/0xe75448b2be9601b359ab01d185f72473aef40489c9f3e346155bf7c17de12151) | [`0x13494c8b…`](https://hashscan.io/testnet/transaction/0x13494c8bdeb03b04b65fc19989d1fdad2882483b68dd52cf08da2f4c6620708b) | Executed. Received 6.931246 USDC |
+| Replay of the approve reveal by an attacker | | [`0xf16b0ce0…`](https://hashscan.io/testnet/transaction/0xf16b0ce0d2587e000a1b9ed7d68ea669528ecd00878153ebb48b7be61c225d79) | Reverted with `BadIndex`. A used signature is worthless |
 
 Testnet dependencies named in the spec: SaucerSwap V1 router `0.0.19264`, WHBAR token `0.0.15058`, USDC `0.0.5449`, SAUCE (fallback token) `0.0.1183558`.
 

@@ -326,14 +326,14 @@ await check("13 gas price and HBAR cost", async () => {
   const hbar = (gas: bigint) => Number(formatUnits(gas * gasPrice, 18))
   const deployAt = estimate ?? DEPLOY_GAS
   const used = hbar(deployAt) + 12 * (hbar(COMMIT_GAS) + hbar(REVEAL_GAS))
-  // Hedera refunds at most 20% of the unused gas limit (HIP-185), so at least 80% of each limit is charged.
-  const floor = (gas: bigint) => hbar(gas * 8n / 10n)
-  const charged = floor(DEPLOY_GAS) + 12 * (floor(COMMIT_GAS) + floor(REVEAL_GAS))
+  // Measured on testnet: the fee follows gas used (about 0.48 HBAR for one commit and reveal), not the gas limit.
+  // The limit still matters once: the relay refuses a transaction unless the payer holds limit times price.
+  const balanceFloor = hbar(REVEAL_GAS)
   return [gasPrice > 0n,
     `eth_gasPrice ${gasPrice} wei (${formatUnits(gasPrice, 9)} gwei), eth_maxPriorityFeePerGas ${priority}; ` +
     `deploy@${deployAt} ${hbar(deployAt).toFixed(4)} HBAR, commit@${COMMIT_GAS} ${hbar(COMMIT_GAS).toFixed(4)} HBAR, ` +
     `reveal@${REVEAL_GAS} ${hbar(REVEAL_GAS).toFixed(4)} HBAR; demo (deploy + 12 commit+reveal) at full gas ` +
-    `${used.toFixed(2)} HBAR; with 80% of limit charge floor ${charged.toFixed(2)} HBAR`]
+    `${used.toFixed(2)} HBAR (upper bound, fees follow gas used); payer balance floor per reveal ${balanceFloor.toFixed(2)} HBAR`]
 })
 
 // 14: log address form for a contract an EOA deployed through the relay. client.ts and chain.ts filter logs by
