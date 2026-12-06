@@ -1,6 +1,6 @@
 # Deploying qsafewallet with Dokploy
 
-One compose service, one domain. The site, the app and the ENS gateway all answer on `qsafewallet.anshudhar.dev`.
+One compose service, one domain. The site, the app and the ENS gateway all answer on `qsafewallet.dokploy.anshudhar.dev`.
 
 | Path | Served by | What |
 |---|---|---|
@@ -13,7 +13,7 @@ One compose service, one domain. The site, the app and the ENS gateway all answe
 
 | Type | Name | Value |
 |---|---|---|
-| A | `qsafewallet.anshudhar.dev` | the public IP of the Dokploy server |
+| A | `qsafewallet.dokploy.anshudhar.dev` | the public IP of the Dokploy server |
 
 ## 2. Create the service
 
@@ -37,7 +37,7 @@ Open `.env` on your machine and paste its first block, the one headed "Paste thi
 | `AUDIT_TOPIC_ID` | `0.0.11764423` | no |
 | `ENS_NAME` | `qsafewallet.eth` | no |
 | `SEPOLIA_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` | no |
-| `RESOLVER_ADDRESS` | `0x3Fb9B90B2F327d4DF78e92bC82F8c552437d8C52` | no |
+| `RESOLVER_ADDRESS` | `0x87E30c1181963e139A284B7045017c2bE7015707` | no |
 | `GATEWAY_SIGNER_KEY` | copy from `.env` | yes |
 
 `docker-compose.dokploy.yml` publishes no port on the server. The proxy reaches the `web` container on port 8080 over the Docker network, so nothing can collide with other services. `docker-compose.yml` is the local variant with host ports, used by `make`.
@@ -51,7 +51,7 @@ Add one domain, on the service `web`. In the Dokploy domain form:
 | Field | Value |
 |---|---|
 | Service Name | `web` |
-| Host | `qsafewallet.anshudhar.dev` |
+| Host | `qsafewallet.dokploy.anshudhar.dev` |
 | Path | `/` |
 | Internal Path | `/` |
 | Strip Path | off |
@@ -70,17 +70,17 @@ Dokploy applies domain changes on the next deploy, so add the domain first and d
 Press Deploy, then from any machine:
 
 ```sh
-curl -s https://qsafewallet.anshudhar.dev/healthz
+curl -s https://qsafewallet.dokploy.anshudhar.dev/healthz
 # ok
 
-curl -s https://qsafewallet.anshudhar.dev/ens/0x0000000000000000000000000000000000000001/0x00.json
+curl -s https://qsafewallet.dokploy.anshudhar.dev/ens/0x0000000000000000000000000000000000000001/0x00.json
 # {"message":"sender is not the configured resolver"}   the gateway answers through the site
 
 bun run names/script/check-name.ts
 # qsafewallet.eth, owner.qsafewallet.eth and agent1.qsafewallet.eth resolve to the live keys
 ```
 
-Then open `https://qsafewallet.anshudhar.dev/` and press "Open wallet".
+Then open `https://qsafewallet.dokploy.anshudhar.dev/` and press "Open wallet".
 
 ## 6. Optional: run the trading agent on the server
 

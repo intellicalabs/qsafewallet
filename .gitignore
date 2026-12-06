@@ -21,3 +21,7 @@ video/.cache/
 video/out/
 video/public/clips/
 video/public/audio/
+
+# Submission helper and its images stay local
+SUBMISSION.md
+submission/
