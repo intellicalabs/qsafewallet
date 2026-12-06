@@ -18,6 +18,8 @@ export type AccountState = {
   owner: SignerState, agents: SignerState[], pending: PendingSwap[],
 }
 
+const PENDING_SCAN = 12n
+
 export async function readAccount(publicClient: PublicClient, account: Address, tokens: Address[]): Promise<AccountState> {
   const blockNumber = await publicClient.getBlockNumber({ cacheTime: 0 })
   const contract = { address: account, abi: rotatingAccountAbi, blockNumber }
@@ -48,7 +50,9 @@ export async function readAccount(publicClient: PublicClient, account: Address, 
   ])
   const agents = await Promise.all(ids.map(signer))
   const pending: PendingSwap[] = []
-  for (let pendingId = 1n; pendingId < nextId; pendingId++) {
+  // Only the newest requests are read: each one costs a relay call, and a request expires after one hour.
+  const first = nextId > PENDING_SCAN ? nextId - PENDING_SCAN : 1n
+  for (let pendingId = first; pendingId < nextId; pendingId++) {
     const [signerId, createdAt, data] = await publicClient.readContract({ ...contract, functionName: "pending", args: [pendingId] })
     if (createdAt !== 0n) pending.push({
       pendingId, signerId, createdAt, expiresAt: createdAt + 3600n, action: decodeAction(ACTION_TYPE.swap, data),
