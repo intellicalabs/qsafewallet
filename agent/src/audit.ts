@@ -43,6 +43,12 @@ export class AuditError extends Error {
 
 export type HcsConfig = { operatorId: string; operatorKey: string; topicId: string };
 
+/** HCS settings after the operator key was checked against the account on the mirror node. */
+export type HcsOperator = { operatorId: string; key: PrivateKey; topicId: string };
+
+/** The key the mirror node holds for an account: `GET /api/v1/accounts/{id}` field `key`. */
+export type MirrorAccountKey = { _type?: string; key?: string };
+
 const byteLength = (s: string) => new TextEncoder().encode(s).length;
 
 export function clipWhy(why: string): string {
@@ -73,17 +79,48 @@ export function serialiseEntry(entry: AuditEntry): string {
   return line;
 }
 
-function parseOperatorKey(text: string): PrivateKey {
-  const t = text.startsWith("0x") ? text.slice(2) : text;
-  // A DER encoded key starts with an ASN.1 sequence tag and is longer than a raw 32 byte key.
-  if (t.startsWith("30") && t.length > 64) return PrivateKey.fromStringDer(t);
-  return PrivateKey.fromStringECDSA(t);
+/**
+ * A raw hex key carries no curve, so both parses are tried and the one whose public key the mirror node holds for
+ * the account wins. Same rule as `cli/src/topic.ts`, so a key that passed `topic create` also signs audit entries.
+ */
+export function matchOperatorKey(operatorId: string, encoded: string, onChain: MirrorAccountKey): PrivateKey {
+  const raw = encoded.trim().replace(/^0x/i, "");
+  let candidates: PrivateKey[];
+  try {
+    candidates = PrivateKey.isDerKey(raw)
+      ? [PrivateKey.fromStringDer(raw)]
+      : /^[\da-f]{64}$/i.test(raw)
+        ? [PrivateKey.fromStringECDSA(raw), PrivateKey.fromStringED25519(raw)]
+        : [];
+  } catch {
+    candidates = [];
+  }
+  if (candidates.length === 0) throw new AuditError("HEDERA_OPERATOR_KEY is not a DER encoded key or a 32 byte hex key");
+  const want = onChain.key?.toLowerCase();
+  const match = candidates.find((k) => k.publicKey.toStringRaw().toLowerCase() === want);
+  if (!match) throw new AuditError(`HEDERA_OPERATOR_KEY does not match the ${onChain._type ?? "unknown"} key of ${operatorId}`);
+  return match;
 }
 
-export class AuditLog {
+/** Checks the operator key against the mirror node before any action, so a bad key cannot fail after a swap lands. */
+export async function verifyOperator(cfg: HcsConfig, mirrorUrl: string): Promise<HcsOperator> {
+  const url = `${mirrorUrl.replace(/\/+$/, "")}/api/v1/accounts/${encodeURIComponent(cfg.operatorId)}`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new AuditError(`mirror node returned HTTP ${response.status} for operator ${cfg.operatorId}`);
+  const body = (await response.json()) as { key?: MirrorAccountKey };
+  return { operatorId: cfg.operatorId, key: matchOperatorKey(cfg.operatorId, cfg.operatorKey, body.key ?? {}), topicId: cfg.topicId };
+}
+
+/** Where the tick records entries; `AuditLog` is the production one. */
+export type AuditSink = {
+  recordAction(entry: AuditEntry): Promise<{ line: string; topicSequence: string }>;
+  recordHold(entry: HoldEntry): Promise<string>;
+};
+
+export class AuditLog implements AuditSink {
   constructor(
     private readonly localPath: string,
-    private readonly hcs: HcsConfig | null,
+    private readonly hcs: HcsOperator | null,
   ) {}
 
   /** Appends the entry to the local file, then submits the same line to the topic. */
@@ -103,8 +140,8 @@ export class AuditLog {
     return line;
   }
 
-  private async submit(cfg: HcsConfig, line: string): Promise<string> {
-    const client = Client.forTestnet().setOperator(cfg.operatorId, parseOperatorKey(cfg.operatorKey));
+  private async submit(cfg: HcsOperator, line: string): Promise<string> {
+    const client = Client.forTestnet().setOperator(cfg.operatorId, cfg.key);
     try {
       const response = await new TopicMessageSubmitTransaction()
         .setTopicId(cfg.topicId)

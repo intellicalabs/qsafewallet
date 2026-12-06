@@ -31,19 +31,21 @@ Expect: the address shows its HBAR balance. Look: `/account/<address>`.
 
 ### HBAR budget
 
-Measured: the deploy estimate is 2374887 gas, the gas price is 1770 gwei. A commit is sent with 150000 gas and a reveal with 4000000 gas. At full gas that is 0.2655 HBAR per commit and 7.08 HBAR per reveal, so about 7.3 HBAR per action. The demo runs about 12 actions, so plan roughly 90 HBAR of fees. Deploy costs about 4.2 HBAR (5.31 HBAR at its 3000000 gas limit). Each `fund` costs up to 0.354 HBAR of gas. Add whatever is deposited into the wallet.
+Fees are charged on gas used, at 169 tinybars per gas, not on the gas limit (HIP-1249). The deploy used 2243033 gas and cost 3.79 HBAR. A per action cost (one commit plus one reveal) is `[fill after first action]`. A commit is sent with 150000 gas and a reveal with 4000000 gas. The relay still refuses a transaction unless the fee wallet balance covers gas limit times gas price, which for a reveal at 4000000 gas is about 7.1 HBAR. The fee wallet must therefore always hold more than 7.1 HBAR, even though the fee actually charged is lower. Add whatever is deposited into the wallet.
 
-Fund 150 HBAR when possible. The steps below deposit 60 HBAR in step 3 and 5 HBAR in step 9. At full gas the whole runbook then needs about 158 HBAR (88 fees, 4.2 deploy, 0.7 funding gas, 65 deposited), so with exactly 150 HBAR skip step 10b (about 14.7 HBAR).
+Respect the relay limit of about 100 `eth_call` per minute per IP (relay default tier; Hashio's own number is not published).
+
+Fund 150 HBAR when possible. The steps below deposit 60 HBAR in step 3 and 5 HBAR in step 9. Fees depend on gas used, so the total is `[fill after first action]`. Keep the fee wallet above 7.1 HBAR at all times. With exactly 150 HBAR, skip step 10b if the balance gets close to that floor.
 
 With only the 100 HBAR of one faucet claim, cut as follows:
-- Skip step 10b (the second agent, two actions, about 14.7 HBAR).
+- Skip step 10b (the second agent, two actions).
 - Deposit 10 HBAR instead of 60, a factor of 1/6, and scale every amount below by the same factor:
   - Step 3: `fund 1000000000`.
   - Step 6, agent 1: HBAR 83333333 per action and 500000000 per day, USDC 1666666 per action and 10000000 per day.
   - Step 9: `fund 83333333`.
   - Step 10b, if run anyway: HBAR 33333333 per action and 166666666 per day, USDC 666666 per action and 3333333 per day.
 
-This leaves about 10 actions (about 73 HBAR at full gas), deploy, two funding transfers and the 10.8 HBAR deposited, about 90 HBAR in all.
+This leaves about 10 actions, the deploy (3.79 HBAR), two funding transfers and the 10.8 HBAR deposited. Keep the fee wallet above 7.1 HBAR throughout.
 
 ## 1. Build and test contracts
 ```sh
@@ -59,8 +61,9 @@ Expect: a line `Deployment transaction 0x...` on stderr, then `max_automatic_tok
 
 ## 3. Fund the account
 
-Associate USDC first, then send 60 HBAR (6000000000 tinybars, the amount the policy in SPEC section 7 assumes) from the fee payer to `ACCOUNT`:
+Send 60 HBAR (6000000000 tinybars, the amount the policy in SPEC section 7 assumes) from the fee payer to `ACCOUNT`. The USDC associate step is optional: the account has unlimited automatic token association (-1), so the first swap associates USDC by itself. To associate by hand anyway, run the first command below.
 ```sh
+# optional
 bun run cli/src/index.ts owner associate 0x0000000000000000000000000000000000001549
 bun run cli/src/index.ts fund 6000000000
 ```

@@ -1,5 +1,5 @@
-import { formatUnits, type Address, type PublicClient } from "viem";
-import { HBAR, quote } from "@rkw/core";
+import { formatUnits, isAddressEqual, type Address, type PublicClient } from "viem";
+import { HBAR, routerAbi } from "@rkw/core";
 
 export const SAMPLE_LIMIT = 20;
 export const HBAR_DECIMALS = 8;
@@ -34,42 +34,76 @@ export type PoolSample = { time: number; usdcPerHbar: bigint };
 
 export type OracleReading = { answer: bigint; updatedAt: bigint };
 
+/**
+ * `oracle` is context only, so a failed read is carried as `null` with `oracleError` instead of stopping the tick.
+ */
 export type PriceReading = {
   pool: PoolSample;
   samples: PoolSample[];
-  oracle: OracleReading;
+  oracle: OracleReading | null;
+  oracleError?: string;
 };
 
-export class PriceBook {
-  private readonly samples: PoolSample[] = [];
+/** Output of the pool for `amountIn` of `tokenIn`, in base units of `tokenOut`. */
+export type Quoter = (tokenIn: Address, tokenOut: Address, amountIn: bigint) => Promise<bigint>;
 
-  constructor(
-    private readonly publicClient: PublicClient,
-    private readonly usdc: Address,
-    private readonly chainlinkHbarUsd: Address,
-  ) {}
+export type OracleReader = () => Promise<OracleReading>;
 
-  /** Takes one pool sample, keeps the last 20, and reads the oracle. */
-  async read(): Promise<PriceReading> {
-    const [usdcPerHbar, oracle] = await Promise.all([
-      quote(this.publicClient, HBAR, this.usdc, 10n ** BigInt(HBAR_DECIMALS)),
-      this.readOracle(),
-    ]);
-    if (usdcPerHbar <= 0n) throw new PriceError("pool quote for 1 HBAR is zero");
-    const pool: PoolSample = { time: Math.floor(Date.now() / 1000), usdcPerHbar };
-    this.samples.push(pool);
-    if (this.samples.length > SAMPLE_LIMIT) this.samples.splice(0, this.samples.length - SAMPLE_LIMIT);
-    return { pool, samples: [...this.samples], oracle };
-  }
+/** Quotes through a Uniswap V2 style router; HBAR is routed as `whbar`. */
+export function routerQuoter(publicClient: PublicClient, router: Address, whbar: Address): Quoter {
+  return async (tokenIn, tokenOut, amountIn) => {
+    const path = [tokenIn, tokenOut].map((t) => (isAddressEqual(t, HBAR) ? whbar : t));
+    const amounts = await publicClient.readContract({
+      address: router,
+      abi: routerAbi,
+      functionName: "getAmountsOut",
+      args: [amountIn, path],
+    });
+    return amounts[1];
+  };
+}
 
-  private async readOracle(): Promise<OracleReading> {
-    const [, answer, , updatedAt] = await this.publicClient.readContract({
-      address: this.chainlinkHbarUsd,
+/** Reads HBAR/USD from a Chainlink feed. */
+export function chainlinkOracle(publicClient: PublicClient, feed: Address): OracleReader {
+  return async () => {
+    const [, answer, , updatedAt] = await publicClient.readContract({
+      address: feed,
       abi: chainlinkAbi,
       functionName: "latestRoundData",
     });
     if (answer <= 0n) throw new PriceError(`oracle answer is not positive: ${answer}`);
     return { answer, updatedAt };
+  };
+}
+
+export class PriceBook {
+  private readonly samples: PoolSample[] = [];
+
+  constructor(
+    private readonly quote: Quoter,
+    private readonly usdc: Address,
+    private readonly readOracle: OracleReader,
+  ) {}
+
+  /** Takes one pool sample, keeps the last 20, and reads the oracle. Only a failed pool quote throws. */
+  async read(): Promise<PriceReading> {
+    const [usdcPerHbar, oracle] = await Promise.all([
+      this.quote(HBAR, this.usdc, 10n ** BigInt(HBAR_DECIMALS)),
+      this.readOracle().then(
+        (reading): { reading: OracleReading | null; error?: string } => ({ reading }),
+        (e: unknown) => ({ reading: null, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) }),
+      ),
+    ]);
+    if (usdcPerHbar <= 0n) throw new PriceError("pool quote for 1 HBAR is zero");
+    const pool: PoolSample = { time: Math.floor(Date.now() / 1000), usdcPerHbar };
+    this.samples.push(pool);
+    if (this.samples.length > SAMPLE_LIMIT) this.samples.splice(0, this.samples.length - SAMPLE_LIMIT);
+    return {
+      pool,
+      samples: [...this.samples],
+      oracle: oracle.reading,
+      ...(oracle.error !== undefined ? { oracleError: oracle.error } : {}),
+    };
   }
 }
 
@@ -78,9 +112,9 @@ export function poolPriceText(s: PoolSample): string {
   return formatUnits(s.usdcPerHbar, USDC_DECIMALS);
 }
 
-/** Oracle price as a decimal string of USD per HBAR. */
-export function oraclePriceText(o: OracleReading): string {
-  return formatUnits(o.answer, ORACLE_DECIMALS);
+/** Oracle price as a decimal string of USD per HBAR, or `unavailable` when the read failed. */
+export function oraclePriceText(o: OracleReading | null): string {
+  return o === null ? "unavailable" : formatUnits(o.answer, ORACLE_DECIMALS);
 }
 
 /** Largest relative move across the samples, in basis points of the lowest sample. */

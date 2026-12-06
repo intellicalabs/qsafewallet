@@ -14,9 +14,9 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { hederaTestnet as viemHederaTestnet } from "viem/chains";
 import { HBAR, createSigner, deriveKey, fileStore, hederaTestnet, newSeed } from "@rkw/core";
-import { AuditLog, type HcsConfig } from "./audit.ts";
+import { AuditLog, verifyOperator, type HcsConfig } from "./audit.ts";
 import { DEFAULT_MODEL, Decider, type TokenChoice } from "./decide.ts";
-import { PriceBook, HBAR_DECIMALS, USDC_DECIMALS } from "./prices.ts";
+import { PriceBook, HBAR_DECIMALS, USDC_DECIMALS, chainlinkOracle, routerQuoter } from "./prices.ts";
 import { executeSwap, recover, tick, type AgentDeps, type SwapRequest } from "./tick.ts";
 
 class ConfigError extends Error {
@@ -135,6 +135,9 @@ async function build(): Promise<AgentDeps> {
   const slippage = intEnv("SLIPPAGE_BPS", 100);
   if (slippage >= 10_000) throw new ConfigError("SLIPPAGE_BPS must be below 10000");
   const strategy = await readFile(join(AGENT_DIR, "strategy.md"), "utf8");
+  const quote = routerQuoter(publicClient, hederaTestnet.router, hederaTestnet.whbar);
+  // Verified here, before any tick, so a key the topic would reject stops the agent before it trades.
+  const hcs = await verifyOperator(hcsConfig(), process.env.MIRROR_URL || hederaTestnet.mirrorUrl);
   return {
     publicClient,
     signer,
@@ -143,9 +146,10 @@ async function build(): Promise<AgentDeps> {
     agentId,
     usdc: getAddress(hederaTestnet.usdc),
     slippageBps: BigInt(slippage),
-    prices: new PriceBook(publicClient, hederaTestnet.usdc, hederaTestnet.chainlinkHbarUsd),
+    quote,
+    prices: new PriceBook(quote, hederaTestnet.usdc, chainlinkOracle(publicClient, hederaTestnet.chainlinkHbarUsd)),
     decider: new Decider(strategy, tokens, process.env.LLM_MODEL || DEFAULT_MODEL, process.env.LLM_API_KEY || undefined),
-    audit: new AuditLog(process.env.AUDIT_LOG_PATH || join(AGENT_DIR, `audit-${agentId}.jsonl`), hcsConfig()),
+    audit: new AuditLog(process.env.AUDIT_LOG_PATH || join(AGENT_DIR, `audit-${agentId}.jsonl`), hcs),
     log,
   };
 }

@@ -1,14 +1,15 @@
 import { formatUnits, getAddress, type Address, type PublicClient } from "viem";
 import {
-  HBAR, KeyCompromised, RevealStalled, quote, readAccount, type Action, type Receipt, type Store, type AccountState,
+  HBAR, KeyCompromised, RevealStalled, readAccount, type Action, type Receipt, type Store, type AccountState,
 } from "@rkw/core";
-import { AuditLog, type AuditEntry } from "./audit.ts";
-import { Decider, type Decision } from "./decide.ts";
+import type { AuditEntry, AuditSink } from "./audit.ts";
+import type { DecisionSource, Decision } from "./decide.ts";
 import {
   HBAR_DECIMALS,
   ORACLE_DECIMALS,
   USDC_DECIMALS,
   PriceBook,
+  type Quoter,
   oraclePriceText,
   poolMoveBps,
   poolPriceText,
@@ -25,9 +26,11 @@ export type AgentDeps = {
   agentId: number;
   usdc: Address;
   slippageBps: bigint;
+  /** Pool quote used for `minAmountOut`; must point at the router the account swaps through. */
+  quote: Quoter;
   prices: PriceBook;
-  decider: Decider;
-  audit: AuditLog;
+  decider: DecisionSource;
+  audit: AuditSink;
   log: (msg: string) => void;
 };
 
@@ -153,13 +156,27 @@ function inputsOf(p: PriceReading): AuditEntry["inputs"] {
   return { poolPrice: poolPriceText(p.pool), oraclePrice: oraclePriceText(p.oracle) };
 }
 
-/** Signs one swap through `submit` and writes its audit entry. `minAmountOut` defaults to the quote less slippage. */
+/** Base units in one whole token. Only HBAR and the configured USDC are traded. */
+function unitOf(deps: AgentDeps, token: Address): bigint {
+  if (getAddress(token) === getAddress(HBAR)) return 10n ** BigInt(HBAR_DECIMALS);
+  if (getAddress(token) === getAddress(deps.usdc)) return 10n ** BigInt(USDC_DECIMALS);
+  throw new TickError(`no unit for token ${token}; pass minAmountOut for it`);
+}
+
+/**
+ * Floor for a swap of `amountIn`: the quote for one whole `tokenIn`, scaled to `amountIn`, less slippage.
+ * The real amount is never quoted, so the trade size does not reach the relay before its commit (SPEC section 6
+ * rule 4). Price impact on the real size is not in this figure; `slippageBps` is what covers it.
+ */
+async function minAmountOutFor(deps: AgentDeps, req: SwapRequest): Promise<bigint> {
+  const unit = unitOf(deps, req.tokenIn);
+  const perUnit = await deps.quote(req.tokenIn, req.tokenOut, unit);
+  return (perUnit * req.amountIn * (10_000n - deps.slippageBps)) / (unit * 10_000n);
+}
+
+/** Signs one swap through `submit` and writes its audit entry. `minAmountOut` defaults to `minAmountOutFor`. */
 export async function executeSwap(deps: AgentDeps, req: SwapRequest, p: PriceReading): Promise<Receipt> {
-  let minAmountOut = req.minAmountOut;
-  if (minAmountOut === undefined) {
-    const out = await quote(deps.publicClient, req.tokenIn, req.tokenOut, req.amountIn);
-    minAmountOut = (out * (10_000n - deps.slippageBps)) / 10_000n;
-  }
+  const minAmountOut = req.minAmountOut ?? (await minAmountOutFor(deps, req));
   const action: Action = { type: "swap", tokenIn: req.tokenIn, tokenOut: req.tokenOut, amountIn: req.amountIn, minAmountOut };
   const draft: Draft = {
     action: { tokenIn: req.tokenIn, tokenOut: req.tokenOut, amountIn: req.amountIn.toString(), minAmountOut: minAmountOut.toString() },
@@ -203,8 +220,9 @@ function readingsFor(deps: AgentDeps, state: AccountState, p: PriceReading) {
   const sellHbar = hbarValueUsdc > usdc;
   const fullIn = sellHbar ? (gapUsdc * 10n ** BigInt(HBAR_DECIMALS)) / p.pool.usdcPerHbar : gapUsdc;
   const sellToken = sellHbar ? HBAR : deps.usdc;
-  const oracleUsdc = (p.oracle.answer * 10n ** BigInt(USDC_DECIMALS)) / 10n ** BigInt(ORACLE_DECIMALS);
-  const poolVsOracleBps = oracleUsdc === 0n ? 0 : Number(((p.pool.usdcPerHbar - oracleUsdc) * 10_000n) / oracleUsdc);
+  const oracleUsdc = p.oracle ? (p.oracle.answer * 10n ** BigInt(USDC_DECIMALS)) / 10n ** BigInt(ORACLE_DECIMALS) : null;
+  const poolVsOracleBps =
+    oracleUsdc === null || oracleUsdc === 0n ? null : Number(((p.pool.usdcPerHbar - oracleUsdc) * 10_000n) / oracleUsdc);
   return {
     time: new Date(p.pool.time * 1000).toISOString(),
     units: {
@@ -234,9 +252,11 @@ function readingsFor(deps: AgentDeps, state: AccountState, p: PriceReading) {
       poolUsdcPerHbar: poolPriceText(p.pool),
       poolSamples: p.samples.map((s) => ({ time: new Date(s.time * 1000).toISOString(), usdcPerHbar: poolPriceText(s) })),
       poolMovePercent: (poolMoveBps(p.samples) / 100).toFixed(2),
-      oracleUsdPerHbar: formatUnits(p.oracle.answer, ORACLE_DECIMALS),
-      oracleUpdatedAt: new Date(Number(p.oracle.updatedAt) * 1000).toISOString(),
-      poolVsOraclePercent: (poolVsOracleBps / 100).toFixed(2),
+      // The oracle is context only: a failed read is shown as null with its error, and the tick goes on.
+      oracleUsdPerHbar: p.oracle ? formatUnits(p.oracle.answer, ORACLE_DECIMALS) : null,
+      oracleUpdatedAt: p.oracle ? new Date(Number(p.oracle.updatedAt) * 1000).toISOString() : null,
+      ...(p.oracleError !== undefined ? { oracleError: p.oracleError } : {}),
+      poolVsOraclePercent: poolVsOracleBps === null ? null : (poolVsOracleBps / 100).toFixed(2),
     },
   };
 }
@@ -250,6 +270,7 @@ export async function tick(deps: AgentDeps): Promise<TickResult> {
   const me = state.agents.find((a) => a.id === deps.agentId);
   if (!me || !me.active) return { kind: "waiting", why: `agent ${deps.agentId} is not active on chain` };
 
+  if (p.oracleError !== undefined) deps.log(`oracle unavailable: ${p.oracleError}`);
   const readings = readingsFor(deps, state, p);
   const decision: Decision = await deps.decider.decide(readings);
   if (decision.kind === "hold") {

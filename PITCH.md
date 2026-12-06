@@ -32,8 +32,8 @@ All on Hedera testnet. Waits are real and are cut in the edit. Commands are from
 | 2:30 to 3:00 | Deposit of a few HBAR, second `agent once`, HashScan commit and reveal pages | "Now I deposit a few HBAR. The agent rebalances by itself, inside its limit. On HashScan the commit carries one hash. The reveal carries the action. The agent has moved to its next key." |
 | 3:00 to 3:25 | `bun run names/src/resolve.ts` before and after, two address lines | "Here is the agent's ENS name before and after that trade. A different key address each time. The gateway reads the chain, so no app changed and no ENS transaction was sent." |
 | 3:25 to 3:55 | `bun run cli/src/index.ts attack replay`, then the forced swap with `once --force` | "Now the attacks. We replay an old reveal: it reverts with BadIndex `[fill after testnet run]`, because that key is retired. Then a forced swap into SAUCE, a token with no rule. The contract refuses it, and still retires the key. A refused action still costs the attacker the key." |
-| 3:55 to 4:15 | HashScan audit topic `0.0.n` `[fill after testnet run]` | "Every finished action is one Hedera Consensus Service message with the agent's reason, so the decision trail is public and ordered." |
-| 4:15 to 4:30 | Deployed addresses table | "What is real: the contract, the swaps, the audit topic and the ENS name are live on Hedera testnet and Sepolia. Account `[fill after testnet run]`, live UI `[fill after testnet run]`. The signatures are ECDSA, so our claim is narrow: no key is reused. Rotor." |
+| 3:55 to 4:15 | HashScan audit topic `0.0.11764423` | "Every finished action is one Hedera Consensus Service message with the agent's reason, so the decision trail is public and ordered." |
+| 4:15 to 4:30 | Deployed addresses table | "What is real: the contract, the swaps, the audit topic and the ENS name are live on Hedera testnet and Sepolia. Account `0.0.11764413`, live UI `[fill after testnet run]`. The signatures are ECDSA, so our claim is narrow: no key is reused. Rotor." |
 
 ## 5. Why it qualifies
 

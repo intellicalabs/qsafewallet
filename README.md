@@ -138,8 +138,9 @@ A video of five minutes or less, all on Hedera testnet, plus the live UI link. W
 
 | Item | Value |
 |---|---|
-| Account (Hedera testnet) | TBD |
-| Audit topic | TBD |
+| Account (Hedera testnet) | `0x908a3861e75c88ea5390d3e14c0f08f8f17011e5`, Hedera id `0.0.11764413` ([HashScan](https://hashscan.io/testnet/contract/0.0.11764413)) |
+| Audit topic | `0.0.11764423` ([HashScan](https://hashscan.io/testnet/topic/0.0.11764423)) |
+| Fee wallet | `0x02879244F780bA6b416f34559d1E4d2A74275908`, Hedera id `0.0.11764390` |
 | ENS name | TBD |
 | Live UI | TBD |
 
@@ -167,7 +168,7 @@ Hedera's node signatures, the admin keys of any token held, the exchange, the fe
 - **Exchange path unproven.** No contract has been seen calling SaucerSwap. The account to router path is unproven until swaps run on testnet. Fallback: a small constant price pool of our own.
 - **Name inheritance.** That the ENSv2 Universal Resolver passes a full subname to the parent's resolver is inferred from the docs. Fallback: register `owner` and each agent as real subnames.
 - **Storage.** Commits are never deleted, so anyone can fill storage. Out of the MVP.
-- **Gas cost.** A token sale costs about 2.7 HBAR in gas. The faucet gives 100 HBAR per address per day.
+- **Gas cost.** Fees are charged on gas used at 169 tinybars per gas. The deploy cost 3.79 HBAR. The fee wallet must hold more than about 7.1 HBAR, because the relay refuses a reveal unless the balance covers its full gas limit.
 - **Relay limits.** The public relay's rate limits are not published.
 - **One store per seed.** A seed used from two stores at once is bounded by the salt: at worst one of the two signed actions lands.
 - **Testnet only.** The UI keeps the owner's seed and a fee payer key in browser storage. This is a demonstration build for testnet only. Testnet pool prices bear no relation to market prices.

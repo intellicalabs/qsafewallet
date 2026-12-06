@@ -8,3 +8,4 @@ contracts/lib/
 dist/
 names/out/
 names/cache/
+ui/site/

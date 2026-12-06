@@ -14,6 +14,9 @@ export class DecideError extends Error {
   }
 }
 
+/** What the tick asks for a decision; `Decider` is the production one. */
+export type DecisionSource = { decide(readings: unknown): Promise<Decision> };
+
 export type TokenChoice = { symbol: string; address: Address; decimals: number };
 
 function tools(tokens: TokenChoice[]): Anthropic.Tool[] {
