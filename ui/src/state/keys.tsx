@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { bytesToHex, hexToBytes, type Address, type Hex } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { browserStore, deriveKey, ZERO_ACCOUNT, type SignerState, type Store } from "@rkw/core";
 import { useApp } from "./app";
 import { CHAIN_ID } from "../lib/config";
@@ -11,7 +11,7 @@ export class KeyImportError extends Error {
 
 const SEED = "seed";
 const OUTSTANDING = "outstanding";
-const FEE_PAYER = "key";
+const FEE_PAYER = "feePayer";
 
 export function parseKey32(input: string, what: string): Uint8Array {
   const t = input.trim().replace(/^0x/i, "");
@@ -34,8 +34,6 @@ type KeysCtx = {
   feePayer: FeePayer | null;
   importSeed(input: string, owner: SignerState): Promise<void>;
   forgetSeed(): Promise<void>;
-  importFeePayer(input: string): Promise<void>;
-  forgetFeePayer(): Promise<void>;
   reload(): Promise<void>;
 };
 
@@ -45,7 +43,6 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const { config } = useApp();
   const prefix = `rotor:${config.account.toLowerCase()}`;
   const ownerStore = useMemo(() => browserStore(`${prefix}:owner:`), [prefix]);
-  const feeStore = useMemo(() => browserStore(`${prefix}:feepayer:`), [prefix]);
 
   const [loaded, setLoaded] = useState(false);
   const [seedPresent, setSeedPresent] = useState(false);
@@ -53,15 +50,20 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const [feePayer, setFeePayer] = useState<FeePayer | null>(null);
 
   const reload = useCallback(async () => {
-    const [seed, out, fee] = await Promise.all([ownerStore.get(SEED), ownerStore.get(OUTSTANDING), feeStore.get(FEE_PAYER)]);
+    const [seed, out] = await Promise.all([ownerStore.get(SEED), ownerStore.get(OUTSTANDING)]);
     setSeedPresent(!!seed);
     setOutstanding(!!out);
-    if (fee) {
-      const key = bytesToHex(fee);
-      setFeePayer({ key, address: privateKeyToAccount(key).address });
-    } else setFeePayer(null);
+    // The wallet assigns its own fee wallet: generated once in this browser, never pasted.
+    let fee = await ownerStore.get(FEE_PAYER);
+    if (!fee) {
+      await ownerStore.set(FEE_PAYER, hexToBytes(generatePrivateKey()));
+      fee = await ownerStore.get(FEE_PAYER);
+    }
+    if (!fee || fee.length !== 32) throw new KeyImportError("The fee wallet key in this browser is unreadable.");
+    const key = bytesToHex(fee);
+    setFeePayer({ key, address: privateKeyToAccount(key).address });
     setLoaded(true);
-  }, [ownerStore, feeStore]);
+  }, [ownerStore]);
 
   useEffect(() => {
     void reload();
@@ -88,26 +90,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     await reload();
   }, [ownerStore, reload]);
 
-  const importFeePayer = useCallback(
-    async (input: string) => {
-      const key = parseKey32(input, "The fee payer key");
-      try {
-        privateKeyToAccount(bytesToHex(key));
-      } catch {
-        throw new KeyImportError("The fee payer key is not a valid secp256k1 private key.");
-      }
-      await feeStore.set(FEE_PAYER, key);
-      await reload();
-    },
-    [feeStore, reload],
-  );
-
-  const forgetFeePayer = useCallback(async () => {
-    await feeStore.delete(FEE_PAYER);
-    await reload();
-  }, [feeStore, reload]);
-
-  const value: KeysCtx = { loaded, ownerStore, seedPresent, outstanding, feePayer, importSeed, forgetSeed, importFeePayer, forgetFeePayer, reload };
+  const value: KeysCtx = { loaded, ownerStore, seedPresent, outstanding, feePayer, importSeed, forgetSeed, reload };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

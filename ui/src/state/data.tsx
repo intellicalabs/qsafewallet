@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { HBAR, hederaTestnet as net, quote, readAccount, readHistory, type AccountState, type HistoryItem } from "@rkw/core";
 import { useApp } from "./app";
 import { useKeys } from "./keys";
-import { AUDIT_POLL_MS, POLL_MS } from "../lib/config";
+import { AUDIT_POLL_MS, FEE_POLL_MS, POLL_MS } from "../lib/config";
 import { BALANCE_TOKENS } from "../lib/tokens";
 import { errText } from "../lib/format";
 import { readAudit, type AuditEntry } from "../lib/mirror";
@@ -42,11 +42,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (inFlight.current) return;
     inFlight.current = true;
     try {
-      const [a, h, p, f] = await Promise.allSettled([
+      const [a, h, p] = await Promise.allSettled([
         readAccount(hedera, config.account, BALANCE_TOKENS),
         readHistory(config.mirrorUrl, config.account),
         quote(hedera, HBAR, net.usdc, ONE_HBAR),
-        feeAddr ? hedera.getBalance({ address: feeAddr }) : Promise.resolve(null),
       ]);
       const next: Errors = {};
       if (a.status === "fulfilled") setAccount(a.value);
@@ -55,14 +54,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       else next.history = errText(h.reason);
       if (p.status === "fulfilled") setHbarPrice(p.value);
       else next.price = errText(p.reason);
-      if (f.status === "fulfilled") setFeePayerWei(f.value);
-      else next.feePayer = errText(f.reason);
-      setErrors((prev) => ({ ...next, audit: prev.audit }));
+      setErrors((prev) => ({ ...next, audit: prev.audit, feePayer: prev.feePayer }));
       if (a.status === "fulfilled") setUpdatedAt(Date.now());
     } finally {
       inFlight.current = false;
     }
-  }, [hedera, config.account, config.mirrorUrl, feeAddr]);
+  }, [hedera, config.account, config.mirrorUrl]);
 
   useEffect(() => {
     let stopped = false;
@@ -77,6 +74,31 @@ export function DataProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer);
     };
   }, [tick]);
+
+  // The fee wallet balance is polled faster, so funding it shows up at once.
+  useEffect(() => {
+    setFeePayerWei(null);
+    if (!feeAddr) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const loop = async () => {
+      try {
+        const wei = await hedera.getBalance({ address: feeAddr });
+        if (!stopped) {
+          setFeePayerWei(wei);
+          setErrors((prev) => ({ ...prev, feePayer: undefined }));
+        }
+      } catch (e) {
+        if (!stopped) setErrors((prev) => ({ ...prev, feePayer: errText(e) }));
+      }
+      if (!stopped) timer = setTimeout(loop, FEE_POLL_MS);
+    };
+    void loop();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [hedera, feeAddr]);
 
   useEffect(() => {
     const topic = config.auditTopicId;

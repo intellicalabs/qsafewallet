@@ -3,7 +3,7 @@ import { loadConfig, type Config } from "./lib/config";
 import { errText } from "./lib/format";
 import { AppProvider } from "./state/app";
 import { KeysProvider, useKeys } from "./state/keys";
-import { DataProvider } from "./state/data";
+import { DataProvider, useData } from "./state/data";
 import { ActionProvider } from "./state/actions";
 import { useRoute, type Route } from "./state/router";
 import { Banners, Sidebar, Toasts, Topbar, useDrawer } from "./components/Shell";
@@ -56,7 +56,10 @@ function Shell() {
     viewRef.current?.focus({ preventScroll: true });
   }, [route]);
 
-  const needsSetup = keys.loaded && (!keys.seedPresent || !keys.feePayer) && !skipped && route !== "settings";
+  const { feePayerWei } = useData();
+  const ready = keys.seedPresent && feePayerWei !== null && feePayerWei > 0n;
+  // While the balance is unknown the setup screen is held back, so a funded wallet does not flash it.
+  const needsSetup = keys.loaded && feePayerWei !== null && !ready && !skipped && route !== "settings";
 
   return (
     <div className="app">
@@ -68,6 +71,7 @@ function Shell() {
           <Banners />
           {needsSetup ? (
             <Setup
+              onDone={() => setSkipped(true)}
               onSkip={() => {
                 sessionStorage.setItem(SKIP_KEY, "1");
                 setSkipped(true);

@@ -125,7 +125,7 @@ export function ActionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const makeSigner = useCallback(() => {
-    if (!keys.feePayer) throw new ActionBlockedError("Import a fee payer key in Settings first.");
+    if (!keys.feePayer) throw new ActionBlockedError("The fee wallet is not ready yet.");
     if (!keys.seedPresent) throw new ActionBlockedError("Import the owner seed in Settings first.");
     return createSigner({
       store: keys.ownerStore,
@@ -227,8 +227,10 @@ export function ActionProvider({ children }: { children: ReactNode }) {
     ? { ok: false, reason: "Loading keys." }
     : !keys.seedPresent
       ? { ok: false, reason: "Import the owner seed in Settings to sign." }
-      : !keys.feePayer
-        ? { ok: false, reason: "Import a fee payer key in Settings to sign." }
+      : !keys.feePayer || data.feePayerWei === null
+        ? { ok: false, reason: "Reading the fee wallet balance." }
+        : data.feePayerWei === 0n
+          ? { ok: false, reason: "Fund the fee wallet in Settings to sign." }
         : compromised
           ? { ok: false, reason: "Signing has stopped: the owner's key was used by someone else." }
           : running || keys.outstanding

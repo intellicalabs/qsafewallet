@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { formatUnits } from "viem";
 import { hederaTestnet as net } from "@rkw/core";
 import { useApp } from "../state/app";
 import { useData } from "../state/data";
 import { useKeys } from "../state/keys";
 import { useActions } from "../state/actions";
-import { hashscan } from "../lib/config";
+import { FAUCET_URL, FEE_LOW_WEI, hashscan } from "../lib/config";
 import { keyNo, signerName } from "../lib/describe";
-import { errText, shortAddr } from "../lib/format";
-import { CopyBtn, ExtLink, Note } from "../components/ui";
+import { errText, fmtAmount, shortAddr } from "../lib/format";
+import { Avatar, CopyBtn, ExtLink, Note, Sk } from "../components/ui";
 import { Ic } from "../components/Icons";
 
 export function TestnetNotice() {
@@ -16,7 +15,7 @@ export function TestnetNotice() {
     <div className="note note-warn" style={{ marginBottom: 16 }}>
       <Ic name="alert" size={16} />
       <span>
-        This is a demonstration build for Hedera testnet. The owner seed and the fee payer key are kept unencrypted in this browser's storage.
+        This is a demonstration build for Hedera testnet. The owner seed and the fee wallet key are kept unencrypted in this browser's storage.
         Do not use it with real funds.
       </span>
     </div>
@@ -100,70 +99,55 @@ export function SeedImport() {
   );
 }
 
-export function FeePayerImport() {
+/** The fee wallet is generated in this browser. The user only funds it. */
+export function FeeWallet({ compact = false }: { compact?: boolean }) {
   const keys = useKeys();
-  const { feePayerWei } = useData();
-  const [value, setValue] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  if (keys.feePayer)
-    return (
-      <div className="keyrow">
-        <span className="keyrow-ok">
-          <Ic name="check" size={16} />
-          <span className="num">{shortAddr(keys.feePayer.address)}</span>
-          {feePayerWei !== null && <span className="mut">{Number(formatUnits(feePayerWei, 18)).toFixed(2)} HBAR</span>}
-          <CopyBtn text={keys.feePayer.address} label="Copy fee payer address" />
-          <ExtLink href={hashscan.account(keys.feePayer.address)} />
-        </span>
-        <button
-          className="btn btn-s btn-sm"
-          onClick={async () => {
-            if (!window.confirm("Remove the fee payer key from this browser?")) return;
-            await keys.forgetFeePayer();
-          }}
-        >
-          Remove
-        </button>
-      </div>
-    );
-
+  const { feePayerWei, errors } = useData();
+  if (!keys.feePayer) return <Sk w={200} />;
+  const addr = keys.feePayer.address;
+  const funded = feePayerWei !== null && feePayerWei > 0n;
+  const low = feePayerWei !== null && feePayerWei < FEE_LOW_WEI;
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setError(null);
-        try {
-          await keys.importFeePayer(value);
-          setValue("");
-        } catch (err) {
-          setError(errText(err));
-        }
-      }}
-    >
-      <div className="field">
-        <label htmlFor="fee">Fee payer key</label>
-        <input
-          className="inp"
-          id="fee"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="0x… ECDSA private key"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          aria-invalid={!!error}
-        />
-        {error ? (
-          <span className="err">{error}</span>
-        ) : (
-          <span className="hint">A funded ECDSA account on Hedera testnet. It pays for every commit and reveal and has no authority over the wallet.</span>
-        )}
+    <div className="feew">
+      <div className="feew-addr">
+        <Avatar seed={addr} size={32} />
+        <span className="num">{addr}</span>
+        <CopyBtn text={addr} label="Copy fee wallet address" />
+        <ExtLink href={hashscan.account(addr)} />
       </div>
-      <button className="btn btn-p btn-sm" disabled={!value.trim()}>
-        Import key
-      </button>
-    </form>
+      <div className="feew-bal">
+        <span className="mut">Balance</span>
+        <b className="num">{feePayerWei === null ? <Sk w={80} /> : `${fmtAmount(feePayerWei, 18, 4)} HBAR`}</b>
+        {feePayerWei !== null &&
+          (funded ? (
+            <span className="st st-Executed">
+              <Ic name="check" size={14} /> Received
+            </span>
+          ) : (
+            <span className="st st-Waiting">
+              <span className="spin" /> Waiting for funds
+            </span>
+          ))}
+      </div>
+      {errors.feePayer && <Note tone="err">Cannot read the balance: {errors.feePayer}</Note>}
+      {funded && low && !compact && <Note tone="warn">The balance is low. A swap costs up to about 3 HBAR in gas; top up before it runs out.</Note>}
+      {(!funded || (low && !compact)) && (
+        <div className="topup">
+          <b>Top up</b>
+          <ol>
+            <li>Copy the address above.</li>
+            <li>
+              Open the{" "}
+              <a className="link" href={FAUCET_URL} target="_blank" rel="noopener noreferrer">
+                Hedera testnet faucet
+              </a>{" "}
+              and paste it. The faucet gives 100 HBAR per address per day.
+            </li>
+            <li>This page notices the funds within 3 seconds.</li>
+          </ol>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -210,10 +194,10 @@ export function Settings() {
         </div>
         <div className="set">
           <div>
-            <h3>Fee payer</h3>
-            <p>Sends the commit and reveal transactions.</p>
+            <h3>Fee wallet</h3>
+            <p>Made by this browser. It pays the gas for every commit and reveal and has no authority over the wallet.</p>
           </div>
-          <FeePayerImport />
+          <FeeWallet />
         </div>
         <div className="set">
           <div>
@@ -300,18 +284,20 @@ export function Settings() {
   );
 }
 
-/** First run: shown until both keys are imported, or the visitor chooses to look around read only. */
-export function Setup({ onSkip }: { onSkip(): void }) {
+/** First run: import the owner seed and fund the fee wallet this browser made. */
+export function Setup({ onDone, onSkip }: { onDone(): void; onSkip(): void }) {
   const keys = useKeys();
   const { config } = useApp();
+  const { feePayerWei } = useData();
+  const funded = feePayerWei !== null && feePayerWei > 0n;
   return (
     <div className="setup">
       <div className="ph">
         <div>
           <h2>Set up this browser</h2>
           <p>
-            Import the owner seed of {config.ensName ?? shortAddr(config.account)} and a fee payer key to sign actions here. Balances, agents and
-            history are visible without them.
+            Import the owner seed of {config.ensName ?? shortAddr(config.account)}, then fund the fee wallet this browser made for you. Balances,
+            agents and history are visible without either.
           </p>
         </div>
       </div>
@@ -329,16 +315,19 @@ export function Setup({ onSkip }: { onSkip(): void }) {
         <div className="set">
           <div>
             <h3>
-              <span className={`setup-n ${keys.feePayer ? "done" : ""}`}>{keys.feePayer ? <Ic name="check" size={14} /> : 2}</span> Fee payer
+              <span className={`setup-n ${funded ? "done" : ""}`}>{funded ? <Ic name="check" size={14} /> : 2}</span> Fee wallet
             </h3>
-            <p>Pays gas. Holds no authority over the wallet.</p>
+            <p>Pays the gas. Send it testnet HBAR from the faucet.</p>
           </div>
-          <FeePayerImport />
+          <FeeWallet />
         </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
         <button className="btn btn-s" onClick={onSkip}>
           View read only
+        </button>
+        <button className="btn btn-p" disabled={!funded || !keys.seedPresent} title={!funded ? "Waiting for the fee wallet to be funded" : undefined} onClick={onDone}>
+          Continue
         </button>
       </div>
     </div>

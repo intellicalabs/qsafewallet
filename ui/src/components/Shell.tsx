@@ -124,9 +124,14 @@ export function Topbar({ route, onMenu }: { route: Route; onMenu(): void }) {
           <i />
           <span>{stale ? "Chain unreachable" : updatedAt ? "Synced with Hedera" : "Connecting"}</span>
         </div>
-        {feePayer && fee !== null && fee < 5 && (
-          <a className="chip chip-warn" href={href("settings")} title={`Fee payer ${feePayer.address}`}>
-            Fee payer low: {fee.toFixed(2)} HBAR
+        {feePayer && (
+          <a
+            className={`chip ${fee === null ? "chip-net" : fee === 0 ? "chip-warn" : fee < 5 ? "chip-warn" : "chip-net"} feechip`}
+            href={href("settings")}
+            title={`Fee wallet ${feePayer.address}. It pays the gas.`}
+          >
+            <Ic name="key" size={14} />
+            {fee === null ? "Fee wallet" : fee === 0 ? "Fee wallet empty" : `Fee ${fee.toFixed(2)} HBAR`}
           </a>
         )}
         {account ? (

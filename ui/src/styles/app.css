@@ -44,3 +44,14 @@ button.tx-h{cursor:pointer;color:inherit;font:inherit}
 .cfg-card h2{margin:0 0 8px;font-size:22px}
 
 @media (max-width:640px){.lookup{grid-template-columns:1fr}.banner{flex-wrap:wrap}}
+
+/* Fee wallet: generated in the browser, funded from the faucet. */
+.feew{display:grid;gap:12px}
+.feew-addr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.feew-addr .num{white-space:normal;overflow-wrap:anywhere}
+.feew-bal{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feew-bal b{font-size:18px}
+.topup{padding:12px 14px;border:1px dashed var(--line);border-radius:var(--rs);font-size:14px}
+.topup ol{margin:6px 0 0;padding-left:18px;color:var(--mut)}
+.feechip{text-decoration:none}
+@media (max-width:640px){.feechip{display:none}}

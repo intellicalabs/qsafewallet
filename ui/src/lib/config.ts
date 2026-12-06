@@ -59,6 +59,10 @@ export function loadConfig(): Config {
 
 export const CHAIN_ID = 296;
 export const POLL_MS = 5_000;
+export const FEE_POLL_MS = 3_000;
+/** Below this the fee wallet shows a low balance warning. A token sale costs about 2.7 HBAR. */
+export const FEE_LOW_WEI = 5n * 10n ** 18n;
+export const FAUCET_URL = "https://portal.hedera.com/faucet";
 export const ENS_POLL_MS = 15_000;
 export const AUDIT_POLL_MS = 30_000;
 
