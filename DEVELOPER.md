@@ -79,3 +79,39 @@ Tinybars everywhere: contract state, every `Action`, balances, limits, CLI argum
 7. Agent: `agent/src/decide.ts` exposes only `swap` and `hold` to the model. Leave it so unless the spec says otherwise.
 8. Tests: a Foundry test in `contracts/test/`, a case in `packages/core/test/core.test.ts`, a step in `cli/test/e2e.local.ts`.
 9. Update `SPEC.md` sections 4.2 and 4.4 and the table in `CONTEXT.md`.
+
+## Docker and Dokploy
+
+One command builds the images, starts the site and the gateway, waits for health and smoke tests them:
+
+```
+make
+```
+
+`make` is `make deploy-test`. It prints a pass or fail table and the local URLs, and exits non zero with the failing service's last log lines. `make logs` follows the logs, `make down` stops everything. Files: `Dockerfile` (targets `web`, `gateway`, `agent`), `docker-compose.yml`, `.dockerignore`, `docker/deploy-test.sh`.
+
+Compose reads values from the shell or from `.env` next to the compose file. The local test fills a missing `GATEWAY_SIGNER_KEY` with a throwaway key, and a missing `RESOLVER_ADDRESS`, `ACCOUNT` or `ENS_NAME` with a placeholder. It says so and writes nothing to `.env`.
+
+| Service | Container port | Host port variable | Domain in Dokploy |
+|---|---|---|---|
+| `web` | 8080 | `WEB_PORT` (default 8080) | the site domain, for example `qsafewallet.example`. Landing at `/`, app at `/app/`, health at `/healthz` |
+| `gateway` | 8787 | `GATEWAY_PORT` (default 8787) | the gateway domain, for example `gateway.qsafewallet.example`. Its HTTPS URL is the one the ENS resolver holds |
+| `agent` | none | none | none |
+
+Variables to set in Dokploy, names only:
+
+- Site build args (public, baked into the static site): `ACCOUNT`, `RPC_URL`, `MIRROR_URL`, `ENS_NAME`, `AUDIT_TOPIC_ID`, `SEPOLIA_RPC_URL`. A change needs a rebuild of `web`.
+- Gateway runtime: `ACCOUNT`, `RPC_URL`, `ENS_NAME`, `RESOLVER_ADDRESS`, `GATEWAY_SIGNER_KEY` (secret).
+- Agent runtime: `ACCOUNT`, `RPC_URL`, `MIRROR_URL`, `AGENT_ID`, `AGENT_TICK_SECONDS`, `SLIPPAGE_BPS`, `FEE_PAYER_KEY` (secret), `LLM_API_KEY` (secret), `LLM_MODEL`, `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY` (secret), `AUDIT_TOPIC_ID`, `ENS_NAME`, `SEPOLIA_RPC_URL`, optional `AGENT_DATA` and `AGENT_SEED_FILE`.
+- Optional: `WEB_PORT`, `GATEWAY_PORT`, `IMAGE_TAG`.
+
+Secrets reach only the service that uses them, as runtime environment. None is a build arg, so none is in an image layer. Behind the Dokploy proxy, route each domain to the service name and container port above; the host ports are then optional.
+
+The agent sits behind the compose profile `agent` and does not start by default. Its seed file lives in `/data` inside the container: the named volume `agent-data` by default, or a host directory given by `AGENT_DATA`. The file name is `AGENT_SEED_FILE` (default `agent.seed.json`); the host `SEED_PATH` of `.env` is not used. Enroll once, then run:
+
+```
+docker compose --profile agent run --rm agent enroll
+docker compose --profile agent up -d agent
+```
+
+In Dokploy, add `--profile agent` to the compose command, or set `COMPOSE_PROFILES=agent`.
