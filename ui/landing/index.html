@@ -53,7 +53,7 @@
   --shadow-1: 0 1px 0 rgba(27, 25, 21, 0.04), 0 8px 24px -12px rgba(27, 25, 21, 0.12);
   --shadow-2: 0 1px 0 rgba(27, 25, 21, 0.05), 0 24px 60px -24px rgba(27, 25, 21, 0.22);
   --measure: 62ch;
-  --page: 1120px;
+  --page: 1440px;
 }
 /* This page only: a darker muted ink for text contrast on beige */
 :root { --muted: #6a6358; color-scheme: light; }
@@ -63,7 +63,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.6 var(--font-ui); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
-.wrap { max-width: var(--page); margin: 0 auto; padding-left: max(5vw, 20px); padding-right: max(5vw, 20px); }
+.wrap { max-width: var(--page); margin: 0 auto; padding-left: clamp(20px, 4vw, 48px); padding-right: clamp(20px, 4vw, 48px); }
 .band { padding-block: clamp(var(--space-8), 9vw, 144px); }
 .rule { border-top: 1px solid var(--line); }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; letter-spacing: -0.015em; text-wrap: balance; }
@@ -100,6 +100,9 @@ p { margin: 0; }
 .hero .app { grid-area: app; align-self: center; }
 .under { margin-top: clamp(56px, 7vw, 104px); padding-top: clamp(40px, 5vw, 64px); border-top: 1px solid var(--line); }
 .under h2 { font-size: clamp(32px, 3.4vw, 46px); margin-bottom: clamp(24px, 3vw, 36px); }
+/* The wider page column lets the infographics use the width. */
+body .qs-ko { max-width: none; }
+body .qs-nl, body .qs-ex, body .qs-pw { max-width: 1040px; }
 
 /* App Home screen, after ui/mock Home */
 .app { width: 100%; max-width: 480px; justify-self: end; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow-2); padding: 18px clamp(20px, 2.4vw, 28px) 26px; }

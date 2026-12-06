@@ -13,3 +13,4 @@ agent/test/.tick-local/
 agent/audit-*.jsonl
 research_notes/
 reports/
+*.recovery.json
