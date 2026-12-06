@@ -81,7 +81,7 @@ async function main(): Promise<void> {
   console.log(`https://sepolia.etherscan.io/address/${resolver}`);
   console.log("\nNext:");
   console.log(`  1. Set RESOLVER_ADDRESS=${resolver} for the gateway and restart it.`);
-  console.log(`  2. In https://sepolia.app.ens.domains/ open the name, and set its resolver to ${resolver}.`);
+  console.log(`  2. Set the name's resolver: RESOLVER_ADDRESS=${resolver} bun run names/script/set-resolver.ts`);
 }
 
 if (import.meta.main) {
