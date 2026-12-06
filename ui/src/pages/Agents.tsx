@@ -1,163 +1,198 @@
 import type { Rule, SignerState } from "@rkw/core";
-import { useApp } from "../state/app";
 import { useData, useNow } from "../state/data";
 import { useActions } from "../state/actions";
-import { useEns } from "../state/ens";
-import { keyNo, signerName } from "../lib/describe";
-import { fmtToken, sameAddr, tokenMeta } from "../lib/tokens";
-import { fmtAmount, fmtDuration, shortAddr } from "../lib/format";
-import { Avatar, Bar, Note, Sk, TokIcon } from "../components/ui";
+import { useNames } from "../state/names";
+import { useLines } from "../state/lines";
+import { agentHref, href } from "../state/router";
+import { fmtToken } from "../lib/tokens";
+import { shortAddr } from "../lib/format";
+import { pastApprovals } from "../lib/words";
+import { Avatar, ByDay, CopyBtn, HistoryUnavailable } from "../components/ui";
 import { Ic } from "../components/Icons";
-import { nextAgentId } from "../components/TxFlow";
+import { WaitCard } from "./Approvals";
 
 const WINDOW = 86_400n;
 
 /** The total in effect: the stored amount while the window is open, otherwise zero (SPEC section 4.3). */
-export function spentInEffect(agent: SignerState, token: string, nowSec: bigint): { amount: bigint; resetsAt: bigint | null } {
+export function spentInEffect(agent: SignerState, token: string, nowSec: bigint): bigint {
   const s = agent.spent?.find((x) => x.token.toLowerCase() === token.toLowerCase());
-  if (!s || nowSec >= s.windowStart + WINDOW) return { amount: 0n, resetsAt: null };
-  return { amount: s.amount, resetsAt: s.windowStart + WINDOW };
+  if (!s || nowSec >= s.windowStart + WINDOW) return 0n;
+  return s.amount;
 }
 
-export function Agents() {
-  const { config } = useApp();
-  const { account, errors } = useData();
-  const { openFlow, canSign } = useActions();
-  const agents = account?.agents ?? [];
-  const active = agents.filter((a) => a.active);
-  const removed = agents.filter((a) => !a.active);
-  const names = config.ensName ? active.map((a) => signerName(a.id, config.ensName)) : [];
-  const ens = useEns(names, ["description"]);
-  const next = nextAgentId(agents.map((a) => a.id));
-
+function LiveKey({ k }: { k: string }) {
   return (
     <>
-      <div className="ph">
-        <div>
-          <h2>Agents</h2>
-          <p>
-            Each agent trades between two tokens inside limits the contract enforces. A swap over the per action limit waits for you. A refused
-            action still retires the agent's key.
-          </p>
-        </div>
-      </div>
-      {errors.account && (
-        <div style={{ marginBottom: 16 }}>
-          <Note tone="err">Agents may be stale: {errors.account}</Note>
-        </div>
-      )}
-      {!account ? (
-        <div className="agents">
-          <div className="card" style={{ padding: 22, minHeight: 280 }}>
-            <Sk w="60%" />
-          </div>
-        </div>
-      ) : (
-        <div className="agents">
-          {active.map((a) => {
-            const name = signerName(a.id, config.ensName);
-            return <AgentCard key={a.id} agent={a} name={name} rec={config.ensName ? ens[name] : undefined} />;
-          })}
-          <button className="addcard" disabled={!canSign.ok} title={canSign.ok ? undefined : canSign.reason} onClick={() => openFlow({ kind: "addAgent" })}>
-            <span className="plus">
-              <Ic name="plus" size={22} />
-            </span>
-            <b style={{ color: "var(--ink)" }}>Add agent {next}</b>
-            <span>Run agent enroll with AGENT_ID={next}, then give it an HBAR rule and a token rule.</span>
-          </button>
-        </div>
-      )}
-      {removed.length > 0 && (
-        <>
-          <h3 className="sec-t" style={{ marginTop: 28 }}>
-            Removed
-          </h3>
-          <div className="card">
-            <ul className="list">
-              {removed.map((a) => (
-                <li className="li" key={a.id}>
-                  <span className="tx-ic">
-                    <Ic name="minus" size={18} />
-                  </span>
-                  <div className="li-main">
-                    <div className="li-t">Agent {a.id}</div>
-                    <div className="li-s">
-                      {signerName(a.id, config.ensName)}, stopped at {keyNo(a.index)}. The id is never reused.
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </>
-      )}
+      <span className="mono">{shortAddr(k)}</span>
+      <CopyBtn text={k} />
+      <span className="hint">Changes after every action</span>
     </>
   );
 }
 
-function AgentCard({ agent, name, rec }: { agent: SignerState; name: string; rec?: { address: string | null; texts: Record<string, string | null>; error?: string } }) {
+export function Agents() {
+  const { account } = useData();
   const { openFlow, canSign } = useActions();
-  const now = BigInt(Math.floor(useNow(5000) / 1000));
-  const label = rec?.texts.description || `Agent ${agent.id}`;
+  const name = useNames();
+  const agents = account?.agents ?? [];
   return (
-    <article className="card">
-      <div className="ag-h">
-        <Avatar seed={agent.key} size={40} />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <h3>{label}</h3>
-          <div className="li-s" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {name}
-          </div>
-        </div>
-        <span className="chip chip-net num">{keyNo(agent.index)}</span>
+    <>
+      <div className="ph">
+        <h1>Agents</h1>
+        <p>Each agent trades inside limits you set. Every key below changes after every action.</p>
       </div>
-      {(agent.rules ?? []).map((r) => (
-        <RuleView key={r.token} rule={r} agent={agent} now={now} />
-      ))}
-      <div className="ag-f">
-        <span className="li-s num" title={agent.key}>
-          {shortAddr(agent.key)}
-          {rec && !rec.error && rec.address && (sameAddr(rec.address, agent.key) ? " · name current" : " · name lags")}
-        </span>
-        <button
-          className="btn btn-d btn-sm"
-          disabled={!canSign.ok}
-          title={canSign.ok ? undefined : canSign.reason}
-          onClick={() => openFlow({ kind: "review", action: { type: "removeAgent", id: agent.id } })}
-        >
-          Remove
+      <div className="panel ag-wrap">
+        <div className="ag">
+          <Avatar id={0} name="You" lg />
+          <div>
+            <h3>Your key</h3>
+            <div className="key">{account ? <LiveKey k={account.owner.key} /> : <span className="hint">Loading</span>}</div>
+          </div>
+          <span className="state">Live</span>
+        </div>
+        {agents.map((a) => (
+          <a key={a.id} className="ag" href={agentHref(a.id)}>
+            <Avatar id={a.id} name={name(a.id)} lg />
+            <div>
+              <h3>{name(a.id)}</h3>
+              <div className="key">
+                {a.active ? (
+                  <>
+                    <span className="mono">{shortAddr(a.key)}</span>
+                    <span className="hint">Changes after every action</span>
+                  </>
+                ) : (
+                  <span className="hint">Removed. It can no longer sign.</span>
+                )}
+              </div>
+            </div>
+            <span className={`state ${a.active ? "" : "off"}`}>
+              {a.active ? "Trading" : "Removed"}{" "}
+              <span className="chev">
+                <Ic name="chev" size={16} />
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+      <div className="acts">
+        <button className="btn btn-p" disabled={!canSign.ok || !account} onClick={() => openFlow({ kind: "addAgent" })}>
+          Add agent
         </button>
       </div>
-    </article>
+      {!canSign.ok && <p className="block">{canSign.reason}</p>}
+    </>
   );
 }
 
-function RuleView({ rule, agent, now }: { rule: Rule; agent: SignerState; now: bigint }) {
-  const m = tokenMeta(rule.token);
-  const { amount, resetsAt } = spentInEffect(agent, rule.token, now);
+function Limit({ rule, agent }: { rule: Rule; agent: SignerState }) {
+  const now = BigInt(Math.floor(useNow(30_000) / 1000));
+  const spent = spentInEffect(agent, rule.token, now);
+  const pct = rule.perDay === 0n ? (spent > 0n ? 100 : 0) : Math.min(100, Number((spent * 10_000n) / rule.perDay) / 100);
   return (
-    <div className="rule">
-      <div className="rule-t">
-        <TokIcon symbol={m.symbol} size={24} />
-        {m.symbol}
+    <div className="lim">
+      <p>
+        Up to {fmtToken(rule.perAction, rule.token)} per trade, {fmtToken(rule.perDay, rule.token)} per day.
+      </p>
+      <div className={`meter ${pct > 80 ? "hi" : ""}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Spent today">
+        <i style={{ width: `${pct}%` }} />
       </div>
-      <div className="rule-l">
-        <div>
-          <small>Per action</small>
-          <b className="num">{fmtToken(rule.perAction, rule.token)}</b>
-        </div>
-        <div>
-          <small>Per day</small>
-          <b className="num">{fmtToken(rule.perDay, rule.token)}</b>
-        </div>
-      </div>
-      <div className="spent">
-        <span>{resetsAt ? `Spent today, resets in ${fmtDuration(Number(resetsAt - now))}` : "Spent today"}</span>
+      <div className="sp">
+        <span>Spent today</span>
         <span className="num">
-          {fmtToken(amount, rule.token)} of {fmtAmount(rule.perDay, m.decimals)}
+          {fmtToken(spent, rule.token)} of {fmtToken(rule.perDay, rule.token)}
         </span>
       </div>
-      <Bar value={amount} max={rule.perDay} />
     </div>
+  );
+}
+
+export function AgentPage({ id }: { id: number }) {
+  const { account } = useData();
+  const { openFlow, canSign } = useActions();
+  const name = useNames();
+  const { list, failing } = useLines();
+  const a = account?.agents.find((x) => x.id === id);
+  const back = (
+    <a className="back" href={href("agents")}>
+      <Ic name="back" size={16} />
+      Agents
+    </a>
+  );
+  if (!account)
+    return (
+      <>
+        {back}
+        <div className="empty">Loading</div>
+      </>
+    );
+  if (!a)
+    return (
+      <>
+        {back}
+        <div className="empty">
+          <b>No such agent</b>
+          It may not have been added yet.
+        </div>
+      </>
+    );
+  const n = name(id);
+  const wait = account.pending.filter((p) => p.signerId === id);
+  const past = list ? pastApprovals(list).filter((l) => l.agentId === id) : [];
+  const acts = list ? list.filter((l) => l.item.signerId === id) : [];
+  return (
+    <>
+      {back}
+      <div className="ph" style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
+        <Avatar id={id} name={n} lg />
+        <div>
+          <h1>{n}</h1>
+          <div className="key">
+            {a.active ? (
+              <>
+                <span className="state">Trading</span>
+                <LiveKey k={a.key} />
+              </>
+            ) : (
+              <span className="state off">Removed</span>
+            )}
+          </div>
+        </div>
+      </div>
+      <section>
+        <div className="sec-h">
+          <h2>Limits</h2>
+        </div>
+        <div className="panel lims">
+          {(a.rules ?? []).map((r) => (
+            <Limit key={r.token} rule={r} agent={a} />
+          ))}
+        </div>
+      </section>
+      <section className="sec">
+        <div className="sec-h">
+          <h2>Approvals</h2>
+        </div>
+        {wait.map((p) => (
+          <WaitCard key={p.pendingId.toString()} p={p} />
+        ))}
+        {past.length > 0 && <ByDay list={past} name={name} />}
+        {!wait.length && !past.length && <div className="empty">{list === null ? `Nothing from ${n} waits for you.` : `${n} has not asked for an approval.`}</div>}
+      </section>
+      <section className="sec">
+        <div className="sec-h">
+          <h2>Actions</h2>
+        </div>
+        {list === null ? failing ? <HistoryUnavailable /> : <div className="empty">Loading</div> : acts.length ? <ByDay list={acts} name={name} /> : <div className="empty">No actions yet.</div>}
+      </section>
+      {a.active && (
+        <div className="danger-zone">
+          <p>Removing {n} stops it from trading. Its waiting approvals are cancelled.</p>
+          <button className="btn btn-d btn-s" disabled={!canSign.ok} onClick={() => openFlow({ kind: "review", action: { type: "removeAgent", id } })}>
+            Remove agent…
+          </button>
+        </div>
+      )}
+    </>
   );
 }

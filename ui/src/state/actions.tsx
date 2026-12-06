@@ -6,7 +6,8 @@ import { useKeys } from "./keys";
 import { useData } from "./data";
 import { feePayerWallet } from "../lib/clients";
 import { errText } from "../lib/format";
-import { actionTitle, keyNo, outcomeText } from "../lib/describe";
+import { keyNo } from "../lib/describe";
+import { actionDone, defaultName, plainReason } from "../lib/words";
 
 export class ActionBlockedError extends Error {
   override name = "ActionBlockedError";
@@ -36,7 +37,10 @@ export type Flow =
   | { kind: "send"; token?: Address }
   | { kind: "addAgent" }
   | { kind: "review"; action: Action }
-  | { kind: "progress" };
+  | { kind: "progress" }
+  | { kind: "receive" }
+  | { kind: "topup" }
+  | { kind: "item"; id: string };
 
 export type Toast = { id: number; text: string; bad?: boolean };
 
@@ -57,7 +61,7 @@ type ActionsCtx = {
 
 const Ctx = createContext<ActionsCtx | null>(null);
 
-const bannerKey = (account: string) => `rotor:${account.toLowerCase()}:banners`;
+const bannerKey = (account: string) => `qsafewallet:${account.toLowerCase()}:banners`;
 
 function loadBanners(account: string): Banner[] {
   try {
@@ -71,15 +75,19 @@ function loadBanners(account: string): Banner[] {
 /** Wording of SPEC section 9 for errors thrown by submit. */
 function explain(e: unknown): string {
   const hay = `${e instanceof Error ? e.name : ""} ${errText(e)}`;
-  if (/BadIndex/.test(hay)) return "That key is retired. Nothing moved.";
-  if (/SeedMismatch|seed_mismatch/.test(hay)) return "The owner seed in this browser does not match the owner's key on chain. Nothing was signed.";
-  if (/SignerRemoved|signer_removed/.test(hay)) return "The owner signer is not active. Nothing was signed.";
-  if (/OutstandingAction|outstanding_action/.test(hay)) return "Another action is still outstanding. One at a time.";
-  return errText(e);
+  if (/BadIndex/.test(hay)) return "That key was already used. Nothing moved.";
+  if (/SeedMismatch|seed_mismatch/.test(hay)) return "The seed on this device does not match this wallet. Nothing was signed.";
+  if (/SignerRemoved|signer_removed/.test(hay)) return "This wallet cannot sign right now. Nothing was signed.";
+  if (/OutstandingAction|outstanding_action/.test(hay)) return "Your last action is still finishing. Try again in a few seconds.";
+  if (/insufficient funds|gas/i.test(hay)) return "The fee wallet cannot pay for this. Top up first.";
+  return `Something went wrong: ${errText(e)}`;
 }
 
-const STALL_TEXT =
-  "The reveal has not landed within the wait. The signed action is public from this point; the wallet keeps sending it every 3 seconds.";
+const STALL_TEXT = "It was signed and qsafewallet keeps sending it. Nothing else can start until it finishes.";
+
+const NO_LOCKS = "Signing is off because this page is not served securely. Open the wallet over https or on localhost.";
+const BUSY = "Your last action is finishing. You can act again in a few seconds.";
+const STOPPED = "Signing has stopped because your key was used outside qsafewallet.";
 
 export function ActionProvider({ children }: { children: ReactNode }) {
   const { config, hedera } = useApp();
@@ -93,6 +101,8 @@ export function ActionProvider({ children }: { children: ReactNode }) {
   const runningRef = useRef(false);
   const resumeTried = useRef(false);
   const toastId = useRef(0);
+  const flowRef = useRef<Flow | null>(null);
+  flowRef.current = flow;
 
   useEffect(() => {
     localStorage.setItem(bannerKey(config.account), JSON.stringify(banners));
@@ -159,17 +169,17 @@ export function ActionProvider({ children }: { children: ReactNode }) {
       try {
         const receipt = await follow(p);
         setRun((r) => (r ? { ...r, step: "done", receipt: receipt ?? undefined } : r));
-        if (receipt) {
-          const title = action ? actionTitle(action) : "Outstanding action";
+        // The progress sheet says the result itself; a toast covers the case where it was closed.
+        if (receipt && flowRef.current?.kind !== "progress") {
           const bad = receipt.outcome !== "executed" && receipt.outcome !== "pending";
-          toast(bad ? `${title}: ${outcomeText(receipt.outcome, receipt.reason)}` : `${title}. ${keyNo(receipt.index)} retired.`, bad);
+          toast(bad ? `It did not go through. ${plainReason(receipt.reason, "You")}` : actionDone(action, defaultName), bad);
         }
       } catch (e) {
         if (e instanceof KeyCompromised) {
           const r = e.receipt;
           addBanner({
             kind: "KeyCompromised",
-            detail: `Owner ${keyNo(r.index)} was used by an action this browser did not sign. Signing has stopped for good on this seed. Move the funds with a fresh deployment.`,
+            detail: `Your ${keyNo(r.index).toLowerCase()} was used by an action this device did not sign. Signing has stopped for good on this seed. Move the funds to a new wallet.`,
             commitTx: r.commitTx,
             revealTx: r.revealTx,
           });
@@ -205,14 +215,17 @@ export function ActionProvider({ children }: { children: ReactNode }) {
     runningRef.current = true;
     setRunning(true);
     setRun({ action: null, resumed: true, step: "signed", startedAt: Date.now(), index: data.account?.owner.index ?? null });
+    // After a reload the calm progress comes back for the resumed action, not only a quiet chip.
+    setFlow({ kind: "progress" });
     void settle(signer.resume(), null);
   }, [keys.loaded, keys.outstanding, keys.feePayer, keys.seedPresent, makeSigner, settle, data.account]);
 
   const start = useCallback(
     async (action: Action) => {
-      if (runningRef.current) throw new ActionBlockedError("An owner action is in flight. The next one can start when it is revealed.");
-      if (compromised) throw new ActionBlockedError("Signing has stopped: the owner's key was used by someone else.");
-      if (await keys.ownerStore.get("outstanding")) throw new ActionBlockedError("An outstanding action is recorded. It must finish first.");
+      if (!globalThis.navigator?.locks) throw new ActionBlockedError(NO_LOCKS);
+      if (runningRef.current) throw new ActionBlockedError(BUSY);
+      if (compromised) throw new ActionBlockedError(STOPPED);
+      if (await keys.ownerStore.get("outstanding")) throw new ActionBlockedError(BUSY);
       const signer = makeSigner();
       runningRef.current = true;
       setRunning(true);
@@ -223,19 +236,21 @@ export function ActionProvider({ children }: { children: ReactNode }) {
     [compromised, keys.ownerStore, makeSigner, settle, data.account],
   );
 
-  const canSign: ActionsCtx["canSign"] = !keys.loaded
-    ? { ok: false, reason: "Loading keys." }
-    : !keys.seedPresent
-      ? { ok: false, reason: "Import the owner seed in Settings to sign." }
-      : !keys.feePayer || data.feePayerWei === null
-        ? { ok: false, reason: "Reading the fee wallet balance." }
-        : data.feePayerWei === 0n
-          ? { ok: false, reason: "Fund the fee wallet in Settings to sign." }
-        : compromised
-          ? { ok: false, reason: "Signing has stopped: the owner's key was used by someone else." }
-          : running || keys.outstanding
-            ? { ok: false, reason: "An owner action is in flight. The next one can start when it is revealed." }
-            : { ok: true };
+  const canSign: ActionsCtx["canSign"] = !globalThis.navigator?.locks
+    ? { ok: false, reason: NO_LOCKS }
+    : !keys.loaded
+      ? { ok: false, reason: "Getting ready." }
+      : !keys.seedPresent
+        ? { ok: false, reason: "Set up this device in Settings to send and approve." }
+        : !keys.feePayer || data.feePayerWei === null
+          ? { ok: false, reason: "Checking the fee wallet." }
+          : data.feePayerWei === 0n
+            ? { ok: false, reason: "The fee wallet is empty. Top up first." }
+            : compromised
+              ? { ok: false, reason: STOPPED }
+              : running || keys.outstanding
+                ? { ok: false, reason: BUSY }
+                : { ok: true };
 
   const dismissRun = useCallback(() => {
     if (!runningRef.current) setRun(null);

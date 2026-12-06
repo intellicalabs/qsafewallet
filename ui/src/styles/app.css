@@ -1,60 +1,39 @@
-/* Additions to mock.css, which is the designer's stylesheet copied verbatim from ui/mock/index.html.
-   Only components the mock lacks live here: alarm banners, first run setup, key import rows, config screen. */
+/* Additions to mock.css for states the mock does not draw. Same tokens, same voice. */
 #root{min-height:100%}
-.sr{position:absolute;left:-9999px}
-.hexd{font-size:12px;color:var(--mut);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
-.linkbtn{border:0;background:none;padding:0;color:var(--acc);font-size:13px;font-weight:500}
-.linkbtn:hover{text-decoration:underline}
-.poll.err i{background:var(--err);animation:none}
-.poll.err{color:#FFD3D9}
-.chip-warn{background:var(--warn-t);color:var(--warn);text-decoration:none}
-.name-warn{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--warn)}
-button.tx-h{cursor:pointer;color:inherit;font:inherit}
-.tx>.stepper{border-top:1px solid var(--line)}
-.stp span .spin{vertical-align:-2px}
-.lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
-.addcard[disabled]{opacity:.5;cursor:not-allowed}
-.addcard[disabled]:hover{border-color:var(--line);color:var(--mut)}
+.onb{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.field .hint{font-size:13px}
+.sk{display:inline-block;height:1em;width:6em;border-radius:6px;background:var(--bg-deep);vertical-align:middle}
+.big .sk{height:.8em;width:3.2em;border-radius:14px}
+.prog li.fail{color:var(--danger)}
+.prog li.fail .m{border-color:var(--danger);color:var(--danger)}
+.prog-res{margin:var(--space-5) 0 0;color:var(--ink-2)}
+.prog-res.bad{color:var(--danger)}
+.sheet .note{margin-top:var(--space-4)}
+.note-err{background:var(--danger-soft);color:#6b2419}
+.sh-f .err{margin-right:auto;align-self:center}
+.status{display:inline-flex;align-items:center;gap:8px}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.status.warn i{background:var(--warn)}
+.status.bad i{background:var(--danger)}
+.store-note{margin-top:var(--space-2);color:var(--muted);font-size:14px;max-width:52ch}
+.ag-wrap{padding:var(--space-2) var(--space-5)}
+.more{display:flex;justify-content:center;margin-top:var(--space-4)}
+.cfg{min-height:100vh;display:grid;place-items:center;padding:var(--space-5)}
+.cfg .panel{width:min(560px,100%)}
+.cfg h1{font-size:36px;margin-bottom:var(--space-3)}
+@media (max-width:520px){.ag-wrap{padding:var(--space-1) var(--space-3)}}
 
-/* Alarm banners: the mock's note, made persistent and larger. */
-.banners{display:grid;gap:10px;margin-bottom:20px}
-.banner{align-items:center;padding:14px 16px;border:1px solid transparent}
-.banner.note-err{border-color:rgba(255,95,114,.35)}
-.banner.note-warn{border-color:rgba(255,181,71,.35)}
-.banner>svg{margin-top:0;align-self:flex-start;margin-top:3px}
-.banner-t{flex:1;display:grid;gap:2px}
-.banner-t b{color:var(--ink);font-weight:600}
-.banner-at{font-size:12px;opacity:.7}
-.banner-links{font-size:13px}
-.banner .btn{flex:none}
-
-/* Key import rows in Settings and first run setup. */
-.keyrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.keyrow-ok{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
-.keyrow-ok>svg{color:var(--acc)}
-.keyrow .err{flex-basis:100%}
-.setup{max-width:880px;margin:0 auto}
-.setup-n{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;border:2px solid var(--line);font-size:12px;font-weight:700;color:var(--mut);vertical-align:-3px}
-.setup-n.done{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-
-/* Configuration error screen. */
-.cfg{min-height:100vh;display:grid;place-items:center;padding:24px}
-.cfg-card{width:min(560px,100%);padding:28px}
-.cfg-card h2{margin:0 0 8px;font-size:22px}
-
-@media (max-width:640px){.lookup{grid-template-columns:1fr}.banner{flex-wrap:wrap}}
-
-/* Fee wallet: generated in the browser, funded from the faucet. */
-.feew{display:grid;gap:12px}
-.feew-addr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
-.feew-addr .num{white-space:normal;overflow-wrap:anywhere}
-.feew-bal{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.feew-bal b{font-size:18px}
-.topup{padding:12px 14px;border:1px dashed var(--line);border-radius:var(--rs);font-size:14px}
-.topup ol{margin:6px 0 0;padding-left:18px;color:var(--mut)}
-.feechip{text-decoration:none}
-@media (max-width:640px){.feechip{display:none}}
-
-/* Long spent lines wrap instead of being clipped by the agent card. */
-.spent{flex-wrap:wrap;gap:2px 12px}
+/* Owner fixes ahead of the revised mock: money in the sans face with tabular figures, serif for words only;
+   a darker muted text; every control at least 44 px tall. */
+:root{--muted:#6a6358}
+.big,.fee-bal{font-family:var(--font-ui);font-weight:500;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.big{font-size:clamp(52px,11vw,84px);line-height:1}
+.fee-bal{font-size:34px}
+.appr .t{font-family:var(--font-ui);font-size:20px;font-weight:500;line-height:1.35;font-variant-numeric:tabular-nums}
+.home-wait{margin-top:var(--space-5)}
+.btn-s,.chip,.fees,.alarm .btn{height:44px}
+.ibtn{width:44px;height:44px;margin:-6px}
+.link{min-height:44px;display:inline-flex;align-items:center}
+.chk{min-height:44px}

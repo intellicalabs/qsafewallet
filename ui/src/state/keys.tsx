@@ -41,7 +41,7 @@ const Ctx = createContext<KeysCtx | null>(null);
 
 export function KeysProvider({ children }: { children: ReactNode }) {
   const { config } = useApp();
-  const prefix = `rotor:${config.account.toLowerCase()}`;
+  const prefix = `qsafewallet:${config.account.toLowerCase()}`;
   const ownerStore = useMemo(() => browserStore(`${prefix}:owner:`), [prefix]);
 
   const [loaded, setLoaded] = useState(false);
@@ -54,16 +54,22 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     setSeedPresent(!!seed);
     setOutstanding(!!out);
     // The wallet assigns its own fee wallet: generated once in this browser, never pasted.
+    // Generation runs under a Web Lock and reads the key back after the write, so two tabs opened
+    // at once agree on one key instead of each writing its own.
     let fee = await ownerStore.get(FEE_PAYER);
     if (!fee) {
-      await ownerStore.set(FEE_PAYER, hexToBytes(generatePrivateKey()));
-      fee = await ownerStore.get(FEE_PAYER);
+      const make = async () => {
+        if (!(await ownerStore.get(FEE_PAYER))) await ownerStore.set(FEE_PAYER, hexToBytes(generatePrivateKey()));
+        return ownerStore.get(FEE_PAYER);
+      };
+      const locks = globalThis.navigator?.locks;
+      fee = locks ? await locks.request(`${prefix}:fee-payer`, make) : await make();
     }
     if (!fee || fee.length !== 32) throw new KeyImportError("The fee wallet key in this browser is unreadable.");
     const key = bytesToHex(fee);
     setFeePayer({ key, address: privateKeyToAccount(key).address });
     setLoaded(true);
-  }, [ownerStore]);
+  }, [ownerStore, prefix]);
 
   useEffect(() => {
     void reload();
@@ -78,6 +84,8 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         throw new KeyImportError(
           `This seed does not control the account. It gives ${derived} for key ${owner.index + 1n}, the chain holds ${owner.key}.`,
         );
+      // Ask the browser to keep this site's storage under pressure. The user has confirmed a backup elsewhere.
+      await globalThis.navigator?.storage?.persist?.().catch(() => false);
       await ownerStore.set(SEED, seed);
       await reload();
     },

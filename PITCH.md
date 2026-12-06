@@ -1,18 +1,18 @@
-# Rotor: pitch and video script
+# qsafewallet: pitch and video script
 
-Working name: Rotor. Headline word: quantum safe. Items marked `[fill after testnet run]` need real values from a testnet run before submission.
+Working name: qsafewallet. Headline word: quantum safe. Items marked `[fill after testnet run]` need real values from a testnet run before submission.
 
 ## 1. Tagline and description
 
-**Tagline:** Rotor, the quantum safe wallet where every key signs once, so an AI agent never holds a key worth stealing.
+**Tagline:** qsafewallet, the quantum safe wallet where every key signs once, so an AI agent never holds a key worth stealing.
 
 **Description (60 words):**
 
-Rotor is a quantum safe wallet on Hedera testnet for AI agents. Every signer key signs exactly once, hidden behind a hash until used, then retired by that transaction. Agents may only swap two tokens inside per action and daily limits. Bigger trades wait for the owner. Each decision is logged on Hedera Consensus Service. ENS names track every key.
+qsafewallet is a quantum safe wallet on Hedera testnet for AI agents. Every signer key signs exactly once, hidden behind a hash until used, then retired by that transaction. Agents may only swap two tokens inside per action and daily limits. Bigger trades wait for the owner. Each decision is logged on Hedera Consensus Service. ENS names track every key.
 
 ## 2. Short description (280 characters)
 
-Rotor: a quantum safe wallet for AI agents on Hedera. Every key signs once, then is retired. Agents swap only inside policy limits, big trades wait for the owner, each decision lands on HCS, and ENS names always resolve to the current key. Live on Hedera testnet.
+qsafewallet: a quantum safe wallet for AI agents on Hedera. Every key signs once, then is retired. Agents swap only inside policy limits, big trades wait for the owner, each decision lands on HCS, and ENS names always resolve to the current key. Live on Hedera testnet.
 
 ## 3. How it is made
 
@@ -24,7 +24,7 @@ All on Hedera testnet. Waits are real and are cut in the edit. Commands are from
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00 to 0:20 | Title card, then a crossed out key icon | "AI agents need keys to trade. A key that signs again and again is a key that can be stolen, and one day broken. Give an agent a normal wallet and one leaked key empties it. We built Rotor, a quantum safe wallet where every key signs exactly once." |
+| 0:00 to 0:20 | Title card, then a crossed out key icon | "AI agents need keys to trade. A key that signs again and again is a key that can be stolen, and one day broken. Give an agent a normal wallet and one leaked key empties it. We built qsafewallet, a quantum safe wallet where every key signs exactly once." |
 | 0:20 to 0:50 | Diagram from the README: commit, wait, reveal | "Every action is two transactions. First a commit, one hash that shows no key, no signature and no trade. After a short wait, the reveal. The account checks the signer, retires that key, installs the next one, checks the agent's policy and executes. No key whose public key is on the ledger controls the account." |
 | 0:50 to 1:20 | Wallet UI opened by its ENS name `[fill after testnet run]` | "This is the wallet, opened by its ENS name. Balances, one agent with its own name and policy: HBAR, 5 per action and 30 per day, USDC, 10 per action and 60 per day. The owner is on key number zero, and no keys are retired yet." |
 | 1:20 to 2:00 | Terminal: `SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once`, the readings and the model's reason | "The agent reads the pool price and the Chainlink HBAR/USD feed, then asks a language model. Here is its reason: the USDC share is below the band, so it wants to rebalance. The trade is over the limit per action, so the contract parks it as pending." |
@@ -33,7 +33,7 @@ All on Hedera testnet. Waits are real and are cut in the edit. Commands are from
 | 3:00 to 3:25 | `bun run names/src/resolve.ts` before and after, two address lines | "Here is the agent's ENS name before and after that trade. A different key address each time. The gateway reads the chain, so no app changed and no ENS transaction was sent." |
 | 3:25 to 3:55 | `bun run cli/src/index.ts attack replay`, then the forced swap with `once --force` | "Now the attacks. We replay an old reveal: it reverts with BadIndex `[fill after testnet run]`, because that key is retired. Then a forced swap into SAUCE, a token with no rule. The contract refuses it, and still retires the key. A refused action still costs the attacker the key." |
 | 3:55 to 4:15 | HashScan audit topic `0.0.11764423` | "Every finished action is one Hedera Consensus Service message with the agent's reason, so the decision trail is public and ordered." |
-| 4:15 to 4:30 | Deployed addresses table | "What is real: the contract, the swaps, the audit topic and the ENS name are live on Hedera testnet and Sepolia. Account `0.0.11764413`, live UI `[fill after testnet run]`. The signatures are ECDSA, so our claim is narrow: no key is reused. Rotor." |
+| 4:15 to 4:30 | Deployed addresses table | "What is real: the contract, the swaps, the audit topic and the ENS name are live on Hedera testnet and Sepolia. Account `0.0.11764413`, live UI `[fill after testnet run]`. The signatures are ECDSA, so our claim is narrow: no key is reused. qsafewallet." |
 
 ## 5. Why it qualifies
 
@@ -74,7 +74,7 @@ Stretch, only if built: register each agent as a real ENSv2 subname. Not claimed
 ## 6. Likely judge questions
 
 **1. Why not post quantum signatures today?**
-Hedera accounts and the EVM only verify ECDSA, so a contract cannot check a post quantum signature at a sane gas cost today. Rotor instead makes sure no public key is ever on the ledger before its one use is spent, which is a narrow claim, not a new signature scheme.
+Hedera accounts and the EVM only verify ECDSA, so a contract cannot check a post quantum signature at a sane gas cost today. qsafewallet instead makes sure no public key is ever on the ledger before its one use is spent, which is a narrow claim, not a new signature scheme.
 
 **2. What stops a relay from withholding a reveal?**
 Nothing fully. A relay or node that holds back a reveal past the wait is a risk in every commit then reveal scheme. The client retries every 3 seconds and raises an alarm, and a second submission path is a named later step. A relay can delay a reveal but cannot change it, because the commit binds the signed action.

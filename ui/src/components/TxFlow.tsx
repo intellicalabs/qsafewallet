@@ -1,30 +1,35 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { getAddress, isAddress, type Address } from "viem";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { getAddress, isAddress, type Address, type Hex } from "viem";
 import { normalize } from "viem/ens";
-import { encodeAction, HBAR, hederaTestnet as net, type Action } from "@rkw/core";
+import { HBAR, hederaTestnet as net, type Action, type Receipt } from "@rkw/core";
 import { useApp } from "../state/app";
 import { balanceOf, useData, useNow } from "../state/data";
 import { useKeys, ownerKeyAddress } from "../state/keys";
 import { useActions, type Run } from "../state/actions";
-import { actionRows, actionTitle, keyNo, outcomeText, signerName } from "../lib/describe";
+import { useNames } from "../state/names";
+import { useLines } from "../state/lines";
+import { keyNo } from "../lib/describe";
 import { BALANCE_TOKENS, fmtToken, RULE_TOKENS, sameAddr, tokenMeta } from "../lib/tokens";
 import { AmountError, errText, fmtAmount, parseAmount, shortAddr } from "../lib/format";
-import { Note, TxLink } from "./ui";
+import { FAUCET_URL, FEE_LOW_WEI } from "../lib/config";
+import { findCommitTx } from "../lib/mirror";
+import { actionDoing, actionDone, plainReason, when, type Line } from "../lib/words";
+import { CopyBtn, Details, KV, SheetHead, TxLink } from "./ui";
 import { Ic } from "./Icons";
+import { actionsLeft, fmtHbar } from "./Shell";
 
 export function TxFlow() {
   const { flow, closeFlow, busy } = useActions();
-  const modalRef = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!flow) return;
     const last = document.activeElement as HTMLElement | null;
-    const first = modalRef.current?.querySelector<HTMLElement>("input,select,button.btn-p,button.btn");
-    first?.focus();
+    ref.current?.querySelector<HTMLElement>("input,select,.btn-p,.btn")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeFlow();
-      if (e.key === "Tab" && modalRef.current) {
-        const f = Array.from(modalRef.current.querySelectorAll<HTMLElement>("button,input,select,a[href]")).filter((x) => !(x as HTMLButtonElement).disabled);
+      if (e.key === "Tab" && ref.current) {
+        const f = Array.from(ref.current.querySelectorAll<HTMLElement>("button,input,select,a[href],summary")).filter((x) => !(x as HTMLButtonElement).disabled);
         if (!f.length) return;
         const a = f[0];
         const z = f[f.length - 1];
@@ -45,32 +50,26 @@ export function TxFlow() {
   }, [flow?.kind, closeFlow]);
 
   if (!flow) return null;
-  const showProgress = flow.kind === "progress" || (busy && flow.kind !== "review");
+  const progress = flow.kind === "progress" || (busy && (flow.kind === "send" || flow.kind === "addAgent"));
   return (
     <div className="scrim show" onMouseDown={(e) => e.target === e.currentTarget && flow.kind !== "review" && closeFlow()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" ref={modalRef}>
-        {showProgress ? (
-          <FlightView />
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" ref={ref}>
+        {progress ? (
+          <Progress />
         ) : flow.kind === "send" ? (
           <SendForm initialToken={flow.token ?? HBAR} />
         ) : flow.kind === "addAgent" ? (
           <AddForm />
         ) : flow.kind === "review" ? (
-          <Review action={flow.action} />
+          <Confirm action={flow.action} />
+        ) : flow.kind === "receive" ? (
+          <Receive />
+        ) : flow.kind === "topup" ? (
+          <TopUp />
+        ) : flow.kind === "item" ? (
+          <Item id={flow.id} />
         ) : null}
       </div>
-    </div>
-  );
-}
-
-function Head({ title }: { title: string }) {
-  const { closeFlow } = useActions();
-  return (
-    <div className="m-h">
-      <h2 id="mTitle">{title}</h2>
-      <button type="button" className="ibtn" onClick={closeFlow} aria-label="Close">
-        <Ic name="x" size={18} />
-      </button>
     </div>
   );
 }
@@ -93,10 +92,23 @@ function amountOf(input: string, decimals: number): { value: bigint | null; erro
   }
 }
 
+function Foot({ children }: { children: ReactNode }) {
+  return <div className="sh-f">{children}</div>;
+}
+
+function CloseBtn({ label = "Cancel" }: { label?: string }) {
+  const { closeFlow } = useActions();
+  return (
+    <button type="button" className="btn btn-q" onClick={closeFlow}>
+      {label}
+    </button>
+  );
+}
+
 function SendForm({ initialToken }: { initialToken: Address }) {
   const { config, sepolia } = useApp();
   const { account } = useData();
-  const { openFlow, closeFlow } = useActions();
+  const { openFlow } = useActions();
   const [token, setToken] = useState<Address>(initialToken);
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -109,13 +121,13 @@ function SendForm({ initialToken }: { initialToken: Address }) {
 
   useEffect(() => {
     if (!isName) return setResolved(null);
-    if (!sepolia) return setResolved({ name, address: null, error: "Set VITE_SEPOLIA_RPC_URL to send to a name." });
+    if (!sepolia) return setResolved({ name, address: null, error: "Names cannot be looked up in this build. Enter an address." });
     let stale = false;
     const t = setTimeout(() => {
       sepolia
         .getEnsAddress({ name: normalize(name) })
         .then((a) => !stale && setResolved({ name, address: a ?? null, error: a ? undefined : "This name has no address." }))
-        .catch((e) => !stale && setResolved({ name, address: null, error: errText(e) }));
+        .catch(() => !stale && setResolved({ name, address: null, error: "This name could not be looked up." }));
     }, 300);
     return () => {
       stale = true;
@@ -123,21 +135,19 @@ function SendForm({ initialToken }: { initialToken: Address }) {
     };
   }, [name, isName, sepolia]);
 
-  const recipient: Address | null = isName
-    ? resolved?.name === name ? resolved.address : null
-    : /^0x[0-9a-f]{40}$/i.test(name) ? getAddress(name) : null;
+  const recipient: Address | null = isName ? (resolved?.name === name ? resolved.address : null) : /^0x[0-9a-f]{40}$/i.test(name) ? getAddress(name) : null;
 
   let toErr: string | null = null;
   if (isName && resolved?.name !== name) toErr = null;
   else if (isName && resolved?.error) toErr = resolved.error;
-  else if (!recipient) toErr = "Enter an ENS name or a 0x address of 40 hex digits.";
-  else if (sameAddr(recipient, config.account)) toErr = "The account cannot send to itself.";
-  else if (/^0x0{40}$/i.test(recipient)) toErr = "The zero address cannot receive.";
+  else if (!recipient) toErr = "Enter an address: 0x and 40 letters or digits, or a name ending in .eth.";
+  else if (sameAddr(recipient, config.account)) toErr = "That is this wallet.";
+  else if (/^0x0{40}$/i.test(recipient)) toErr = "That address cannot receive.";
 
   const amt = amountOf(amount, meta.decimals);
   let amtErr = amt.error;
   if (!amtErr && amt.value === 0n) amtErr = "Enter an amount above zero.";
-  if (!amtErr && amt.value !== null && balance !== null && amt.value > balance) amtErr = `More than the ${fmtToken(balance, token)} available.`;
+  if (!amtErr && amt.value !== null && balance !== null && amt.value > balance) amtErr = `You have ${fmtToken(balance, token)}.`;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -148,66 +158,26 @@ function SendForm({ initialToken }: { initialToken: Address }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <Head title="Send" />
-      <div className="m-b">
-        <Field
-          id="fTok"
-          label="Asset"
-          hint={
-            balance === null ? "Balance loading" : (
-              <>
-                Available {fmtToken(balance, token, meta.decimals)}{" "}
-                <button type="button" className="linkbtn" onClick={() => setAmount(fmtAmount(balance, meta.decimals, meta.decimals).replace(/,/g, ""))}>
-                  Use all
-                </button>
-              </>
-            )
-          }
-        >
-          <select className="inp" id="fTok" value={token} onChange={(e) => setToken(e.target.value as Address)}>
-            {BALANCE_TOKENS.map((t) => (
-              <option key={t} value={t}>
-                {tokenMeta(t).symbol}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field
-          id="fTo"
-          label="Recipient"
-          error={shown || (to && isName) ? toErr : null}
-          hint={isName && recipient ? <span className="num">{recipient}</span> : isName && resolved?.name !== name ? "Resolving on Sepolia…" : null}
-        >
-          <input
-            className="inp"
-            id="fTo"
-            placeholder={`name.eth or 0x…`}
-            autoComplete="off"
-            spellCheck={false}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            aria-invalid={shown && !!toErr}
-          />
-        </Field>
-        <Field id="fAmt" label="Amount" error={shown || amount ? amtErr : null}>
-          <input
-            className="inp"
-            id="fAmt"
-            inputMode="decimal"
-            placeholder="0.00"
-            autoComplete="off"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            aria-invalid={shown && !!amtErr}
-          />
-        </Field>
-      </div>
-      <div className="m-f">
-        <button type="button" className="btn btn-s" onClick={closeFlow}>
-          Cancel
-        </button>
-        <button className="btn btn-p">Review</button>
-      </div>
+      <SheetHead title="Send" />
+      <Field id="sTok" label="Asset" hint={balance === null ? null : `You have ${fmtToken(balance, token)}`}>
+        <select className="inp" id="sTok" value={token} onChange={(e) => setToken(e.target.value as Address)}>
+          {BALANCE_TOKENS.map((t) => (
+            <option key={t} value={t}>
+              {tokenMeta(t).symbol}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id="sTo" label="To" error={shown || (to && isName) ? toErr : null} hint={isName && recipient ? shortAddr(recipient) : isName && resolved?.name !== name ? "Looking up the name" : null}>
+        <input className="inp mono" id="sTo" placeholder="0x… or name.eth" autoComplete="off" spellCheck={false} value={to} onChange={(e) => setTo(e.target.value)} aria-invalid={shown && !!toErr} />
+      </Field>
+      <Field id="sAmt" label="Amount" error={shown || amount ? amtErr : null}>
+        <input className="inp" id="sAmt" inputMode="decimal" placeholder="0" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={shown && !!amtErr} />
+      </Field>
+      <Foot>
+        <CloseBtn />
+        <button className="btn btn-p">Continue</button>
+      </Foot>
     </form>
   );
 }
@@ -217,30 +187,27 @@ export function nextAgentId(ids: number[]): number {
 }
 
 function AddForm() {
-  const { config } = useApp();
   const { account } = useData();
-  const { openFlow, closeFlow } = useActions();
+  const { openFlow } = useActions();
   const [firstKey, setFirstKey] = useState("");
   const [token, setToken] = useState<Address>(net.usdc);
-  const [v, setV] = useState({ h1: "5", h2: "30", t1: "10", t2: "60" });
+  const [v, setV] = useState({ h1: "5", h2: "30", t1: "2", t2: "10" });
   const [shown, setShown] = useState(false);
   const id = account ? nextAgentId(account.agents.map((a) => a.id)) : null;
   const tm = tokenMeta(token);
-
   const h1 = amountOf(v.h1, 8);
   const h2 = amountOf(v.h2, 8);
   const t1 = amountOf(v.t1, tm.decimals);
   const t2 = amountOf(v.t2, tm.decimals);
   const fk = firstKey.trim();
-  const keyErr = !isAddress(fk, { strict: false }) || /^0x0{40}$/i.test(fk)
-    ? "Paste the key 0 address that agent enroll printed."
-    : account && [account.owner, ...account.agents].some((s) => sameAddr(s.key, fk))
-      ? "This key already belongs to a signer."
-      : null;
-  const overDay =
-    (h1.value !== null && h2.value !== null && h1.value > h2.value) || (t1.value !== null && t2.value !== null && t1.value > t2.value);
-  const limitError =
-    [h1, h2, t1, t2].find((x) => x.error)?.error ?? (overDay ? "A per action limit cannot be above the per day limit." : null);
+  const keyErr =
+    !isAddress(fk, { strict: false }) || /^0x0{40}$/i.test(fk)
+      ? "Paste the address the agent showed when it was set up."
+      : account && [account.owner, ...account.agents].some((s) => sameAddr(s.key, fk))
+        ? "This key is already in use."
+        : null;
+  const overDay = (h1.value !== null && h2.value !== null && h1.value > h2.value) || (t1.value !== null && t2.value !== null && t1.value > t2.value);
+  const limitError = [h1, h2, t1, t2].find((x) => x.error)?.error ?? (overDay ? "A per trade limit cannot be above the per day limit." : null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -248,99 +215,103 @@ function AddForm() {
     if (id === null || keyErr || limitError) return;
     openFlow({
       kind: "review",
-      action: {
-        type: "addAgent",
-        id,
-        firstKey: getAddress(fk),
-        a: { token: HBAR, perAction: h1.value!, perDay: h2.value! },
-        b: { token, perAction: t1.value!, perDay: t2.value! },
-      },
+      action: { type: "addAgent", id, firstKey: getAddress(fk), a: { token: HBAR, perAction: h1.value!, perDay: h2.value! }, b: { token, perAction: t1.value!, perDay: t2.value! } },
     });
   };
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value });
 
   return (
     <form onSubmit={submit} noValidate>
-      <Head title="Add agent" />
-      <div className="m-b">
-        <Field
-          id="aKey"
-          label="First key"
-          error={shown || fk ? keyErr : null}
-          hint={id !== null ? `Run agent enroll with AGENT_ID=${id}. Its ENS name will be ${signerName(id, config.ensName)}.` : null}
-        >
-          <input className="inp" id="aKey" placeholder="0x…" autoComplete="off" spellCheck={false} value={firstKey} onChange={(e) => setFirstKey(e.target.value)} aria-invalid={shown && !!keyErr} />
+      <SheetHead title="Add agent" sub="Set how much it may trade. Anything above waits for your approval." />
+      <Field id="aKey" label="Agent address" error={shown || fk ? keyErr : null} hint={id !== null ? `The agent shows this when it is set up as agent ${id}.` : null}>
+        <input className="inp mono" id="aKey" placeholder="0x…" autoComplete="off" spellCheck={false} value={firstKey} onChange={(e) => setFirstKey(e.target.value)} aria-invalid={shown && !!keyErr} />
+      </Field>
+      <div className="two">
+        <Field id="a1" label="HBAR per trade">
+          <input className="inp" id="a1" inputMode="decimal" value={v.h1} onChange={set("h1")} />
         </Field>
-        <div className="inrow">
-          <Field id="aH1" label="HBAR per action">
-            <input className="inp" id="aH1" inputMode="decimal" value={v.h1} onChange={set("h1")} />
-          </Field>
-          <Field id="aH2" label="HBAR per day">
-            <input className="inp" id="aH2" inputMode="decimal" value={v.h2} onChange={set("h2")} />
-          </Field>
-        </div>
-        <Field id="aTok" label="Second token">
-          <select className="inp" id="aTok" value={token} onChange={(e) => setToken(e.target.value as Address)}>
-            {RULE_TOKENS.map((t) => (
-              <option key={t.address} value={t.address}>
-                {t.symbol}
-              </option>
-            ))}
-          </select>
+        <Field id="a2" label="HBAR per day">
+          <input className="inp" id="a2" inputMode="decimal" value={v.h2} onChange={set("h2")} />
         </Field>
-        <div className="inrow">
-          <Field id="aU1" label={`${tm.symbol} per action`}>
-            <input className="inp" id="aU1" inputMode="decimal" value={v.t1} onChange={set("t1")} />
-          </Field>
-          <Field id="aU2" label={`${tm.symbol} per day`}>
-            <input className="inp" id="aU2" inputMode="decimal" value={v.t2} onChange={set("t2")} />
-          </Field>
-        </div>
-        <span className="err">{shown ? limitError : null}</span>
-        <p className="hint" style={{ margin: 0 }}>
-          The agent can only swap between HBAR and {tm.symbol}, and can never transfer. A swap over the per action limit waits for you.
-        </p>
       </div>
-      <div className="m-f">
-        <button type="button" className="btn btn-s" onClick={closeFlow}>
-          Cancel
-        </button>
+      <Field id="aTok" label="It trades HBAR with">
+        <select className="inp" id="aTok" value={token} onChange={(e) => setToken(e.target.value as Address)}>
+          {RULE_TOKENS.map((t) => (
+            <option key={t.address} value={t.address}>
+              {t.symbol}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="two">
+        <Field id="a3" label={`${tm.symbol} per trade`}>
+          <input className="inp" id="a3" inputMode="decimal" value={v.t1} onChange={set("t1")} />
+        </Field>
+        <Field id="a4" label={`${tm.symbol} per day`}>
+          <input className="inp" id="a4" inputMode="decimal" value={v.t2} onChange={set("t2")} />
+        </Field>
+      </div>
+      <span className="err">{shown ? limitError : null}</span>
+      <Foot>
+        <CloseBtn />
         <button className="btn btn-p" disabled={id === null}>
-          Review
+          Continue
         </button>
-      </div>
+      </Foot>
     </form>
   );
 }
 
-const TYPE_NAME: Record<Action["type"], [string, string]> = {
-  transfer: ["Transfer", "send"],
-  swap: ["Swap", "swap"],
-  addAgent: ["AddAgent", "new agent"],
-  removeAgent: ["RemoveAgent", "removal"],
-  approve: ["Approve", "approval"],
-  associate: ["Associate", "association"],
-};
+function useWallet(): string {
+  const { config } = useApp();
+  return config.ensName ?? "your wallet";
+}
 
-function Review({ action }: { action: Action }) {
+function confirmWords(action: Action, ctx: { name: (id: number) => string; wallet: string; pending: ReturnType<typeof useData>["account"] }) {
+  const { name, wallet } = ctx;
+  switch (action.type) {
+    case "transfer":
+      return { ask: `Send ${fmtToken(action.amount, action.token)}?`, say: `To ${shortAddr(action.to)}. It leaves ${wallet}.`, cta: "Send" };
+    case "approve": {
+      const p = ctx.pending?.pending.find((x) => x.pendingId === action.pendingId);
+      if (!p || p.action.type !== "swap") return { ask: "Approve this swap?", say: "This request is no longer waiting. The approval would not go through.", cta: "Approve" };
+      const s = p.action;
+      return {
+        ask: `Approve ${name(p.signerId)}'s swap?`,
+        say: `${fmtToken(s.amountIn, s.tokenIn)} for at least ${fmtToken(s.minAmountOut, s.tokenOut)}. The result is paid to ${wallet}.`,
+        cta: "Approve",
+      };
+    }
+    case "removeAgent":
+      return {
+        ask: `Remove ${name(action.id)}?`,
+        say: `${name(action.id)} stops trading at once and its waiting approvals are cancelled. Its past actions stay in Activity.`,
+        cta: "Remove agent",
+        danger: true,
+      };
+    case "addAgent": {
+      const r = (x: typeof action.a) => `up to ${fmtToken(x.perAction, x.token)} per trade and ${fmtToken(x.perDay, x.token)} per day`;
+      return { ask: `Add agent ${action.id}?`, say: `It may trade ${r(action.a)}, and ${r(action.b)}.`, cta: "Add agent" };
+    }
+    case "swap":
+      return { ask: `Swap ${fmtToken(action.amountIn, action.tokenIn)}?`, say: `For at least ${fmtToken(action.minAmountOut, action.tokenOut)}.`, cta: "Swap" };
+    case "associate":
+      return { ask: `Turn on ${tokenMeta(action.token).symbol}?`, say: "The wallet can then hold it.", cta: "Turn on" };
+  }
+}
+
+function Confirm({ action }: { action: Action }) {
   const { config } = useApp();
   const { account } = useData();
   const keys = useKeys();
-  const { canSign, start, closeFlow } = useActions();
+  const name = useNames();
+  const wallet = useWallet();
+  const { canSign, start } = useActions();
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [nextKey, setNextKey] = useState<Address | null>(null);
-  const encoded = useMemo(() => {
-    try {
-      return encodeAction(action);
-    } catch (e) {
-      return { error: errText(e) };
-    }
-  }, [action]);
-  const owner = account?.owner;
-  const ownerIndex = owner?.index;
+  const ownerIndex = account?.owner.index;
 
-  // The next key is derived locally so the owner sees which key the account rotates to.
   useEffect(() => {
     if (ownerIndex === undefined) return;
     let stale = false;
@@ -352,74 +323,28 @@ function Review({ action }: { action: Action }) {
     };
   }, [keys.ownerStore, config.account, ownerIndex]);
 
-  const pending = action.type === "approve" ? account?.pending.find((p) => p.pendingId === action.pendingId) : undefined;
-  const agentName = (id: number) => signerName(id, config.ensName);
-  const wallet = config.ensName ?? "the account";
-  let effect: string | null = null;
-  if (action.type === "approve" && pending && pending.action.type === "swap") {
-    const s = pending.action;
-    effect = `Executes ${agentName(pending.signerId)}'s swap of ${fmtToken(s.amountIn, s.tokenIn)} for at least ${fmtToken(s.minAmountOut, s.tokenOut)} through SaucerSwap V1. The output is paid to ${wallet}.`;
-  } else if (action.type === "approve") effect = "This pending swap is no longer on chain. The approval would be refused.";
-  if (action.type === "removeAgent")
-    effect = `Agent ${action.id} can no longer sign. Its name stops resolving, and its pending swaps can no longer be approved.`;
-  if (action.type === "transfer") effect = `Moves ${fmtToken(action.amount, action.token, tokenMeta(action.token).decimals)} out of ${wallet}.`;
-
-  const [typeName, verb] = TYPE_NAME[action.type];
-  const k = owner ? Number(owner.index) + 1 : null;
-
+  const w = confirmWords(action, { name, wallet, pending: account });
+  const secs = account ? Number(account.wait) + 2 : 12;
   return (
     <>
-      <Head title={`Review ${verb}`} />
-      <div className="m-b">
-        <div className="rv">
-          <dl className="kv">
-            <dt>Action</dt>
-            <dd>
-              {typeName} (type {"error" in encoded ? "?" : encoded.actionType})
-            </dd>
-            {actionRows(action, config.ensName).map((r) => (
-              <Frag key={r.label} dt={r.label} dd={<span className={r.mono ? "num" : undefined}>{r.value}</span>} />
-            ))}
-            <dt>Signer</dt>
-            <dd>{agentName(0)} (signer 0)</dd>
-            <dt>Signs with</dt>
-            <dd>{owner ? `${keyNo(owner.index)}, ${shortAddr(owner.key)}` : "…"}</dd>
-            <dt>Next key</dt>
-            <dd className="num">{nextKey ?? "Derived from the seed once imported"}</dd>
-            {"error" in encoded ? null : (
-              <>
-                <dt>Action data</dt>
-                <dd className="hexd">{encoded.actionData}</dd>
-              </>
-            )}
-          </dl>
-        </div>
-        {effect && (
-          <div className="note note-info" style={{ marginBottom: 12 }}>
-            <Ic name="swap" size={16} />
-            <span>{effect}</span>
-          </div>
-        )}
-        {"error" in encoded && <Note tone="err">Cannot encode this action: {encoded.error}</Note>}
-        {!canSign.ok && <div className="busy">{canSign.reason}</div>}
-        {error && (
-          <div style={{ marginBottom: 12 }}>
-            <Note tone="err">{error}</Note>
-          </div>
-        )}
-        <p className="hint" style={{ margin: 0 }}>
-          {k !== null
-            ? `Key ${k} signs this action once. A commit hides it for ${account!.wait.toString()} seconds; the reveal executes it, retires Key ${k} and installs Key ${k + 1}.`
-            : "The current key signs this action once, then retires."}
-        </p>
-      </div>
-      <div className="m-f">
-        <button className="btn btn-s" onClick={closeFlow}>
-          Cancel
-        </button>
+      <SheetHead title={w.ask} sub={w.say} />
+      <p className="hint" style={{ margin: 0 }}>
+        Signed with your one time key. It takes about {secs} seconds.
+      </p>
+      {!canSign.ok && <p className="block">{canSign.reason}</p>}
+      {error && <div className="note note-err">{error}</div>}
+      <Details
+        rows={[
+          ["Signs with", account ? `${keyNo(account.owner.index)}, used once` : "…"],
+          ["Next key", nextKey ? <span className="mono">{shortAddr(nextKey)}</span> : "Made when this signs"],
+          ["Fee", "Paid by the fee wallet"],
+        ]}
+      />
+      <Foot>
+        <CloseBtn />
         <button
-          className="btn btn-p"
-          disabled={!canSign.ok || sending || "error" in encoded}
+          className={`btn ${"danger" in w && w.danger ? "btn-d" : "btn-p"}`}
+          disabled={!canSign.ok || sending}
           onClick={async () => {
             setError(null);
             setSending(true);
@@ -432,24 +357,15 @@ function Review({ action }: { action: Action }) {
             }
           }}
         >
-          Sign and submit
+          {w.cta}
         </button>
-      </div>
+      </Foot>
     </>
   );
 }
 
-function Frag({ dt, dd }: { dt: string; dd: ReactNode }) {
-  return (
-    <>
-      <dt>{dt}</dt>
-      <dd>{dd}</dd>
-    </>
-  );
-}
-
-/** 0 signing, 1 committed and waiting, 2 revealing, 3 done. -1 failed before signing. */
-export function stepOf(run: Run): number {
+/** 0 signing, 1 waiting, 2 finishing, 3 done. */
+function stepOf(run: Run): number {
   switch (run.step) {
     case "preparing":
       return 0;
@@ -465,161 +381,92 @@ export function stepOf(run: Run): number {
   }
 }
 
-/** Horizontal stepper, for the queue's in flight list. */
-export function Stepper({ run, keyLabel }: { run: Run; keyLabel: string }) {
-  const st = stepOf(run);
-  const failed = run.step === "error";
-  const cls = (i: number) => (failed && i === st ? "" : st > i || st === 3 ? "done" : st === i ? "now" : "");
-  const dot = (i: number) => (
-    <span className="dot">{failed && i === st ? <Ic name="x" size={14} /> : st > i || st === 3 ? <Ic name="check" size={14} /> : i + 1}</span>
-  );
-  return (
-    <div className="stepper">
-      <div className={`stp ${cls(0)}`}>
-        {dot(0)}
-        <b>Signed</b>
-        <span>{keyLabel}</span>
-      </div>
-      <div className={`stp ${cls(1)}`}>
-        {dot(1)}
-        <b>Committed</b>
-        <span>{st === 1 && run.readyAt !== undefined ? <WaitLeft run={run} suffix=" s to reveal" /> : st > 1 ? "Wait passed" : "Waiting for the commit"}</span>
-        {st === 1 && <CdBar run={run} />}
-      </div>
-      <div className={`stp ${cls(2)}`}>
-        {dot(2)}
-        <b>Revealed</b>
-        <span>{st === 3 ? `${keyLabel} retired` : st === 2 ? <span className="spin" /> : "Next key installed"}</span>
-      </div>
-    </div>
-  );
-}
-
-function WaitLeft({ run, suffix = "" }: { run: Run; suffix?: string }) {
+function SecsLeft({ readyAt }: { readyAt: bigint }) {
   const now = useNow(250);
-  const secs = run.readyAt === undefined ? 0 : Math.max(0, Math.ceil(Number(run.readyAt) - now / 1000));
-  return (
-    <>
-      {secs}
-      {suffix}
-    </>
-  );
+  return <>{Math.max(0, Math.ceil(Number(readyAt) - now / 1000))} s</>;
 }
 
-function CdBar({ run }: { run: Run }) {
+function outcomeLine(r: Receipt): { text: string; bad: boolean } | null {
+  switch (r.outcome) {
+    case "executed":
+      return null;
+    case "pending":
+      return { text: "It is waiting for an approval.", bad: false };
+    case "superseded":
+      return { text: "Another device used this key first. Signing has stopped.", bad: true };
+    case "removed":
+      return { text: "This wallet can no longer sign.", bad: true };
+    default:
+      return { text: `It did not go through. ${plainReason(r.reason, "You")}`, bad: true };
+  }
+}
+
+function Progress() {
   const { account } = useData();
-  const now = useNow(250);
-  const wait = account ? Number(account.wait) : 10;
-  const left = run.readyAt === undefined ? wait : Math.max(0, Number(run.readyAt) - now / 1000);
-  const pct = Math.min(100, Math.max(0, (1 - left / wait) * 100));
-  return (
-    <div className="cd">
-      <i style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
-function FlightView() {
-  const { config } = useApp();
+  const name = useNames();
   const { run, busy, closeFlow, dismissRun } = useActions();
   if (!run)
     return (
       <>
-        <Head title="No action in flight" />
-        <div className="m-b hint">Nothing is being signed.</div>
+        <SheetHead title="Nothing is running" />
+        <Foot>
+          <CloseBtn label="Close" />
+        </Foot>
       </>
     );
   const st = stepOf(run);
   const failed = run.step === "error";
-  const k = run.index !== null ? Number(run.index) + 1 : null;
-  const keyLabel = k !== null ? `Key ${k}` : "The current key";
-  const cls = (i: number) => (failed && i === st ? "" : st > i || st === 3 ? "done" : st === i ? "now" : "");
-  const dot = (i: number) => (
-    <span className="dot">
-      {failed && i === st ? <Ic name="x" size={14} /> : st > i || st === 3 ? <Ic name="check" size={14} /> : st === i ? <span className="spin" /> : i + 1}
-    </span>
-  );
+  const wait = account ? Number(account.wait) : 10;
+  const cls = (i: number) => (failed && i === st ? "fail" : st > i || st === 3 ? "done" : st === i || (i === 1 && st === 2) ? "now" : "");
+  const mark = (i: number) => {
+    const c = cls(i);
+    return (
+      <span className="m">
+        {c === "done" ? <Ic name="check" size={16} width={2} /> : c === "fail" ? <Ic name="x" size={14} width={2} /> : c === "now" ? <span className="spin" /> : null}
+      </span>
+    );
+  };
   const r = run.receipt;
-  const good = r && (r.outcome === "executed" || r.outcome === "pending");
-  const title = run.action ? actionTitle(run.action) : "Finishing the outstanding action";
-
+  const out = r ? outcomeLine(r) : null;
   return (
     <>
-      <Head title={title} />
-      <div className="m-b">
-        {run.resumed && (
-          <div style={{ marginBottom: 14 }}>
-            <Note tone="info">An action signed before this page was closed is being finished. Every signed action goes to reveal.</Note>
-          </div>
-        )}
-        <ol className="vstep">
-          <li className={cls(0)}>
-            {dot(0)}
-            <div>
-              <b>Signed</b>
-              <p>
-                {keyLabel} of {signerName(0, config.ensName)} signed the action. It was recorded in this browser before anything was sent.
-              </p>
-            </div>
-          </li>
-          <li className={cls(1)}>
-            {dot(1)}
-            <div>
-              <b>Committed</b>
-              <p>The commit is on chain. It shows no key, no signature and no trade.</p>
-              {st === 1 && run.readyAt !== undefined && (
-                <div className="big-cd">
-                  <strong className="num">
-                    <WaitLeft run={run} />
-                  </strong>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, color: "var(--mut)" }}>seconds until the reveal</div>
-                    <CdBar run={run} />
-                  </div>
-                </div>
-              )}
-            </div>
-          </li>
-          <li className={cls(2)}>
-            {dot(2)}
-            <div>
-              <b>Revealed</b>
-              <p>
-                {st === 3
-                  ? `${keyLabel} is retired and the next key is installed.`
-                  : run.stalled
-                    ? "The reveal has not landed in time. It is sent again every 3 seconds."
-                    : "The signed action is revealed, checked and executed."}
-              </p>
-            </div>
-          </li>
-        </ol>
-        {r && (
-          <div className={`result ${good ? "" : "bad"}`}>
-            <Ic name={good ? "check" : "alert"} size={20} />
-            <div>
-              <b>{outcomeText(r.outcome, r.reason)}</b>
-              <div>
-                {keyNo(r.index)} is retired. {r.outcome === "pending" && r.pendingId !== undefined && `Pending #${r.pendingId.toString()}. `}
-                {r.commitTx && <>Commit <TxLink hash={r.commitTx} /> </>}
-                {r.revealTx && <>Reveal <TxLink hash={r.revealTx} /></>}
-              </div>
-            </div>
-          </div>
-        )}
-        {failed && (
-          <div className="result bad">
-            <Ic name="alert" size={20} />
-            <div>
-              <b>{run.error}</b>
-            </div>
-          </div>
-        )}
-      </div>
-      <div className="m-f">
+      <SheetHead title={actionDoing(run.action, name)} />
+      <ol className="prog">
+        <li className={cls(0)}>
+          {mark(0)}
+          <span>Signed with a one time key</span>
+        </li>
+        <li className={cls(1)}>
+          {mark(1)}
+          <span>
+            {run.stalled ? "Still sending. The network is slow." : `Waiting ${wait} seconds`}
+            {st === 1 && run.readyAt !== undefined && !run.stalled && (
+              <span className="cdn num">
+                <SecsLeft readyAt={run.readyAt} />
+              </span>
+            )}
+          </span>
+        </li>
+        <li className={cls(2)}>
+          {mark(2)}
+          <span>Done. Your key has changed.</span>
+        </li>
+      </ol>
+      {out && <p className={`prog-res ${out.bad ? "bad" : ""}`}>{out.text}</p>}
+      {st === 3 && !out && <p className="prog-res">{actionDone(run.action, name)}</p>}
+      {failed && <p className="prog-res bad">{run.error}</p>}
+      <Details
+        rows={[
+          ["Signed with", run.index !== null ? keyNo(run.index) : "Your current key"],
+          ["Commit", r?.commitTx ? <TxLink hash={r.commitTx} /> : run.c ? "Sent" : "Pending"],
+          ["Reveal", r?.revealTx ? <TxLink hash={r.revealTx} /> : "After the wait"],
+          ["Fee", "Paid by the fee wallet"],
+        ]}
+      />
+      <Foot>
         {busy ? (
-          <button className="btn btn-s" onClick={closeFlow}>
-            Run in background
+          <button className="btn btn-q" onClick={closeFlow}>
+            Close
           </button>
         ) : (
           <button
@@ -632,7 +479,191 @@ function FlightView() {
             Done
           </button>
         )}
+      </Foot>
+    </>
+  );
+}
+
+function Receive() {
+  const { config } = useApp();
+  const wallet = config.ensName ?? "Your wallet";
+  return (
+    <>
+      <SheetHead title="Receive" sub="Send HBAR or USDC on Hedera testnet to this address." />
+      <div className="fw" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+        <div>
+          <span className="fw-l">{wallet}</span>
+          <div className="fw-addr">{config.account}</div>
+          <div className="fw-act">
+            <CopyBtn text={config.account} label="Copy address" />
+          </div>
+        </div>
       </div>
+      <Foot>
+        <CloseBtn label="Done" />
+      </Foot>
+    </>
+  );
+}
+
+/** The fee wallet address and a live funding status. Used in onboarding and the top up sheet. */
+export function FeePanel() {
+  const { feePayer } = useKeys();
+  const { feePayerWei } = useData();
+  const [start, setStart] = useState<bigint | null>(null);
+  useEffect(() => {
+    if (start === null && feePayerWei !== null) setStart(feePayerWei);
+  }, [feePayerWei, start]);
+  if (!feePayer) return <div className="fw">Making your fee wallet…</div>;
+  const got = start !== null && feePayerWei !== null && feePayerWei > start ? feePayerWei - start : null;
+  return (
+    <>
+      <div className="fw" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+        <div>
+          <span className="fw-l">Fee wallet address on Hedera testnet</span>
+          <div className="fw-addr">{feePayer.address}</div>
+          <div className="fw-act">
+            <CopyBtn text={feePayer.address} label="Copy address" />
+          </div>
+        </div>
+      </div>
+      <div className={`fw-st ${got ? "got" : ""}`} role="status" aria-live="polite">
+        {got && feePayerWei !== null ? (
+          <>
+            <span>
+              <Ic name="check" size={18} width={2} />
+            </span>
+            <div>
+              <b>Received {fmtHbar(got)}</b>
+              <span className="hint">
+                Balance {fmtHbar(feePayerWei)}, about {actionsLeft(feePayerWei)} actions.
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="fw-dot" />
+            <div>
+              <b>Waiting for funds</b>
+              <span className="hint">qsafewallet checks every few seconds.</span>
+            </div>
+            <div className="fw-go">
+              <a className="link" href={FAUCET_URL} target="_blank" rel="noopener noreferrer">
+                Open faucet
+              </a>
+            </div>
+          </>
+        )}
+      </div>
+      <p className="hint" style={{ margin: "var(--space-3) 0 0" }}>
+        Send 100 HBAR. It covers about 30 actions.
+      </p>
+    </>
+  );
+}
+
+function TopUp() {
+  const { feePayerWei } = useData();
+  return (
+    <>
+      <SheetHead title="Top up fee wallet" sub={feePayerWei !== null ? `Balance ${fmtHbar(feePayerWei)}, about ${actionsLeft(feePayerWei)} actions.` : undefined} />
+      {feePayerWei !== null && feePayerWei < FEE_LOW_WEI && (
+        <div className="note note-warn" style={{ marginBottom: "var(--space-4)" }}>
+          The balance is low. When it runs out, you cannot send or approve.
+        </div>
+      )}
+      <FeePanel />
+      <Foot>
+        <CloseBtn label="Done" />
+      </Foot>
+    </>
+  );
+}
+
+function CommitLink({ revealTx }: { revealTx: Hex }) {
+  const { config } = useApp();
+  const [state, setState] = useState<{ tx: Hex | null } | null>(null);
+  useEffect(() => {
+    let stale = false;
+    findCommitTx(config.mirrorUrl, config.account, revealTx).then(
+      (tx) => !stale && setState({ tx }),
+      () => !stale && setState({ tx: null }),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [config.mirrorUrl, config.account, revealTx]);
+  if (!state) return <>Looking up</>;
+  return state.tx ? <TxLink hash={state.tx} /> : <>Not found</>;
+}
+
+function ItemDetails({ l }: { l: Line }) {
+  const [open, setOpen] = useState(false);
+  const h = l.item;
+  return (
+    <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>Details</summary>
+      <dl className="kv tech">
+        <dt>Signed with</dt>
+        <dd>{keyNo(h.index)}, used once</dd>
+        <dt>Next key</dt>
+        <dd>{shortAddr(h.nextKey)}</dd>
+        <dt>Signer id</dt>
+        <dd>{h.signerId}</dd>
+        <dt>Commit</dt>
+        <dd>{open ? <CommitLink revealTx={h.tx} /> : "…"}</dd>
+        <dt>Reveal</dt>
+        <dd>
+          <TxLink hash={h.tx} />
+        </dd>
+        {h.reason && (
+          <>
+            <dt>Reason</dt>
+            <dd>{h.reason}</dd>
+          </>
+        )}
+        {h.pendingId !== undefined && (
+          <>
+            <dt>Request</dt>
+            <dd>#{h.pendingId.toString()}</dd>
+          </>
+        )}
+        <dt>Network</dt>
+        <dd>Hedera testnet</dd>
+      </dl>
+    </details>
+  );
+}
+
+function Item({ id }: { id: string }) {
+  const { list } = useLines();
+  const name = useNames();
+  const l = list?.find((x) => x.id === id);
+  if (!l)
+    return (
+      <>
+        <SheetHead title="Not found" sub="This entry is no longer in the history." />
+        <Foot>
+          <CloseBtn label="Close" />
+        </Foot>
+      </>
+    );
+  const who = l.item.signerId === 0 ? "You" : `${name(l.item.signerId)}, agent`;
+  const res = l.result === "Done" ? "Done" : l.why ? `${l.result}. ${l.why}` : l.result;
+  return (
+    <>
+      <SheetHead title={l.head} />
+      <KV
+        rows={[
+          ["When", when(l.time)],
+          ["Who", who],
+          ["Result", res],
+        ]}
+      />
+      <ItemDetails l={l} />
+      <Foot>
+        <CloseBtn label="Close" />
+      </Foot>
     </>
   );
 }

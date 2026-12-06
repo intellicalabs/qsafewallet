@@ -5,15 +5,16 @@ import { AppProvider } from "./state/app";
 import { KeysProvider, useKeys } from "./state/keys";
 import { DataProvider, useData } from "./state/data";
 import { ActionProvider } from "./state/actions";
-import { useRoute, type Route } from "./state/router";
-import { Banners, Sidebar, Toasts, Topbar, useDrawer } from "./components/Shell";
+import { NamesProvider, useNames } from "./state/names";
+import { TITLES, useRoute, type Route } from "./state/router";
+import { Alarms, Bar, Tabbar, Toasts } from "./components/Shell";
 import { TxFlow } from "./components/TxFlow";
 import { Home } from "./pages/Home";
-import { Assets } from "./pages/Assets";
-import { Transactions } from "./pages/Transactions";
-import { Agents } from "./pages/Agents";
-import { Names } from "./pages/Names";
-import { Settings, Setup } from "./pages/Settings";
+import { Activity } from "./pages/Activity";
+import { Approvals } from "./pages/Approvals";
+import { AgentPage, Agents } from "./pages/Agents";
+import { Settings } from "./pages/Settings";
+import { Onboarding } from "./pages/Onboarding";
 import { Logo } from "./components/Icons";
 
 export function App() {
@@ -29,114 +30,110 @@ export function App() {
     <AppProvider config={config.config}>
       <KeysProvider>
         <DataProvider>
-          <ActionProvider>
-            <Shell />
-          </ActionProvider>
+          <NamesProvider>
+            <ActionProvider>
+              <Shell />
+            </ActionProvider>
+          </NamesProvider>
         </DataProvider>
       </KeysProvider>
     </AppProvider>
   );
 }
 
-const SKIP_KEY = "rotor:setup-skipped";
+const SKIP_KEY = "qsafewallet:setup-skipped";
 
 function Shell() {
   const route = useRoute();
-  const [, setDrawer] = useDrawer(route);
   const keys = useKeys();
+  const name = useNames();
+  const { feePayerWei } = useData();
   const [skipped, setSkipped] = useState(() => sessionStorage.getItem(SKIP_KEY) === "1");
+  const [asked, setAsked] = useState(false);
   const viewRef = useRef<HTMLElement>(null);
   const first = useRef(true);
 
   useEffect(() => {
+    document.title = `${route.page === "agent" ? name(route.id) : TITLES[route.page]}, qsafewallet`;
     if (first.current) {
       first.current = false;
       return;
     }
     viewRef.current?.focus({ preventScroll: true });
-  }, [route]);
+  }, [route, name]);
 
-  const { feePayerWei } = useData();
   const ready = keys.seedPresent && feePayerWei !== null && feePayerWei > 0n;
-  // While the balance is unknown the setup screen is held back, so a funded wallet does not flash it.
-  const wantsSetup = keys.loaded && feePayerWei !== null && !ready && !skipped && route !== "settings";
-  // Once shown, the setup screen stays until Continue or skip, so funding shows "Received" first.
+  // While the fee balance is unknown onboarding is held back, so a funded wallet does not flash it.
+  const wants = keys.loaded && feePayerWei !== null && !ready && !skipped;
+  // Once shown, onboarding stays until it is finished or skipped, so funding shows "Received" first.
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (wantsSetup) setHeld(true);
-  }, [wantsSetup]);
-  const needsSetup = (wantsSetup || held) && !skipped && route !== "settings";
+    if (wants) setHeld(true);
+  }, [wants]);
+
+  if (((wants || held) && !skipped) || asked)
+    return (
+      <>
+        <Onboarding
+          onDone={() => {
+            setSkipped(true);
+            setHeld(false);
+            setAsked(false);
+            window.location.hash = "#/home";
+          }}
+          onSkip={() => {
+            sessionStorage.setItem(SKIP_KEY, "1");
+            setSkipped(true);
+            setHeld(false);
+            setAsked(false);
+          }}
+        />
+        <Toasts />
+      </>
+    );
 
   return (
     <div className="app">
-      <div className="over" onClick={() => setDrawer(false)} />
-      <Sidebar route={route} />
-      <div className="main">
-        <Topbar route={route} onMenu={() => setDrawer(true)} />
-        <main className="view" ref={viewRef} tabIndex={-1}>
-          <Banners />
-          {needsSetup ? (
-            <Setup
-              onDone={() => setSkipped(true)}
-              onSkip={() => {
-                sessionStorage.setItem(SKIP_KEY, "1");
-                setSkipped(true);
-              }}
-            />
-          ) : (
-            <Page route={route} />
-          )}
-        </main>
-      </div>
+      <Bar cur={route.page} />
+      <Alarms />
+      <main className="page" ref={viewRef} tabIndex={-1}>
+        <Page route={route} onSetup={() => setAsked(true)} />
+      </main>
+      <Tabbar cur={route.page} />
       <TxFlow />
       <Toasts />
     </div>
   );
 }
 
-function Page({ route }: { route: Route }) {
-  switch (route) {
+function Page({ route, onSetup }: { route: Route; onSetup(): void }) {
+  switch (route.page) {
     case "home":
       return <Home />;
-    case "assets":
-      return <Assets />;
-    case "transactions/queue":
-    case "transactions/history":
-      return <Transactions route={route} />;
+    case "activity":
+      return <Activity />;
+    case "approvals":
+      return <Approvals />;
     case "agents":
       return <Agents />;
-    case "names":
-      return <Names />;
+    case "agent":
+      return <AgentPage id={route.id} />;
     case "settings":
-      return <Settings />;
+      return <Settings onSetup={onSetup} />;
   }
 }
 
 function ConfigScreen({ error }: { error: string }) {
   return (
     <div className="cfg">
-      <div className="card cfg-card">
-        <div className="brand" style={{ padding: 0, marginBottom: 16 }}>
+      <div className="panel">
+        <div className="brand" style={{ marginBottom: "var(--space-5)" }}>
           <Logo />
-          <b>rotor</b>
+          qsafewallet
         </div>
-        <h2>This build is not configured</h2>
+        <h1>This build is not set up</h1>
         <p className="mut">{error}</p>
-        <p className="hint">Set these in the repository's .env, then rebuild:</p>
-        <dl className="kv" style={{ padding: 0 }}>
-          <dt>VITE_ACCOUNT</dt>
-          <dd>The deployed account, required</dd>
-          <dt>VITE_RPC_URL</dt>
-          <dd>Hedera JSON-RPC relay</dd>
-          <dt>VITE_MIRROR_URL</dt>
-          <dd>Hedera mirror node</dd>
-          <dt>VITE_ENS_NAME</dt>
-          <dd>The wallet's ENS name</dd>
-          <dt>VITE_SEPOLIA_RPC_URL</dt>
-          <dd>Where names resolve</dd>
-          <dt>VITE_AUDIT_TOPIC_ID</dt>
-          <dd>The agents' audit topic, optional</dd>
-        </dl>
+        <p className="hint">Set VITE_ACCOUNT, and optionally VITE_RPC_URL, VITE_MIRROR_URL, VITE_ENS_NAME and VITE_SEPOLIA_RPC_URL, in the repository's .env, then rebuild.</p>
       </div>
     </div>
   );

@@ -1,19 +1,24 @@
 import { useEffect, useState } from "react";
 
-export type Route = "home" | "assets" | "transactions/queue" | "transactions/history" | "agents" | "names" | "settings";
+export type Route =
+  | { page: "home" }
+  | { page: "activity" }
+  | { page: "approvals" }
+  | { page: "agents" }
+  | { page: "agent"; id: number }
+  | { page: "settings" };
 
-const ROUTES: Route[] = ["home", "assets", "transactions/queue", "transactions/history", "agents", "names", "settings"];
-const ALIASES: Record<string, Route> = {
-  transactions: "transactions/queue",
-  queue: "transactions/queue",
-  history: "transactions/history",
-  preferences: "settings",
-};
+export type Page = Route["page"];
 
-function parse(hash: string): Route {
+const PAGES: Page[] = ["home", "activity", "approvals", "agents", "settings"];
+const ALIASES: Record<string, Page> = { preferences: "settings", history: "activity", transactions: "approvals", queue: "approvals" };
+
+export function parse(hash: string): Route {
   const h = hash.replace(/^#\/?/, "");
-  if (ALIASES[h]) return ALIASES[h];
-  return (ROUTES as string[]).includes(h) ? (h as Route) : "home";
+  const m = /^agents?[/-](\d+)$/.exec(h);
+  if (m) return { page: "agent", id: Number(m[1]) };
+  const p = ALIASES[h] ?? h;
+  return (PAGES as string[]).includes(p) ? ({ page: p } as Route) : { page: "home" };
 }
 
 export function useRoute(): Route {
@@ -29,14 +34,14 @@ export function useRoute(): Route {
   return route;
 }
 
-export const href = (r: Route) => `#/${r}`;
+export const href = (p: Exclude<Page, "agent">) => `#/${p}`;
+export const agentHref = (id: number) => `#/agent/${id}`;
 
-export const TITLES: Record<Route, string> = {
+export const TITLES: Record<Page, string> = {
   home: "Home",
-  assets: "Assets",
-  "transactions/queue": "Transactions",
-  "transactions/history": "Transactions",
+  activity: "Activity",
+  approvals: "Approvals",
   agents: "Agents",
-  names: "Names",
+  agent: "Agent",
   settings: "Settings",
 };

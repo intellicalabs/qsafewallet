@@ -1,126 +1,174 @@
 import { useState, type ReactNode } from "react";
 import { hashscan } from "../lib/config";
-import { fmtDuration, shortAddr } from "../lib/format";
+import { shortAddr } from "../lib/format";
+import { useActions } from "../state/actions";
 import { useNow } from "../state/data";
-import { Ic, type IconName } from "./Icons";
+import { expiresIn, when, dayLabel, type Line } from "../lib/words";
+import { Ic } from "./Icons";
 
-const AV_COLOURS = ["#12FF80", "#5FDDFF", "#FFB547", "#B79CFF", "#FF8FA3"];
-
-/** 5x5 mirrored pattern from the address bytes, in the mock's palette. */
-export function Avatar({ seed, size = 32 }: { seed: string; size?: number }) {
-  const hex = seed.toLowerCase().replace(/^0x/, "").replace(/[^0-9a-f]/g, "").padEnd(40, "0");
-  const colour = AV_COLOURS[parseInt(hex.slice(20, 24), 16) % AV_COLOURS.length];
-  const cells: ReactNode[] = [];
-  for (let y = 0; y < 5; y++)
-    for (let x = 0; x < 3; x++) {
-      if (parseInt(hex[1 + y * 3 + x], 16) % 2 === 0) continue;
-      cells.push(<rect key={`${x}${y}`} x={x} y={y} width="1" height="1" />);
-      if (x < 2) cells.push(<rect key={`m${x}${y}`} x={4 - x} y={y} width="1" height="1" />);
-    }
+export function Avatar({ id, name, lg = false }: { id: number; name: string; lg?: boolean }) {
   return (
-    <svg className="av" width={size} height={size} viewBox="-1 -1 7 7" aria-hidden="true">
-      <rect x="-1" y="-1" width="7" height="7" fill="#242424" />
-      <g fill={colour}>{cells}</g>
-    </svg>
+    <span className={`av ${id === 0 ? "you" : ""} ${lg ? "lg" : ""}`} aria-hidden="true">
+      {id === 0 ? "Y" : name.replace(/^agent\s+/i, "").slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
-export function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyBtn({ text, label }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
+  const { toast } = useActions();
   return (
     <button
       type="button"
-      className="ibtn"
-      aria-label={label}
-      title={label}
+      className={`${label ? "btn btn-q btn-s" : "ibtn"} ${done ? "ok-state" : ""}`}
+      aria-label={done ? "Copied" : label ?? "Copy address"}
       onClick={(e) => {
         e.stopPropagation();
-        void navigator.clipboard.writeText(text).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 1200);
-        });
+        const fail = () => toast(`Copy is blocked here. The address is ${text}`, true);
+        try {
+          void navigator.clipboard.writeText(text).then(() => {
+            setDone(true);
+            setTimeout(() => setDone(false), 1800);
+          }, fail);
+        } catch {
+          fail();
+        }
       }}
     >
-      <Ic name={done ? "check" : "copy"} size={15} />
+      <Ic name={done ? "check" : "copy"} size={label ? 16 : 17} width={done ? 2 : 1.6} />
+      {label ? (done ? "Copied" : label) : null}
     </button>
-  );
-}
-
-export function ExtLink({ href, label = "Open on HashScan" }: { href: string; label?: string }) {
-  return (
-    <a className="ibtn" href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
-      <Ic name="ext" size={15} />
-    </a>
   );
 }
 
 export function TxLink({ hash }: { hash: string }) {
   return (
-    <a className="link" href={hashscan.tx(hash)} target="_blank" rel="noopener noreferrer">
+    <a href={hashscan.tx(hash)} target="_blank" rel="noopener noreferrer">
       {shortAddr(hash)}
     </a>
   );
 }
 
-export type Status = "Executed" | "Refused" | "Failed" | "Waiting" | "Flight";
-export function St({ s, children }: { s: Status; children?: ReactNode }) {
-  return <span className={`st st-${s}`}>{children ?? (s === "Flight" ? "In flight" : s)}</span>;
+export function Sk({ w }: { w?: number | string }) {
+  return <span className="sk" style={w !== undefined ? { width: w } : undefined} />;
 }
 
-export function Countdown({ to, done = "0:00" }: { to: bigint | number; done?: string }) {
-  const now = useNow(500);
-  const left = Number(to) - now / 1000;
-  return <span className="num">{left <= 0 ? done : fmtDuration(left)}</span>;
-}
-
-/** Time left, in the mock's words. */
-export function TimeLeft({ to }: { to: bigint }) {
-  const now = useNow(1000);
-  const ms = Number(to) * 1000 - now;
-  if (ms <= 0) return <>Expired</>;
-  const h = Math.floor(ms / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  const s = Math.floor((ms % 60_000) / 1000);
-  return <>{h ? `${h} h ${String(m).padStart(2, "0")} min left` : `${m} min ${String(s).padStart(2, "0")} s left`}</>;
-}
-
-export function Bar({ value, max }: { value: bigint; max: bigint }) {
-  const pct = max === 0n ? (value > 0n ? 100 : 0) : Math.min(100, Number((value * 10_000n) / max) / 100);
+/** The only place technical numbers appear: a collapsed Details disclosure. */
+export function Details({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <div className={`bar ${pct > 80 ? "hi" : ""}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <i style={{ width: `${pct}%` }} />
+    <details>
+      <summary>Details</summary>
+      <dl className="kv tech">
+        {rows.map(([k, v]) => (
+          <Pair key={k} k={k} v={v} />
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function Pair({ k, v }: { k: string; v: ReactNode }) {
+  return (
+    <>
+      <dt>{k}</dt>
+      <dd>{v}</dd>
+    </>
+  );
+}
+
+export function KV({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="kv">
+      {rows.map(([k, v]) => (
+        <Pair key={k} k={k} v={v} />
+      ))}
+    </dl>
+  );
+}
+
+export function SheetHead({ title, sub }: { title: string; sub?: ReactNode }) {
+  const { closeFlow } = useActions();
+  return (
+    <div className="sh-h">
+      <div>
+        <h2 id="shT">{title}</h2>
+        {sub ? <p>{sub}</p> : null}
+      </div>
+      <button type="button" className="ibtn" onClick={closeFlow} aria-label="Close">
+        <Ic name="x" size={20} />
+      </button>
     </div>
   );
 }
 
-export function Sk({ w = "100%", h }: { w?: number | string; h?: number }) {
-  return <span className="sk" style={{ width: w, height: h }} />;
+const RES_CLASS: Record<string, string> = { Refused: "bad", Failed: "bad", Approved: "good", Waiting: "warn" };
+
+export function Res({ r }: { r: string }) {
+  if (r === "Done") return null;
+  return <span className={`res ${RES_CLASS[r] ?? ""}`}>{r}</span>;
 }
 
-export function Empty({ icon = "inbox", title, children, card = false }: { icon?: IconName; title?: string; children?: ReactNode; card?: boolean }) {
+export function Row({ l, name, open = true, agentFace = false }: { l: Line; name: (id: number) => string; open?: boolean; agentFace?: boolean }) {
+  const { openFlow } = useActions();
+  const who = agentFace && l.agentId !== undefined ? l.agentId : l.item.signerId;
+  const body = (
+    <>
+      <Avatar id={who} name={name(who)} />
+      <span className="s">
+        {l.text}
+        <small>{when(l.time)}</small>
+      </span>
+      <Res r={l.result} />
+    </>
+  );
   return (
-    <div className={`${card ? "card " : ""}empty`}>
-      <Ic name={icon} size={32} />
-      {title && <b>{title}</b>}
-      {children && <span>{children}</span>}
-    </div>
+    <li>
+      {open ? (
+        <button className="row" onClick={() => openFlow({ kind: "item", id: l.id })}>
+          {body}
+        </button>
+      ) : (
+        <div className="row">{body}</div>
+      )}
+    </li>
   );
 }
 
-export function Note({ tone, icon = "alert", children }: { tone: "err" | "warn" | "info"; icon?: IconName; children: ReactNode }) {
+/** Rows grouped under a day heading, as in the mock. */
+export function ByDay({ list, name, open = true, agentFace = false }: { list: Line[]; name: (id: number) => string; open?: boolean; agentFace?: boolean }) {
+  const groups: { day: string; items: Line[] }[] = [];
+  for (const l of list) {
+    const d = dayLabel(l.time);
+    if (groups.length === 0 || groups[groups.length - 1].day !== d) groups.push({ day: d, items: [] });
+    groups[groups.length - 1].items.push(l);
+  }
   return (
-    <div className={`note note-${tone}`}>
-      <Ic name={icon} size={16} />
-      <span>{children}</span>
-    </div>
+    <>
+      {groups.map((g) => (
+        <div key={g.day}>
+          <h3 className="day">{g.day}</h3>
+          <ul className="rows">
+            {g.items.map((l) => (
+              <Row key={l.id} l={l} name={name} open={open} agentFace={agentFace} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
   );
 }
 
-export function TokIcon({ symbol, size }: { symbol: string; size?: number }) {
-  const style = size ? { width: size, height: size, fontSize: Math.round(size * 0.45) } : undefined;
+export function Expires({ at }: { at: bigint }) {
+  const now = useNow(15_000);
+  return <>{expiresIn(Number(at) * 1000 - now)}</>;
+}
+
+/** The inline state when the history source cannot be read. It is calm on purpose: nothing is lost. */
+export function HistoryUnavailable() {
   return (
-    <span className={`tok tok-${symbol}`} style={style}>
-      {symbol === "HBAR" ? "ℏ" : symbol === "USDC" ? "$" : symbol.slice(0, 1)}
-    </span>
+    <div className="empty">
+      <b>Activity is not available right now</b>
+      qsafewallet cannot reach the history service. Your balance, approvals and sending still work.
+    </div>
   );
 }
