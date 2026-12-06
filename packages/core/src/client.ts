@@ -7,6 +7,9 @@ import { ACTION_TYPE, commitOf, digestOf, encodeAction, newSalt, signDigest, typ
 import { deriveKey, ZERO_ACCOUNT } from "./keys.ts"
 import type { Store } from "./store.ts"
 
+/** Gas limit for `reveal`; the contract requires 3400000 gas left at its start. */
+export const REVEAL_GAS = 3_500_000n
+
 export type Outcome = "executed" | "pending" | "refused" | "failed" | "superseded" | "removed"
 export type Receipt = {
   index: bigint, commitTx: Hex, revealTx: Hex, outcome: Outcome,
@@ -38,6 +41,9 @@ const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value
 const decode = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes))
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 const busy = new Set<string>()
+const trace: (...a: unknown[]) => void = (globalThis as any).process?.env?.RKW_TRACE
+  ? (...a) => console.error(`[rkw ${new Date().toISOString().slice(11, 23)}]`, ...a)
+  : () => {}
 
 export function createSigner(p: Options): {
   submit(action: Action): Promise<Receipt>, resume(): Promise<Receipt | null>, address(): Promise<Address>,
@@ -48,6 +54,8 @@ export function createSigner(p: Options): {
   const save = (r: RecordedAction) => store.set("outstanding", encode(r))
   const notify = (r: RecordedAction, state: SubmitEvent["state"], readyAt?: bigint) =>
     p.onEvent?.({ state, c: r.c, readyAt })
+  // The relay requires the payer to cover gas limit times the offered price, so offer exactly the network price.
+  const fees = async () => ({ maxFeePerGas: await rpc.getGasPrice(), maxPriorityFeePerGas: 0n })
   const scope = (chainId: number) => `rkw/${chainId}/${account.toLowerCase()}/${signerId}`
   let verifiedChain: number | undefined
   let running: Promise<Receipt | null> | undefined
@@ -106,8 +114,9 @@ export function createSigner(p: Options): {
 
   async function retirement(r: RecordedAction, index: bigint) {
     for await (const range of blockRanges(r)) {
-      const logs = await rpc.getContractEvents({ ...contract, ...range, eventName: "KeyRetired", args: { signerId }, strict: true })
-      const match = logs.find(log => log.args.index === index)
+      // No topic filter: the Hedera relay returns nothing for a topic of all zeros, which is the owner's signer id.
+      const logs = await rpc.getContractEvents({ ...contract, ...range, eventName: "KeyRetired", strict: true })
+      const match = logs.find(log => log.args.signerId === signerId && log.args.index === index)
       if (match) return match
     }
     throw new BaseError("Retirement log unavailable for advanced signer index")
@@ -154,20 +163,24 @@ export function createSigner(p: Options): {
       arm(deadline())
       alarmArmed = true
     }
-    const reveal = { ...contract, functionName: "reveal", gas: 4_000_000n, account: payer,
+    const reveal = { ...contract, functionName: "reveal", gas: REVEAL_GAS, account: payer,
       args: [signerId, BigInt(r.index), r.nextKey, r.actionType, r.actionData, r.salt, r.signature] } as const
     let readyAt: bigint | undefined
     let nextCommit = 0
     let nextReveal = 0
     let skipped = false
+    trace("drive start", { index: r.index, phase: r.phase, fresh, commitTx: r.commitTx, fromBlock: r.fromBlock })
     for (;;) {
       try {
+        const t0 = Date.now()
         const result = await ending(r)
+        trace("ending", result?.outcome ?? "none", Date.now() - t0, "ms")
         if (result) {
           if (result.outcome === "superseded") {
             await store.set(scope(r.chainId) + "/compromised", encode({ ...result, index: r.index }))
           }
           await store.delete("outstanding")
+          trace("done", result.outcome)
           notify(r, "done")
           if (result.outcome === "superseded") throw new KeyCompromised(result)
           return result
@@ -176,6 +189,7 @@ export function createSigner(p: Options): {
         if (readyAt === undefined) {
           const time = fresh ? 0n : await rpc.readContract({ ...contract, functionName: "commits", args: [r.c] })
           fresh = false
+          trace("commits(c)", time, "commitTx", r.commitTx)
           if (time !== 0n && r.commitTx) {
             readyAt = time + wait
             if (r.phase === "signed") {
@@ -186,9 +200,10 @@ export function createSigner(p: Options): {
           } else if (time !== 0n) {
             // Recover the hash if the process stopped between broadcast and persistence.
             for await (const range of blockRanges(r)) {
-              const logs = await rpc.getContractEvents({ ...contract, ...range, eventName: "Committed", args: { c: r.c }, strict: true })
-              if (logs.length) {
-                r.commitTx = logs[0].transactionHash
+              const logs = await rpc.getContractEvents({ ...contract, ...range, eventName: "Committed", strict: true })
+              const found = logs.find(log => log.args.c === r.c)
+              if (found) {
+                r.commitTx = found.transactionHash
                 await save(r)
                 break
               }
@@ -196,11 +211,12 @@ export function createSigner(p: Options): {
           } else if (Date.now() >= nextCommit) {
             nextCommit = Date.now() + 3000
             r.commitTx = await wallet.writeContract({ ...contract, functionName: "commit", args: [r.c],
-              gas: 150_000n, chain: wallet.chain, account: payer })
+              gas: 150_000n, chain: wallet.chain, account: payer, ...(await fees()) })
+            trace("commit sent", r.commitTx)
             await save(r)
           }
         }
-        if (readyAt !== undefined && Date.now() >= nextReveal && (await rpc.getBlock()).timestamp >= readyAt) {
+        if (readyAt !== undefined && Date.now() >= nextReveal && (await rpc.getBlock().then(b => (trace("block", b.number, b.timestamp, "readyAt", readyAt), b))).timestamp >= readyAt) {
           const pendingNonce = await rpc.getTransactionCount({ address: payer.address, blockTag: "pending" })
           const ahead = r.lastReveal !== undefined && isAddressEqual(r.lastReveal.payer, payer.address)
             && r.lastReveal.nonce >= pendingNonce
@@ -216,13 +232,15 @@ export function createSigner(p: Options): {
           }
           nextReveal = Date.now() + 3000
           await rpc.simulateContract(reveal)
-          const hash = await wallet.writeContract({ ...reveal, chain: wallet.chain, nonce })
+          const hash = await wallet.writeContract({ ...reveal, chain: wallet.chain, nonce, ...(await fees()) })
           r.lastReveal = { payer: payer.address, nonce, hash }
+          trace("reveal sent", { nonce, pendingNonce, ahead, hash })
           await save(r)
           notify(r, "revealing", readyAt)
         }
       } catch (error) {
         // Reconsult chain state after an ambiguous broadcast or a competing reveal.
+        trace("caught", (error as Error).name, (error as BaseError).shortMessage ?? (error as Error).message)
         if (!(error instanceof BaseError)) throw error
         armOnce()
       }
@@ -237,6 +255,7 @@ export function createSigner(p: Options): {
     const stalled = new Promise<never>((_, reject) => { alarm = reject })
     const work = async (chainId: number): Promise<Receipt | null> => {
       const lock = scope(chainId)
+      trace("work", action ? "submit" : "resume", "busy", busy.has(lock), "running", running !== completion)
       if (busy.has(lock)) throw new OutstandingAction()
       busy.add(lock)
       try {
@@ -255,6 +274,7 @@ export function createSigner(p: Options): {
         }
         return await drive(r, !bytes, deadline => {
           // The alarm releases the caller while the same worker retains the signing lock.
+          trace("arm", deadline - Date.now(), "ms")
           timer = setTimeout(() => alarm(new RevealStalled(completion as Promise<Receipt>)), Math.max(0, deadline - Date.now()))
         })
       } finally {
@@ -269,6 +289,7 @@ export function createSigner(p: Options): {
         return work(chainId)
       })
     }).finally(() => {
+      trace("completion settled")
       clearTimeout(timer)
       running = undefined
     })

@@ -1,4 +1,4 @@
-import { createSigner, fileStore, HBAR, hederaTestnet, readAccount, readHistory, rotatingAccountAbi, tinybarToWei } from "@rkw/core"
+import { createSigner, fileStore, HBAR, REVEAL_GAS, RevealStalled, hederaTestnet, readAccount, readHistory, rotatingAccountAbi, tinybarToWei } from "@rkw/core"
 import {
   BaseError, ContractFunctionRevertedError, createPublicClient, decodeErrorResult, decodeFunctionData,
   getAddress, http, isAddress, isHex,
@@ -63,7 +63,13 @@ export async function run(command: ReturnType<typeof parse>) {
     case "owner": {
       const signer = createSigner({ store: fileStore(required("SEED_PATH")), publicClient: client,
         walletClient: await loadFeePayer(rpc, client), account, signerId: 0 })
-      print(await signer.submit(command.action))
+      const action = command.action
+      const settled = (action === "resume" ? signer.resume() : signer.submit(action)).catch(error => {
+        if (!(error instanceof RevealStalled)) throw error
+        process.stderr.write("Reveal is taking longer than expected. Still sending it; do not stop this command.\n")
+        return error.completion
+      })
+      print((await settled) ?? { outstanding: null })
       break
     }
     case "status":
@@ -91,7 +97,7 @@ export async function run(command: ReturnType<typeof parse>) {
       let simulated: string
       try {
         await client.simulateContract({ address: account, abi: rotatingAccountAbi, functionName: "reveal",
-          args: call.args, account: wallet.account, gas: 4_000_000n })
+          args: call.args, account: wallet.account, gas: REVEAL_GAS })
         simulated = ""
       } catch (error) {
         const reverted = error instanceof BaseError ? error.walk(e => e instanceof ContractFunctionRevertedError) : null
@@ -101,7 +107,7 @@ export async function run(command: ReturnType<typeof parse>) {
       // A replay that would succeed is a contract defect; sending it would repeat a signed action.
       if (!simulated) throw new VerificationError(`Replay of ${latest.tx} would succeed. Not sending it.`)
       console.error(`Simulated revert ${simulated}. Sending the replay.`)
-      const hash = await wallet.sendTransaction({ to: account, data: input, gas: 4_000_000n })
+      const hash = await wallet.sendTransaction({ to: account, data: input, gas: REVEAL_GAS })
       const receipt = await client.waitForTransactionReceipt({ hash })
       const landed = await mirrorRecord(`${api}/contracts/results/${hash}`)
       print({ originalTx: latest.tx, signerId: latest.signerId, revealIndex: latest.index, simulatedRevert: simulated,

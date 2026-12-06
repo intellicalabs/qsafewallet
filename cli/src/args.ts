@@ -13,6 +13,7 @@ export const usage = `Usage: bun run cli/src/index.ts <command>
   owner add-agent <id> <firstKey> <tokenA> <perActionA> <perDayA> <tokenB> <perActionB> <perDayB>
   owner remove-agent <id>
   owner approve <pendingId>
+  owner resume                     Finish an owner action that was recorded but not completed
   attack replay                    Resend the newest landed reveal from the fee payer; expect BadIndex
 
 Use EVM addresses for tokens, including the zero address for HBAR.
@@ -84,7 +85,7 @@ function owner(name: string, args: string[]): Action {
   }
 }
 
-type Command = { name: "help" | "deploy" | "status" | "topic" | "replay" } | { name: "owner", action: Action }
+type Command = { name: "help" | "deploy" | "status" | "topic" | "replay" } | { name: "owner", action: Action | "resume" }
   | { name: "fund", tinybars: bigint } | { name: "fee-wallet", wait: boolean }
 
 export function parse(args: string[]): Command {
@@ -103,6 +104,6 @@ export function parse(args: string[]): Command {
   }
   if (args.length === 2 && name === "topic" && sub === "create") return { name: "topic" }
   if (args.length === 2 && name === "attack" && sub === "replay") return { name: "replay" }
-  if (name === "owner") return { name, action: owner(sub, rest) }
+  if (name === "owner") return { name, action: sub === "resume" && rest.length === 0 ? "resume" : owner(sub, rest) }
   throw new UsageError("Expected a command with the arguments shown below")
 }
