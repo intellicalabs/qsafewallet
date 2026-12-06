@@ -1,15 +1,20 @@
-// Local fixture for walking the wallet UI in a browser against a real rotating account on Anvil.
+// Local fixture for walking the wallet UI in a browser against real rotating accounts on Anvil.
 // Run from the repository root after `cd contracts && forge build`:
-//   bun run ui/test/serve.local.ts
+//   bun run ui/test/serve.local.ts                 chain only: create a wallet in the UI
+//   bun run ui/test/serve.local.ts --with-wallet   also a wallet to import
 // It starts Anvil with chain id 296 (the id the UI signs for), places the mocks at the Hedera
-// testnet addresses the UI reads (router, WHBAR, USDC, SAUCE), deploys a RotatingAccount with a
-// fresh owner seed, adds agent 1, does one agent swap inside the limit and one over it (so one
-// approval is pending), prints the owner seed, the account and the RPC URL, and runs until killed.
-// The seed is a throwaway test seed. The fee payer is Anvil's well known development account 0.
+// testnet addresses the UI reads (router, WHBAR, USDC, SAUCE), prints the RPC URL and how to fund
+// a fee credit address, and runs until killed.
+// With --with-wallet it also makes 24 words and a passphrase, deploys their wallet from their fee
+// wallet at nonce 0 (as the UI does), adds agent 1, does one agent swap inside the limit and one over
+// it (so one approval is pending), and writes the words, the passphrase and the keys to a file in
+// its own temporary folder, whose path it prints. They are throwaway test secrets; the folder is
+// removed when the fixture stops.
 // On Anvil one native unit is one wei, so HBAR amounts in actions move that many wei.
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import {
@@ -24,6 +29,7 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { keysFromWords, newWords } from "../src/lib/recovery";
 import {
   HBAR,
   ZERO_ACCOUNT,
@@ -31,7 +37,6 @@ import {
   deriveKey,
   hederaTestnet as net,
   memoryStore,
-  newSeed,
   type Action,
   type Rule,
 } from "@rkw/core";
@@ -40,7 +45,9 @@ const ROOT = resolve(import.meta.dir, "../..");
 const OUT_DIR = join(ROOT, "contracts", "out");
 const ANVIL_DEV_KEY: Hex = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 const CHAIN_ID = 296;
-const WAIT = 8n;
+const WAIT = 10n;
+const WITH_WALLET = process.argv.includes("--with-wallet");
+const FEE_FUNDING = parseEther("100");
 const OWNER_ID = 0;
 const AGENT_ID = 1;
 const SUBMIT_TIMEOUT_MS = 90_000;
@@ -102,10 +109,13 @@ function freePort(): Promise<number> {
 }
 
 let anvil: ChildProcess | null = null;
+let secretsDir: string | null = null;
 
 function killAnvil(): void {
   if (anvil && anvil.exitCode === null && !anvil.killed) anvil.kill("SIGKILL");
   anvil = null;
+  if (secretsDir) rmSync(secretsDir, { recursive: true, force: true });
+  secretsDir = null;
 }
 
 process.on("exit", killAnvil);
@@ -212,51 +222,67 @@ async function main(): Promise<void> {
     if (rc.status !== "success") throw new FixtureError("router does not accept native value");
   }
 
-  // Owner key 0 exists before the account, so it is derived with the zero account (SPEC section 5).
-  const ownerSeed = newSeed();
-  const agentSeed = newSeed();
-  const ownerFirst = deriveKey(ownerSeed, CHAIN_ID, ZERO_ACCOUNT, OWNER_ID, 0n).address;
-  const accountArt = loadArtifact("RotatingAccount");
-  const account = await deploy("RotatingAccount", accountArt, [ownerFirst, WAIT, net.router, net.whbar]);
-  {
-    const hash = await walletClient.sendTransaction({ to: account, value: ACCOUNT_FUNDING });
-    const rc = await publicClient.waitForTransactionReceipt({ hash });
-    if (rc.status !== "success") throw new FixtureError("funding the account reverted");
-  }
-
-  const ownerStore = memoryStore();
-  await ownerStore.set("seed", ownerSeed);
-  const agentStore = memoryStore();
-  await agentStore.set("seed", agentSeed);
-  const owner = createSigner({ store: ownerStore, publicClient, walletClient, account, signerId: OWNER_ID } as never);
-  const agent = createSigner({ store: agentStore, publicClient, walletClient, account, signerId: AGENT_ID } as never);
-
-  async function submit(label: string, s: typeof owner, action: Action, want: string): Promise<void> {
-    const r = await withTimeout(s.submit(action), SUBMIT_TIMEOUT_MS, label);
-    if (r.outcome !== want) throw new FixtureError(`${label}: outcome ${r.outcome}${r.reason ? ` (${r.reason})` : ""}, expected ${want}`);
-    console.error(`ok ${label}: ${r.outcome}${r.pendingId !== undefined ? ` pendingId=${r.pendingId}` : ""}`);
-  }
-
-  const hbarRule: Rule = { token: HBAR, perAction: PER_ACTION, perDay: PER_DAY };
-  const usdcRule: Rule = { token: net.usdc, perAction: PER_ACTION, perDay: PER_DAY };
-  const agentFirst = deriveKey(agentSeed, CHAIN_ID, account, AGENT_ID, 0n).address;
-  await submit("owner addAgent", owner, { type: "addAgent", id: AGENT_ID, firstKey: agentFirst, a: hbarRule, b: usdcRule }, "executed");
-  await submit(
-    "agent swap within limit",
-    agent,
-    { type: "swap", tokenIn: HBAR, tokenOut: net.usdc, amountIn: SWAP_OK, minAmountOut: 1n },
-    "executed",
-  );
-  await submit(
-    "agent swap over limit",
-    agent,
-    { type: "swap", tokenIn: HBAR, tokenOut: net.usdc, amountIn: SWAP_OVER, minAmountOut: 1n },
-    "pending",
-  );
-
-  console.log(`OWNER_SEED=${bytesToHex(ownerSeed).slice(2)}`);
-  console.log(`ACCOUNT=${account}`);
   console.log(`RPC_URL=${rpcUrl}`);
+  console.log(`Start the UI:   cd ui && VITE_RPC_URL=${rpcUrl} bunx vite --port <free port>`);
+  console.log(`Fund a fee credit address shown in the UI (20 HBAR):`);
+  console.log(`  cast send --rpc-url ${rpcUrl} --private-key ${ANVIL_DEV_KEY} <fee address> --value 20ether`);
+
+  if (WITH_WALLET) {
+    // The same words, passphrase and derivation as the UI; the wallet is deployed by the fee wallet at nonce 0.
+    const words = newWords().join(" ");
+    const passphrase = `fixture-${bytesToHex(crypto.getRandomValues(new Uint8Array(4))).slice(2)}`;
+    const keys = keysFromWords(words, passphrase);
+    const fee = privateKeyToAccount(keys.feeKey);
+    {
+      const hash = await walletClient.sendTransaction({ to: fee.address, value: FEE_FUNDING });
+      const rc = await publicClient.waitForTransactionReceipt({ hash });
+      if (rc.status !== "success") throw new FixtureError("funding the fee wallet reverted");
+    }
+    const feeClient = createWalletClient({ chain, account: fee, transport: http(rpcUrl), pollingInterval: 250 });
+    const accountArt = loadArtifact("RotatingAccount");
+    // Owner key 0 exists before the account, so it is derived with the zero account (SPEC section 5).
+    const ownerFirst = deriveKey(keys.seed, CHAIN_ID, ZERO_ACCOUNT, OWNER_ID, 0n).address;
+    const account = await (async () => {
+      const hash = await feeClient.deployContract({ abi: accountArt.abi, bytecode: accountArt.bytecode, args: [ownerFirst, WAIT, net.router, net.whbar], gas: 3_000_000n } as never);
+      const rc = await publicClient.waitForTransactionReceipt({ hash });
+      if (rc.status !== "success" || !rc.contractAddress) throw new FixtureError("deploy RotatingAccount failed");
+      return rc.contractAddress;
+    })();
+    {
+      const hash = await walletClient.sendTransaction({ to: account, value: ACCOUNT_FUNDING });
+      const rc = await publicClient.waitForTransactionReceipt({ hash });
+      if (rc.status !== "success") throw new FixtureError("funding the account reverted");
+    }
+
+    const agentSeed = crypto.getRandomValues(new Uint8Array(32));
+    const ownerStore = memoryStore();
+    await ownerStore.set("seed", keys.seed);
+    const agentStore = memoryStore();
+    await agentStore.set("seed", agentSeed);
+    const owner = createSigner({ store: ownerStore, publicClient, walletClient, account, signerId: OWNER_ID } as never);
+    const agent = createSigner({ store: agentStore, publicClient, walletClient, account, signerId: AGENT_ID } as never);
+
+    async function submit(label: string, s: typeof owner, action: Action, want: string): Promise<void> {
+      const r = await withTimeout(s.submit(action), SUBMIT_TIMEOUT_MS, label);
+      if (r.outcome !== want) throw new FixtureError(`${label}: outcome ${r.outcome}${r.reason ? ` (${r.reason})` : ""}, expected ${want}`);
+      console.error(`ok ${label}: ${r.outcome}${r.pendingId !== undefined ? ` pendingId=${r.pendingId}` : ""}`);
+    }
+
+    const hbarRule: Rule = { token: HBAR, perAction: PER_ACTION, perDay: PER_DAY };
+    const usdcRule: Rule = { token: net.usdc, perAction: PER_ACTION, perDay: PER_DAY };
+    const agentFirst = deriveKey(agentSeed, CHAIN_ID, account, AGENT_ID, 0n).address;
+    await submit("owner addAgent", owner, { type: "addAgent", id: AGENT_ID, firstKey: agentFirst, a: hbarRule, b: usdcRule }, "executed");
+    await submit("agent swap within limit", agent, { type: "swap", tokenIn: HBAR, tokenOut: net.usdc, amountIn: SWAP_OK, minAmountOut: 1n }, "executed");
+    await submit("agent swap over limit", agent, { type: "swap", tokenIn: HBAR, tokenOut: net.usdc, amountIn: SWAP_OVER, minAmountOut: 1n }, "pending");
+
+    secretsDir = mkdtempSync(join(tmpdir(), "qsafewallet-fixture-"));
+    const file = join(secretsDir, "wallet.json");
+    const body = { words, passphrase, account, seed: bytesToHex(keys.seed), feeKey: keys.feeKey };
+    writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`, { mode: 0o600 });
+    console.log(`ACCOUNT=${account}`);
+    console.log(`Import test wallet: words and passphrase in ${file}`);
+  }
+
   console.log("fixture ready; Ctrl+C to stop");
   await new Promise(() => {});
 }

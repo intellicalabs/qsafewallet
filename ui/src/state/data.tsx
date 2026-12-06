@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { Address, PublicClient } from "viem";
 import { HBAR, hederaTestnet as net, quote, readAccount, readHistory, type AccountState, type HistoryItem } from "@rkw/core";
 import { useApp } from "./app";
 import { useKeys } from "./keys";
@@ -31,13 +32,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<AccountState | null>(null);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   const [hbarPrice, setHbarPrice] = useState<bigint | null>(null);
-  const [feePayerWei, setFeePayerWei] = useState<bigint | null>(null);
   const [audit, setAudit] = useState<Map<string, AuditEntry>>(new Map());
   const [errors, setErrors] = useState<Errors>({});
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const inFlight = useRef(false);
   const priceAt = useRef(0);
-  const feeEmpty = useRef(true);
   const feeAddr = feePayer?.address ?? null;
 
   const again = useRef(false);
@@ -100,38 +99,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [tick]);
 
   // The fee wallet balance is polled faster, so funding it shows up at once.
-  useEffect(() => {
-    setFeePayerWei(null);
-    feeEmpty.current = true;
-    if (!feeAddr) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const loop = async () => {
-      clearTimeout(timer);
-      if (document.hidden) return;
-      try {
-        const wei = await hedera.getBalance({ address: feeAddr });
-        if (!stopped) {
-          feeEmpty.current = wei === 0n;
-          setFeePayerWei(wei);
-          setErrors((prev) => ({ ...prev, feePayer: undefined }));
-        }
-      } catch (e) {
-        if (!stopped) setErrors((prev) => ({ ...prev, feePayer: errText(e) }));
-      }
-      if (!stopped && !document.hidden) timer = setTimeout(loop, feeEmpty.current ? FEE_POLL_MS : FEE_IDLE_POLL_MS);
-    };
-    const onVisible = () => {
-      if (!document.hidden && !stopped) void loop();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    void loop();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [hedera, feeAddr]);
+  const fee = useFeeBalance(hedera, feeAddr, 1n);
+  const feePayerWei = fee.wei;
+  useEffect(() => setErrors((prev) => ({ ...prev, feePayer: fee.error ?? undefined })), [fee.error]);
 
   useEffect(() => {
     const topic = config.auditTopicId;
@@ -168,6 +138,49 @@ export function useData(): DataCtx {
   const v = useContext(Ctx);
   if (!v) throw new Error("useData outside DataProvider");
   return v;
+}
+
+/**
+ * Balance of the fee wallet, read every few seconds while it is below `fastBelow` (the funding
+ * screens) and every 15 seconds otherwise. Stops while the tab is hidden.
+ */
+export function useFeeBalance(hedera: PublicClient, address: Address | null, fastBelow: bigint): { wei: bigint | null; error: string | null } {
+  const [wei, setWei] = useState<bigint | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setWei(null);
+    setError(null);
+    if (!address) return;
+    let stopped = false;
+    let fast = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const loop = async () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      try {
+        const v = await hedera.getBalance({ address });
+        if (!stopped) {
+          fast = v < fastBelow;
+          setWei(v);
+          setError(null);
+        }
+      } catch (e) {
+        if (!stopped) setError(errText(e));
+      }
+      if (!stopped && !document.hidden) timer = setTimeout(loop, fast ? FEE_POLL_MS : FEE_IDLE_POLL_MS);
+    };
+    const onVisible = () => {
+      if (!document.hidden && !stopped) void loop();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    void loop();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [hedera, address, fastBelow]);
+  return { wei, error };
 }
 
 /** Re-renders every `ms` and returns the current time in ms. */

@@ -87,6 +87,7 @@ function explain(e: unknown): string {
 const STALL_TEXT = "It was signed and qsafewallet keeps sending it. Nothing else can start until it finishes.";
 
 const NO_LOCKS = "Signing is off because this page is not served securely. Open the wallet over https or on localhost.";
+const MISSING = "The keys of this wallet are missing on this device. Remove it in Settings, then import it again with your 24 words and passphrase.";
 const BUSY = "Your last action is finishing. You can act again in a few seconds.";
 const STOPPED = "Signing has stopped because your key was used outside qsafewallet.";
 
@@ -137,7 +138,7 @@ export function ActionProvider({ children }: { children: ReactNode }) {
 
   const makeSigner = useCallback(() => {
     if (!keys.feePayer) throw new ActionBlockedError("Fee credit is not ready yet.");
-    if (!keys.seedPresent) throw new ActionBlockedError("Import the owner seed in Settings first.");
+    if (!keys.seedPresent) throw new ActionBlockedError(MISSING);
     return createSigner({
       store: keys.ownerStore,
       publicClient: hedera,
@@ -241,8 +242,8 @@ export function ActionProvider({ children }: { children: ReactNode }) {
     ? { ok: false, reason: NO_LOCKS }
     : !keys.loaded
       ? { ok: false, reason: "Getting ready." }
-      : !keys.seedPresent
-        ? { ok: false, reason: "Set up this device in Settings to send and approve." }
+      : !keys.seedPresent || keys.error
+        ? { ok: false, reason: keys.error ?? MISSING }
         : !keys.feePayer || data.feePayerWei === null
           ? { ok: false, reason: "Checking fee credit." }
           : data.feePayerWei === 0n
@@ -272,6 +273,11 @@ export function ActionProvider({ children }: { children: ReactNode }) {
     toast,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** The toast of the wallet screens, or null on setup screens, which have no actions. */
+export function useToast(): ActionsCtx["toast"] | null {
+  return useContext(Ctx)?.toast ?? null;
 }
 
 export function useActions(): ActionsCtx {

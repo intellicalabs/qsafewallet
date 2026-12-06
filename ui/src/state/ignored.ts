@@ -9,6 +9,11 @@ const key = (account: string) => `qsafewallet:${account.toLowerCase()}:ignored`;
 const listeners = new Set<() => void>();
 const cache = new Map<string, string>();
 
+/** Drops the in memory copy after the wallet's local data is removed. */
+export function forgetIgnored(account: string): void {
+  cache.delete(key(account));
+}
+
 function read(account: string): string {
   const k = key(account);
   let raw = cache.get(k);

@@ -1,12 +1,12 @@
-import { getAddress, isAddress, type Address } from "viem";
+import type { Address } from "viem";
 import { hederaTestnet as net } from "@rkw/core";
 
 export class ConfigError extends Error {
   override name = "ConfigError";
 }
 
-export type Config = {
-  account: Address;
+/** Network settings, fixed per build. The wallet address is not here: it is device state (lib/device.ts). */
+export type NetConfig = {
   rpcUrl: string;
   mirrorUrl: string;
   sepoliaRpcUrl: string | null;
@@ -15,6 +15,9 @@ export type Config = {
   /** Settings that were not set and took the core library's testnet value. Shown in Settings. */
   defaulted: string[];
 };
+
+/** Network settings plus the wallet this device holds. */
+export type Config = NetConfig & { account: Address };
 
 function clean(v: string | undefined): string | null {
   const t = v?.trim();
@@ -25,11 +28,8 @@ function stripSlash(url: string): string {
   return url.replace(/\/+$/, "");
 }
 
-export function loadConfig(): Config {
+export function loadConfig(): NetConfig {
   const env = import.meta.env;
-  const raw = clean(env.VITE_ACCOUNT);
-  if (!raw) throw new ConfigError("VITE_ACCOUNT is not set.");
-  if (!isAddress(raw, { strict: false })) throw new ConfigError(`VITE_ACCOUNT is not an EVM address: ${raw}`);
 
   const defaulted: string[] = [];
   let rpcUrl = clean(env.VITE_RPC_URL);
@@ -47,7 +47,6 @@ export function loadConfig(): Config {
   if (topic && !/^\d+\.\d+\.\d+$/.test(topic)) throw new ConfigError(`VITE_AUDIT_TOPIC_ID is not a Hedera id: ${topic}`);
 
   return {
-    account: getAddress(raw),
     rpcUrl,
     mirrorUrl: stripSlash(mirrorUrl),
     sepoliaRpcUrl: clean(env.VITE_SEPOLIA_RPC_URL),
@@ -70,6 +69,15 @@ export const FEE_POLL_MS = 3_000;
 export const FEE_IDLE_POLL_MS = 15_000;
 /** Below this the fee wallet shows a low balance warning. A token sale costs about 2.7 HBAR. */
 export const FEE_LOW_WEI = 5n * 10n ** 18n;
+/**
+ * Fee credit needed before a wallet is created. The relay refuses a transaction unless the payer
+ * holds gas limit times price: the deploy costs about 3.8 HBAR with a floor of about 5.3 HBAR, and
+ * the first action needs about 6.2 HBAR more.
+ */
+export const CREATE_MIN_WEI = 12n * 10n ** 18n;
+/** Seconds between commit and reveal for a new wallet. */
+export const CREATE_WAIT = 10n;
+export const CREATE_GAS = 3_000_000n;
 export const FAUCET_URL = "https://portal.hedera.com/faucet";
 export const ENS_POLL_MS = 15_000;
 export const AUDIT_POLL_MS = 30_000;

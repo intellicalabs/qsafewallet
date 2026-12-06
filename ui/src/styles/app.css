@@ -31,3 +31,30 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 
 /* The wait ring follows the real wait, so it is drawn from state rather than a fixed ten second animation. */
 .pg-ring{transform:rotate(-90deg);transform-origin:44px 44px;stroke-dasharray:226.2;transition:stroke-dashoffset .3s linear}
+
+/* Setup: the 24 words in a numbered grid, and the collapsed advanced import. */
+.words{list-style:none;margin:0;padding:var(--space-4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2) var(--space-4);border:1px solid var(--line);border-radius:var(--radius-m);background:var(--surface)}
+.words li{display:flex;align-items:baseline;gap:8px;font-size:16px;min-height:32px}
+.words-n{min-width:2ch;text-align:right;color:var(--muted);font-size:13px}
+.adv{margin-top:var(--space-7);border-top:1px solid var(--line);padding-top:var(--space-4)}
+.adv summary{cursor:pointer;color:var(--ink-2);font-size:14px;min-height:44px;display:flex;align-items:center}
+.adv form{margin-top:var(--space-3)}
+@media (max-width:520px){.words{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Wider layout for large screens: cards and rows use the width, text keeps its measure. */
+:root{--page:1360px}
+.page,.alarms{max-width:1040px}
+.onb-top,.onb-c{max-width:680px}
+
+/* One box per word: 4 columns, 3 from 720 px down, 2 on the narrowest screens. */
+.wbox-h{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500;color:var(--ink-2)}
+.wbox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
+.wb{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--radius-m);background:var(--raised);cursor:text}
+.wb:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,25,21,.08)}
+.wb.bad{border-color:var(--danger)}
+.wb-n{min-width:2ch;text-align:right;color:var(--muted);font-size:13px;user-select:none}
+.wb input{flex:1;min-width:0;height:42px;border:0;background:transparent;font-size:15px;outline:none;padding:0}
+.wbox-err{min-height:1.4em;margin:var(--space-2) 0 0}
+@media (max-width:720px){.wbox{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.wbox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.words li{display:grid;grid-template-columns:2.5ch minmax(0,1fr)}

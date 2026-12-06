@@ -521,9 +521,9 @@ function Receive() {
 }
 
 /** The fee credit address and a live funding status. Used in onboarding and the Add fee credit sheet. */
-export function FeePanel() {
-  const { feePayer } = useKeys();
-  const { feePayerWei } = useData();
+/** Fee wallet address, deposit status and faucet link. `wei` comes from a fee balance poll. */
+export function FeePanel({ address, wei: feePayerWei, ask }: { address: Address | null; wei: bigint | null; ask: string }) {
+  const feePayer = address ? { address } : null;
   const [start, setStart] = useState<bigint | null>(null);
   useEffect(() => {
     if (start === null && feePayerWei !== null) setStart(feePayerWei);
@@ -570,7 +570,7 @@ export function FeePanel() {
         )}
       </div>
       <p className="hint" style={{ margin: "var(--space-3) 0 0" }}>
-        Send 100 HBAR. It covers about 30 actions.
+        {ask}
       </p>
     </>
   );
@@ -578,6 +578,7 @@ export function FeePanel() {
 
 function TopUp() {
   const { feePayerWei } = useData();
+  const { feePayer } = useKeys();
   return (
     <>
       <SheetHead title="Add fee credit" sub={feePayerWei !== null ? `Balance ${fmtHbar(feePayerWei)}, about ${actionsLeft(feePayerWei)} actions.` : undefined} />
@@ -586,7 +587,7 @@ function TopUp() {
           Fee credit is low. When it runs out, you cannot send or approve.
         </div>
       )}
-      <FeePanel />
+      <FeePanel address={feePayer?.address ?? null} wei={feePayerWei} ask="Send 100 HBAR. It covers about 30 actions." />
       <Foot>
         <CloseBtn label="Done" />
       </Foot>

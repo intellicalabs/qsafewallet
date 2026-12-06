@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { hashscan } from "../lib/config";
 import { shortAddr } from "../lib/format";
-import { useActions } from "../state/actions";
+import { useActions, useToast } from "../state/actions";
 import { useNow } from "../state/data";
 import { expiresIn, when, dayLabel, type Line } from "../lib/words";
 import { Ic } from "./Icons";
@@ -14,9 +14,10 @@ export function Avatar({ id, name, lg = false }: { id: number; name: string; lg?
   );
 }
 
-export function CopyBtn({ text, label }: { text: string; label?: string }) {
+export function CopyBtn({ text, label, failText }: { text: string; label?: string; failText?: string }) {
   const [done, setDone] = useState(false);
-  const { toast } = useActions();
+  const [blocked, setBlocked] = useState(false);
+  const toast = useToast();
   return (
     <button
       type="button"
@@ -24,7 +25,11 @@ export function CopyBtn({ text, label }: { text: string; label?: string }) {
       aria-label={done ? "Copied" : label ?? "Copy address"}
       onClick={(e) => {
         e.stopPropagation();
-        const fail = () => toast(`Copy is blocked here. The address is ${text}`, true);
+        const fail = () => {
+          const msg = failText ?? `Copy is blocked here. The address is ${text}`;
+          if (toast) toast(msg, true);
+          else setBlocked(true);
+        };
         try {
           void navigator.clipboard.writeText(text).then(() => {
             setDone(true);
@@ -36,7 +41,7 @@ export function CopyBtn({ text, label }: { text: string; label?: string }) {
       }}
     >
       <Ic name={done ? "check" : "copy"} size={label ? 16 : 17} width={done ? 2 : 1.6} />
-      {label ? (done ? "Copied" : label) : null}
+      {label ? (done ? "Copied" : blocked ? "Copy is blocked here" : label) : null}
     </button>
   );
 }
