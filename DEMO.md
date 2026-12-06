@@ -1,7 +1,6 @@
 # Testnet demo runbook
 
 Run from the repository root. All commands use Bun. Hedera testnet only. HashScan base: `https://hashscan.io/testnet`.
-Steps marked `TODO: no command yet` have no command in the repo today.
 
 ## 0. Keys and HBAR
 
@@ -34,13 +33,16 @@ Expect: a line `Deployment transaction 0x...` on stderr, then `max_automatic_tok
 
 ## 3. Fund the account
 
-TODO: no command yet. Send 60 HBAR to `ACCOUNT` from a wallet (the policy in SPEC section 7 assumes 60 HBAR). Associate USDC first with `bun run cli/src/index.ts owner associate 0x0000000000000000000000000000000000001549`.
-
-Check:
+Associate USDC first, then send 60 HBAR (6000000000 tinybars, the amount the policy in SPEC section 7 assumes) from the fee payer to `ACCOUNT`:
+```sh
+bun run cli/src/index.ts owner associate 0x0000000000000000000000000000000000001549
+bun run cli/src/index.ts fund 6000000000
+```
+Expect: `Funding transaction 0x...` on stderr, then JSON with `fundTx` and `tinybars`. Check:
 ```sh
 bun run cli/src/index.ts status
 ```
-Expect: JSON with the account's HBAR, USDC and SAUCE balances. Look: `/contract/<ACCOUNT>` balance.
+Expect: JSON with the account's HBAR, USDC and SAUCE balances, its signers, and the pending swaps (each with a `pendingId`, none yet). Look: `/contract/<ACCOUNT>` balance.
 
 ## 4. Create the audit topic
 ```sh
@@ -71,9 +73,10 @@ Expect: JSON of the owner action (commit and reveal, about 10 seconds wait). Loo
 ```sh
 SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts once
 ```
-Expect: log lines `signer: ...`, then `tick: {...}` with the model's decision. A first rebalance is over the HBAR limit per action, so the outcome is `pending` with a `pendingId`. Note the id (it is also in the audit entry). Look: `/transaction/<revealTx>` and `/topic/<AUDIT_TOPIC_ID>` for the new message.
+Expect: log lines `signer: ...`, then `tick: {...}` with the model's decision. A first rebalance is over the HBAR limit per action, so the outcome is `pending` with a `pendingId`. Note the id (it is also in the audit entry, and `status` lists it as `pendingId`). Look: `/transaction/<revealTx>` and `/topic/<AUDIT_TOPIC_ID>` for the new message.
 
 ## 8. Approve the pending swap
+Run `bun run cli/src/index.ts status` and copy the `pendingId` of the pending swap.
 ```sh
 bun run cli/src/index.ts owner approve <pendingId>
 ```
@@ -81,9 +84,11 @@ Expect: JSON of the owner action. The swap executes, the agent's spent total sta
 
 ## 9. Deposit
 
-TODO: no command yet. Send a few HBAR to `ACCOUNT` from a wallet.
-
-Expect: balances rise in `bun run cli/src/index.ts status`. Look: `/contract/<ACCOUNT>`.
+Send 5 HBAR (500000000 tinybars) from the fee payer to `ACCOUNT`:
+```sh
+bun run cli/src/index.ts fund 500000000
+```
+Expect: JSON with `fundTx` and `tinybars`. Balances rise in `bun run cli/src/index.ts status`. Look: `/contract/<ACCOUNT>`.
 
 ## 10. Second tick
 ```sh
@@ -93,12 +98,25 @@ Expect: a swap inside the limit, outcome `executed`, and the signer moved to its
 
 To run continuously instead: `SEED_PATH=.secrets/agent1.json bun run agent/src/index.ts run`.
 
+## 10b. Second agent (optional)
+
+Shows several agents on one account, each with its own seed store, id and limits. The agent id comes from `AGENT_ID` and the store from `SEED_PATH`, so override both per command. Limits: HBAR 2 per action = 200000000, 10 per day = 1000000000. USDC 4 per action = 4000000, 20 per day = 20000000.
+```sh
+AGENT_ID=2 SEED_PATH=.secrets/agent2.json bun run agent/src/index.ts enroll
+bun run cli/src/index.ts owner add-agent 2 <agent 2 key 0 address> \
+  0x0000000000000000000000000000000000000000 200000000 1000000000 \
+  0x0000000000000000000000000000000000001549 4000000 20000000
+AGENT_ID=2 SEED_PATH=.secrets/agent2.json bun run agent/src/index.ts once
+```
+Expect: `agent 2 key 0: 0x...`, then the owner action JSON (the owner store is the `SEED_PATH` from `.env`, so run `owner add-agent` without the override), then `tick: {...}` for agent 2 under its tighter limits. The audit entry names agent 2. Look: `/contract/<ACCOUNT>` for both agents and `/topic/<AUDIT_TOPIC_ID>`.
+
 ## 11. Replay attack
 ```sh
 bun run cli/src/index.ts attack replay
 ```
-Expect: JSON with `revealTx`, `signerId`, `revealIndex`, `currentIndex`, `active`, `indexRetired: true`. This command only reads. It does not submit the old reveal.
-TODO: no command yet that resubmits the reveal (SPEC section 10 says it should, and expects a `BadIndex` revert). Look: `/transaction/<revealTx>` for the original reveal.
+The command takes the newest landed reveal from the mirror node and checks that a simulation reverts. If the simulation would succeed it refuses to send. Otherwise it resends the same reveal input from the fee payer.
+
+Expect: `Simulated revert BadIndex. Sending the replay.` on stderr, then JSON with `originalTx`, `signerId`, `revealIndex`, `simulatedRevert`, `replayTx`, `replayStatus` and `onChainRevert`. `simulatedRevert` and `onChainRevert` are `BadIndex`, and `replayStatus` is `reverted`. If the replay lands, the command exits with `VerificationError`. Look: `/transaction/<originalTx>` for the original reveal and `/transaction/<replayTx>` for the reverted replay.
 
 ## 12. Forced off policy swap
 
@@ -117,7 +135,7 @@ Expect: one message per finished action, each with the agent's reason. Raw JSON:
 
 ## 14. Gateway
 
-Needs a Sepolia ENS name and an `OffchainResolver`, see `names/README.md` steps 1 to 6. Set in `.env`: `GATEWAY_SIGNER_KEY`, `RESOLVER_ADDRESS`, `ENS_NAME`, `SEPOLIA_RPC_URL`, `PORT`.
+Needs a Sepolia ENS name and an `OffchainResolver`, see `names/README.md` steps 1 to 6. Set in `.env`: `GATEWAY_SIGNER_KEY`, `RESOLVER_ADDRESS`, `ENS_NAME`, `SEPOLIA_RPC_URL`, `PORT`. The gateway also reads `ACCOUNT` and `RPC_URL`.
 ```sh
 bun run names/src/gateway.ts
 ```
