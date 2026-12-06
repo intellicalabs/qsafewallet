@@ -87,6 +87,8 @@ export class Decider {
       return { kind: "hold", why: `no tool call (stop ${response.stop_reason})${text ? ": " + text : ""}` };
     }
 
+    // A call cut off by max_tokens or a refusal may carry incomplete input.
+    if (response.stop_reason !== "tool_use") return { kind: "hold", why: `tool call ended with stop ${response.stop_reason}` };
     const input = call.input as Record<string, unknown>;
     if (call.name === "hold") return { kind: "hold", why: String(input.why ?? "") };
     if (call.name !== "swap") throw new DecideError(`unknown tool ${call.name}`);

@@ -47,11 +47,11 @@ function addressEnv(name: string): Address {
   return getAddress(v);
 }
 
-function hcsConfig(): HcsConfig | null {
+// Required before any action: an action whose entry cannot be written would block every later tick.
+function hcsConfig(): HcsConfig {
   const operatorId = process.env.HEDERA_OPERATOR_ID;
   const operatorKey = process.env.HEDERA_OPERATOR_KEY;
   const topicId = process.env.AUDIT_TOPIC_ID;
-  if (!operatorId && !operatorKey && !topicId) return null;
   if (!operatorId || !operatorKey || !topicId) {
     throw new ConfigError("HEDERA_OPERATOR_ID, HEDERA_OPERATOR_KEY and AUDIT_TOPIC_ID must be set together");
   }
@@ -161,6 +161,7 @@ async function once(force: string | undefined): Promise<number> {
     const req = parseForce(force);
     const left = await recover(deps);
     if (left) log(`finished outstanding index ${left.index}: ${left.outcome}`);
+    if (left && terminal(left.outcome)) return 2;
     const p = await deps.prices.read();
     const r = await executeSwap(deps, req, p);
     log(`forced swap index ${r.index}: ${r.outcome}${r.reason ? ` (${r.reason})` : ""}`);

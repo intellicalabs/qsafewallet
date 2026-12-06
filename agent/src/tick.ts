@@ -1,5 +1,7 @@
 import { formatUnits, getAddress, type Address, type PublicClient } from "viem";
-import { HBAR, quote, readAccount, type Action, type Receipt, type Store, type AccountState } from "@rkw/core";
+import {
+  HBAR, KeyCompromised, RevealStalled, quote, readAccount, type Action, type Receipt, type Store, type AccountState,
+} from "@rkw/core";
 import { AuditLog, type AuditEntry } from "./audit.ts";
 import { Decider, type Decision } from "./decide.ts";
 import {
@@ -105,6 +107,23 @@ async function writeEntry(deps: AgentDeps, d: Draft): Promise<void> {
 }
 
 /**
+ * Waits for the signer to finish. A stalled reveal keeps retrying inside the signer, so the agent waits for it and
+ * decides nothing meanwhile. A superseded key arrives as `KeyCompromised` and is turned back into its receipt.
+ */
+async function settle<T extends Receipt | null>(deps: AgentDeps, work: Promise<T>): Promise<Receipt | T> {
+  try {
+    return await work;
+  } catch (e) {
+    if (e instanceof RevealStalled) {
+      deps.log("reveal stalled, still retrying");
+      return settle(deps, e.completion);
+    }
+    if (e instanceof KeyCompromised) return e.receipt;
+    throw e;
+  }
+}
+
+/**
  * Finishes whatever a previous run left: an outstanding action in the signer, or an audit entry not yet written.
  * Returns the receipt when an outstanding action was finished here.
  */
@@ -114,8 +133,10 @@ export async function recover(deps: AgentDeps): Promise<Receipt | null> {
     await writeEntry(deps, draft);
     return null;
   }
-  const receipt = await deps.signer.resume();
+  const receipt = await settle(deps, deps.signer.resume());
   if (receipt) {
+    // A halted signer reports its superseded receipt on every resume; its entry was written when it happened.
+    if (!draft && receipt.outcome === "superseded") return receipt;
     if (!draft) throw new TickError(`resumed index ${receipt.index} has no audit draft in the store`);
     await finish(deps, draft, receipt);
     return receipt;
@@ -147,7 +168,7 @@ export async function executeSwap(deps: AgentDeps, req: SwapRequest, p: PriceRea
   };
   await saveDraft(deps.store, draft);
   deps.log(`submit: swap ${req.amountIn} of ${req.tokenIn} for ${req.tokenOut}, min ${minAmountOut}`);
-  const receipt = await deps.signer.submit(action);
+  const receipt = await settle(deps, deps.signer.submit(action));
   await finish(deps, draft, receipt);
   return receipt;
 }
@@ -160,6 +181,30 @@ function readingsFor(deps: AgentDeps, state: AccountState, p: PriceReading) {
   const hbarValueUsdc = (hbar * p.pool.usdcPerHbar) / 10n ** BigInt(HBAR_DECIMALS);
   const total = hbarValueUsdc + usdc;
   const usdcShareBps = total === 0n ? 0 : Number((usdc * 10_000n) / total);
+  const now = BigInt(p.pool.time);
+  const symbolOf = (t: Address) => (getAddress(t) === getAddress(HBAR) ? "HBAR" : getAddress(t) === getAddress(deps.usdc) ? "USDC" : t);
+  const decimalsOf = (t: Address) => (getAddress(t) === getAddress(HBAR) ? HBAR_DECIMALS : USDC_DECIMALS);
+  const amount = (t: Address, v: bigint) => ({ base: v, display: formatUnits(v, decimalsOf(t)) });
+  // The contract counts a spent total only while its window is open, so a lapsed total is shown as zero.
+  const limits = (me?.rules ?? []).map((rule) => {
+    const s = me?.spent?.find((x) => getAddress(x.token) === getAddress(rule.token));
+    const spentToday = s && now < s.windowStart + 86_400n ? s.amount : 0n;
+    return {
+      sell: symbolOf(rule.token),
+      token: rule.token,
+      perAction: amount(rule.token, rule.perAction),
+      perDay: amount(rule.token, rule.perDay),
+      spentToday: amount(rule.token, spentToday),
+      leftToday: amount(rule.token, rule.perDay > spentToday ? rule.perDay - spentToday : 0n),
+    };
+  });
+  // Full trade that brings the USDC share to 50 percent at the pool price, in base units of the token sold.
+  const gapUsdc = hbarValueUsdc > usdc ? (hbarValueUsdc - usdc) / 2n : (usdc - hbarValueUsdc) / 2n;
+  const sellHbar = hbarValueUsdc > usdc;
+  const fullIn = sellHbar ? (gapUsdc * 10n ** BigInt(HBAR_DECIMALS)) / p.pool.usdcPerHbar : gapUsdc;
+  const sellToken = sellHbar ? HBAR : deps.usdc;
+  const oracleUsdc = (p.oracle.answer * 10n ** BigInt(USDC_DECIMALS)) / 10n ** BigInt(ORACLE_DECIMALS);
+  const poolVsOracleBps = oracleUsdc === 0n ? 0 : Number(((p.pool.usdcPerHbar - oracleUsdc) * 10_000n) / oracleUsdc);
   return {
     time: new Date(p.pool.time * 1000).toISOString(),
     units: {
@@ -175,14 +220,23 @@ function readingsFor(deps: AgentDeps, state: AccountState, p: PriceReading) {
       totalInUsdc: formatUnits(total, USDC_DECIMALS),
       usdcSharePercent: (usdcShareBps / 100).toFixed(2),
     },
-    policy: { rules: me?.rules ?? null, spent: me?.spent ?? null },
-    pendingForOwner: state.pending.filter((x) => x.signerId === deps.agentId),
+    rebalance: {
+      sell: symbolOf(sellToken),
+      tokenIn: sellToken,
+      tokenOut: sellHbar ? deps.usdc : HBAR,
+      full: amount(sellToken, fullIn),
+      half: amount(sellToken, fullIn / 2n),
+      quarter: amount(sellToken, fullIn / 4n),
+    },
+    policy: { limits },
+    pendingForOwner: state.pending.filter((x) => x.signerId === deps.agentId && x.expiresAt > now),
     prices: {
       poolUsdcPerHbar: poolPriceText(p.pool),
       poolSamples: p.samples.map((s) => ({ time: new Date(s.time * 1000).toISOString(), usdcPerHbar: poolPriceText(s) })),
       poolMovePercent: (poolMoveBps(p.samples) / 100).toFixed(2),
       oracleUsdPerHbar: formatUnits(p.oracle.answer, ORACLE_DECIMALS),
       oracleUpdatedAt: new Date(Number(p.oracle.updatedAt) * 1000).toISOString(),
+      poolVsOraclePercent: (poolVsOracleBps / 100).toFixed(2),
     },
   };
 }

@@ -3,7 +3,8 @@ import { getAddress, isAddress, type Address } from "viem"
 
 export const usage = `Usage: bun run cli/src/index.ts <command>
   deploy
-  status
+  fund <tinybars>                  Send HBAR from the fee payer to ACCOUNT
+  status                           Balances, signers and pending swaps (pendingId for owner approve)
   topic create
   owner send <token> <to> <amount>
   owner swap <tokenIn> <tokenOut> <amountIn> <minAmountOut>
@@ -11,7 +12,7 @@ export const usage = `Usage: bun run cli/src/index.ts <command>
   owner add-agent <id> <firstKey> <tokenA> <perActionA> <perDayA> <tokenB> <perActionB> <perDayB>
   owner remove-agent <id>
   owner approve <pendingId>
-  attack replay                    Inspect the latest reveal index (read only)
+  attack replay                    Resend the newest landed reveal from the fee payer; expect BadIndex
 
 Use EVM addresses for tokens, including the zero address for HBAR.
 Amounts are unsigned decimal base units (tinybars for HBAR).
@@ -80,12 +81,18 @@ function owner(name: string, args: string[]): Action {
 }
 
 type Command = { name: "help" | "deploy" | "status" | "topic" | "replay" } | { name: "owner", action: Action }
+  | { name: "fund", tinybars: bigint }
 
 export function parse(args: string[]): Command {
   const [name, sub, ...rest] = args
   if (args.length === 1) {
     if (name === "--help" || name === "-h" || name === "help") return { name: "help" }
     if (name === "deploy" || name === "status") return { name }
+  }
+  if (args.length === 2 && name === "fund") {
+    const tinybars = uint(sub, "tinybars", 64)
+    if (tinybars === 0n) throw new UsageError("tinybars must be above zero")
+    return { name, tinybars }
   }
   if (args.length === 2 && name === "topic" && sub === "create") return { name: "topic" }
   if (args.length === 2 && name === "attack" && sub === "replay") return { name: "replay" }

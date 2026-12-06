@@ -1,9 +1,12 @@
-import { createSigner, fileStore, HBAR, hederaTestnet, readAccount, readHistory, rotatingAccountAbi } from "@rkw/core"
-import { createPublicClient, createWalletClient, getAddress, http, isAddress, type Hex } from "viem"
+import { createSigner, fileStore, HBAR, hederaTestnet, readAccount, readHistory, rotatingAccountAbi, tinybarToWei } from "@rkw/core"
+import {
+  BaseError, ContractFunctionRevertedError, createPublicClient, createWalletClient, decodeErrorResult, decodeFunctionData,
+  getAddress, http, isAddress, isHex, type Hex,
+} from "viem"
 import { privateKeyToAccount } from "viem/accounts"
 import { hederaTestnet as chain } from "viem/chains"
-import { CliError, ConfigurationError, type parse } from "./args"
-import { associationSlots, loadBytecode, prepareOwner } from "./deploy"
+import { CliError, ConfigurationError, VerificationError, type parse } from "./args"
+import { associationSlots, loadBytecode, mirrorRecord, prepareOwner } from "./deploy"
 
 function required(name: string): string {
   const value = process.env[name]?.trim()
@@ -20,6 +23,15 @@ function payer(rpc: string) {
 
 function print(value: unknown) {
   console.log(JSON.stringify(value, (_, field) => typeof field === "bigint" ? field.toString() : field, 2))
+}
+
+function revertName(data: unknown): string {
+  if (!isHex(data) || data.length < 10) return `unknown (${String(data)})`
+  try {
+    return decodeErrorResult({ abi: rotatingAccountAbi, data }).errorName
+  } catch {
+    return `unknown (${data})`
+  }
 }
 
 const constructorAbi = [{
@@ -41,8 +53,10 @@ export async function run(command: ReturnType<typeof parse>) {
     console.error(`Deployment transaction ${hash}`)
     const receipt = await client.waitForTransactionReceipt({ hash })
     if (receipt.status !== "success" || !receipt.contractAddress) throw new CliError("Deployment failed: " + hash)
+    console.error(`Deployed ${receipt.contractAddress}. Verifying admin key and association slots.`)
     const slots = await associationSlots(mirror, receipt.contractAddress)
     console.log(`max_automatic_token_associations=${slots}`)
+    if (slots !== -1) console.error(`Association slots are limited. Run: owner associate ${hederaTestnet.usdc}`)
     console.log(receipt.contractAddress)
     return
   }
@@ -59,14 +73,44 @@ export async function run(command: ReturnType<typeof parse>) {
     case "status":
       print(await readAccount(client, account, [HBAR, hederaTestnet.usdc, hederaTestnet.sauce]))
       break
+    case "fund": {
+      const wallet = payer(rpc)
+      const hash = await wallet.sendTransaction({ to: account, value: tinybarToWei(command.tinybars), gas: 200_000n })
+      console.error(`Funding transaction ${hash}`)
+      const receipt = await client.waitForTransactionReceipt({ hash })
+      if (receipt.status !== "success") throw new CliError("Funding reverted: " + hash)
+      print({ fundTx: hash, tinybars: command.tinybars })
+      break
+    }
     case "replay": {
       const [latest] = await readHistory(mirror, account)
       if (!latest) throw new CliError("No landed reveal found for " + account)
-      const [, currentIndex, active] = await client.readContract({
-        address: account, abi: rotatingAccountAbi, functionName: "signers", args: [latest.signerId],
-      })
-      print({ revealTx: latest.tx, signerId: latest.signerId, revealIndex: latest.index,
-        currentIndex, active, indexRetired: currentIndex > latest.index })
+      const api = mirror.replace(/\/+$/, "") + "/api/v1"
+      const original = await mirrorRecord(`${api}/contracts/results/${latest.tx}`)
+      const input = original.function_parameters
+      if (!isHex(input)) throw new VerificationError("Mirror result lacks the reveal input for " + latest.tx)
+      const call = decodeFunctionData({ abi: rotatingAccountAbi, data: input })
+      if (call.functionName !== "reveal") throw new VerificationError(`Transaction ${latest.tx} did not call reveal directly`)
+      const wallet = payer(rpc)
+      let simulated: string
+      try {
+        await client.simulateContract({ address: account, abi: rotatingAccountAbi, functionName: "reveal",
+          args: call.args, account: wallet.account, gas: 4_000_000n })
+        simulated = ""
+      } catch (error) {
+        const reverted = error instanceof BaseError ? error.walk(e => e instanceof ContractFunctionRevertedError) : null
+        if (!(reverted instanceof ContractFunctionRevertedError)) throw error
+        simulated = reverted.data?.errorName ?? revertName(reverted.raw)
+      }
+      // A replay that would succeed is a contract defect; sending it would repeat a signed action.
+      if (!simulated) throw new VerificationError(`Replay of ${latest.tx} would succeed. Not sending it.`)
+      console.error(`Simulated revert ${simulated}. Sending the replay.`)
+      const hash = await wallet.sendTransaction({ to: account, data: input, gas: 4_000_000n })
+      const receipt = await client.waitForTransactionReceipt({ hash })
+      const landed = await mirrorRecord(`${api}/contracts/results/${hash}`)
+      print({ originalTx: latest.tx, signerId: latest.signerId, revealIndex: latest.index, simulatedRevert: simulated,
+        replayTx: hash, replayStatus: receipt.status, onChainRevert: revertName(landed.error_message) })
+      if (receipt.status === "success") throw new VerificationError("Replay landed without reverting: " + hash)
       break
     }
   }

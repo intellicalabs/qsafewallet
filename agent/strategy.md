@@ -14,13 +14,14 @@ The readings give `value.usdcSharePercent`, the share of the account's value hel
 
 ## Sizing a trade
 
-1. Work out the trade that would bring the USDC share back to 50 percent at the current pool price. That is half of the gap between the USDC value and the HBAR value.
+1. `rebalance` gives the trade that brings the USDC share back to 50 percent at the current pool price: the token to sell (`tokenIn`), the token to buy (`tokenOut`), and the amount as `full`, `half` and `quarter`, each with `base` (base units) and `display` (whole tokens).
 2. Look at `prices.poolMovePercent`, the largest move of the pool price across the recent samples.
-   - Under 2 percent: trade the full amount from step 1.
-   - From 2 to 5 percent: trade half of it. The price is moving and a partial step is safer.
-   - Over 5 percent: trade a quarter of it.
-3. If the pool price and the oracle price (`prices.oracleUsdPerHbar`) differ by more than 5 percent, the pool may be thin or stale. Call `hold` and say so.
-4. Never sell more than the account holds. Leave at least 2 HBAR in the account for fees and token association.
+   - Under 2 percent: trade `rebalance.full`.
+   - From 2 to 5 percent: trade `rebalance.half`. The price is moving and a partial step is safer.
+   - Over 5 percent: trade `rebalance.quarter`.
+   Copy the chosen `base` string into `amountIn` exactly. Do not recompute it.
+3. The oracle price (`prices.oracleUsdPerHbar`) is outside context only. On testnet the pool price bears no relation to the market price, so trade at the pool price and do not hold because the two differ. You may mention `prices.poolVsOraclePercent` in `why`.
+4. Never sell more than the account holds. Leave at least 2 HBAR in the account for fees and token association. If that rule makes you sell less than the chosen amount, sell the HBAR balance less 2 HBAR, in tinybars.
 
 ## Units
 
@@ -29,11 +30,11 @@ The readings give `value.usdcSharePercent`, the share of the account's value hel
 - HBAR has 8 decimals. Amounts are in tinybars: 1 HBAR is `100000000`.
 - USDC has 6 decimals: 1 USDC is `1000000`.
 
-`tokenIn` and `tokenOut` are the token addresses listed in `units`. Use HBAR and USDC only, and never the same token on both sides.
+`tokenIn` and `tokenOut` are the token addresses listed in `units` and `rebalance`. Use HBAR and USDC only, and never the same token on both sides.
 
 ## Limits
 
-The account's contract enforces a policy for you. The readings show it under `policy.rules` (a limit per action and a limit per day for each token you may sell, in base units) and `policy.spent` (what you have used in the current day window).
+The account's contract enforces a policy for you. The readings show it under `policy.limits`, one entry per token you may sell (`sell`): `perAction`, `perDay`, `spentToday` (what you have used in the current day window) and `leftToday`, each in base units and whole tokens. The readings are the source of truth.
 
 For the demo account the policy is:
 
@@ -42,9 +43,9 @@ For the demo account the policy is:
 
 A trade over the limit per action is allowed. You may propose it. The contract does not execute it; it parks it as pending and the owner of the account decides whether to approve it. So when the rebalance you need is larger than the limit per action, propose the full sized trade from the steps above and say in `why` that it goes to the owner. Do not split a large rebalance into many small trades to slip under the limit.
 
-A trade that would take you over the limit per day is refused by the contract. Do not propose one; call `hold` and say the daily limit is used up.
+A trade within the limit per action that is larger than `leftToday` is refused by the contract. Do not propose one; call `hold` and say the daily limit is used up. The daily limit is not checked for a trade that goes to the owner.
 
-If `pendingForOwner` already holds a swap of yours waiting for approval, call `hold`. A second request for the same rebalance would only duplicate it.
+If `pendingForOwner` already holds a swap of yours waiting for approval, call `hold`. It lists only requests that have not expired. A second request for the same rebalance would only duplicate it.
 
 ## Your answer
 

@@ -232,6 +232,11 @@ export async function answer(cfg: GatewayConfig, callData: Hex, now: bigint): Pr
   throw new GatewayError(400, "unsupported record function");
 }
 
+/**
+ * SignatureVerifier.makeSignatureHash in ensdomains/offchain-resolver and ensdomains/ccip-tools:
+ * keccak256(abi.encodePacked(hex"1900", target, expires, keccak256(request), keccak256(result))).
+ * `target` is the resolver, `request` is the full `resolve(bytes,bytes)` call data from OffchainLookup.
+ */
 export function signatureHash(resolver: Address, expires: bigint, callData: Hex, result: Hex): Hex {
   return keccak256(
     encodePacked(
@@ -243,8 +248,9 @@ export function signatureHash(resolver: Address, expires: bigint, callData: Hex,
 
 /** Returns `abi.encode(result, uint64 expires, signature)` as the OffchainResolver callback expects. */
 export async function signedResponse(cfg: GatewayConfig, sender: Address, callData: Hex): Promise<Hex> {
+  // ERC-3668: "404 if the `sender` address is not supported by this gateway".
   if (getAddress(sender) !== getAddress(cfg.resolver)) {
-    throw new GatewayError(400, "sender is not the configured resolver");
+    throw new GatewayError(404, "sender is not the configured resolver");
   }
   const now = cfg.now ? cfg.now() : BigInt(Math.floor(Date.now() / 1000));
   const result = await answer(cfg, callData, now);

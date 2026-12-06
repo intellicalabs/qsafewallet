@@ -4,6 +4,7 @@ import {
   type Hex,
   bytesToHex,
   decodeAbiParameters,
+  encodeAbiParameters,
   encodeFunctionData,
   encodePacked,
   getAddress,
@@ -198,10 +199,55 @@ describe("gateway", () => {
     }
   });
 
-  test("rejects a sender that is not the configured resolver", async () => {
+  test("rejects a sender that is not the configured resolver with 404 and a JSON message", async () => {
+    // ERC-3668: "404 if the `sender` address is not supported by this gateway".
     const callData = resolveCall(`owner.${ENS_NAME}`, addrCall(`owner.${ENS_NAME}`));
-    const res = await post(callData, getAddress("0x4444444444444444444444444444444444444444"));
-    expect(res.status).toBe(400);
+    const other = getAddress("0x4444444444444444444444444444444444444444");
+    for (const res of [
+      await post(callData, other),
+      await handler(new Request(`http://gateway.test/${other.toLowerCase()}/${callData}.json`)),
+    ]) {
+      expect(res.status).toBe(404);
+      expect(res.headers.get("Content-Type")).toBe("application/json");
+      const body = (await res.json()) as { message: unknown };
+      expect(typeof body.message).toBe("string");
+    }
+  });
+
+  test("answers what OffchainResolver.resolveWithProof verifies", async () => {
+    // OffchainResolver.resolve: callData = abi.encodeWithSelector(IResolverService.resolve.selector, name, data),
+    // extraData = abi.encode(callData, address(this)).
+    const name = `agent1.${ENS_NAME}`;
+    const callData = resolveCall(name, textCall(name, "key.index"));
+    expect(callData.slice(0, 10)).toBe("0x9061b923");
+    const extraData = encodeAbiParameters([{ type: "bytes" }, { type: "address" }], [callData, RESOLVER]);
+    // GET under a path prefix, as a template "https://host/gateway/{sender}/{data}.json" produces.
+    const res = await handler(new Request(`http://gateway.test/gateway/${RESOLVER.toLowerCase()}/${callData}.json`));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/json");
+    const { data } = (await res.json()) as { data: Hex };
+    // SignatureVerifier.verify: abi.decode(response, (bytes, uint64, bytes)) and abi.decode(extraData, (bytes, address)).
+    const [result, expires, sig] = decodeAbiParameters([{ type: "bytes" }, { type: "uint64" }, { type: "bytes" }], data);
+    const [request, sender] = decodeAbiParameters([{ type: "bytes" }, { type: "address" }], extraData);
+    const hash = keccak256(
+      encodePacked(
+        ["bytes2", "address", "uint64", "bytes32", "bytes32"],
+        ["0x1900", sender, expires, keccak256(request), keccak256(result)],
+      ),
+    );
+    // OpenZeppelin 5 ECDSA.recover takes only a 65 byte (r, s, v) signature.
+    expect((sig.length - 2) / 2).toBe(65);
+    expect(await recoverAddress({ hash, signature: sig })).toBe(gatewaySigner);
+    const [text] = decodeAbiParameters([{ type: "string" }], result);
+    expect(text).toBe("3");
+  });
+
+  test("rejects a malformed DNS encoded name", async () => {
+    const inner = addrCall(ENS_NAME);
+    for (const bad of ["0x0561" as Hex, "0x03616263" as Hex]) {
+      const callData = encodeFunctionData({ abi: resolverServiceAbi, functionName: "resolve", args: [bad, inner] });
+      expect((await post(callData)).status).toBe(400);
+    }
   });
 
   test("rejects an unsupported record selector", async () => {

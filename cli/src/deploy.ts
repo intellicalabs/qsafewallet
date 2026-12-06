@@ -57,20 +57,25 @@ export function verifyAdmin(id: unknown, admin: unknown): void {
   if (decoded.toString() !== id) throw new VerificationError(`Admin key does not identify contract ${id}`)
 }
 
-async function mirrorRecord(url: string): Promise<Record<string, unknown>> {
-  for (let attempt = 1; attempt <= 10; attempt++) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
-    if (response.ok) {
+// The mirror node ingests a record a few seconds after the relay reports it, so absence and throttling are retried.
+export async function mirrorRecord(url: string): Promise<Record<string, unknown>> {
+  for (let attempt = 1; ; attempt++) {
+    let response: Response | undefined
+    try {
+      response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+    } catch (cause) {
+      if (attempt >= 15) throw new CliError("Mirror request failed for " + url, { cause })
+    }
+    if (response?.ok) {
       const body: unknown = await response.json()
       if (body && typeof body === "object" && !Array.isArray(body)) return body as Record<string, unknown>
       throw new VerificationError("Expected a mirror record at " + url)
     }
-    if (response.status !== 404 || attempt === 10) {
+    if (response && ((response.status !== 404 && response.status !== 429 && response.status < 500) || attempt >= 15)) {
       throw new CliError(`Mirror returned HTTP ${response.status} for ${url}`)
     }
-    await Bun.sleep(1000)
+    await Bun.sleep(2000)
   }
-  throw new VerificationError("Mirror record unavailable")
 }
 
 export async function associationSlots(base: string, account: Address): Promise<number> {

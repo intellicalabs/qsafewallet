@@ -59,17 +59,19 @@ Browsers and viem call the gateway directly, so it must be public HTTPS. A local
 
 ### 4. Deploy the `OffchainResolver` on Sepolia **(unverified)**
 
-The resolver URL template is `https://<gateway-host>/{sender}/{data}.json`. With `{data}` in the URL, clients use the GET form. Without it they POST `{ "sender", "data" }` to the URL. The gateway answers both.
+The resolver URL template is `https://<gateway-host>/{sender}/{data}.json`. With `{data}` in the URL, clients use the GET form. Without it they POST `{ "sender", "data" }` to the URL. The gateway answers both. This wire format was checked against the ERC-3668 text: `sender` is substituted as lowercase 0x hex, `data` as 0x hex, the reply is `{"data": "0x..."}` as `application/json`, and errors carry `{"message"}`. A request for any sender other than `RESOLVER_ADDRESS` gets 404, as ERC-3668 suggests for an unsupported sender.
+
+The signed answer was checked against `OffchainResolver.sol` and `SignatureVerifier.sol` in both `ensdomains/offchain-resolver` and `ensdomains/ccip-tools`, which agree. The response is `abi.encode(bytes result, uint64 expires, bytes sig)`. The signed hash is `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))`, where `callData` is the full `resolve(bytes name, bytes data)` call data from `OffchainLookup`, not the inner record call. The signature is 65 bytes `(r, s, v)`, which OpenZeppelin `ECDSA.recover` accepts in every version.
 
 Option A, the ccip-tools deploy page **(unverified)**:
 
 1. Open `https://ccip-tools.pages.dev` with the Sepolia wallet.
-2. Deploy `OffchainResolver` with the URL template above and the gateway signer address from step 1. The ccip-tools contract is set up with `initialize(string url, address[] signers)`.
+2. Deploy `OffchainResolver` with the URL template above and the gateway signer address from step 1. The ccip-tools contract is a clone set up with `initialize(string url, address[] signers)`, called by `OffchainResolverFactory.createOffchainResolver(string url, address[] signers)` (confirmed from source; the page itself was not used).
 
 Option B, Foundry from `ensdomains/offchain-resolver` **(unverified)**:
 
 1. Clone `https://github.com/ensdomains/offchain-resolver` and take `packages/contracts/contracts/OffchainResolver.sol` and `SignatureVerifier.sol`.
-2. Deploy with constructor arguments `(string url, address[] signers)`:
+2. Deploy with constructor arguments `(string url, address[] signers)` (confirmed from source; the deploy was not run):
 
 ```sh
 forge create OffchainResolver --rpc-url $SEPOLIA_RPC_URL --private-key $DEPLOYER_KEY \
@@ -98,7 +100,7 @@ Expect `204` and `Access-Control-Allow-Origin: *`.
 
 In `https://sepolia.app.ens.domains/`, open the name, go to its resolver setting, choose a custom resolver, and enter `RESOLVER_ADDRESS`. Confirm the transaction. Alternatively use `ens-cli` (`https://github.com/ensdomains/ens-cli`); its exact command was not checked.
 
-Under ENSv2 a name with no resolver of its own inherits the resolver of its closest ancestor, so `owner.<wallet>.eth` and every `agent<id>.<wallet>.eth` resolve through this resolver with no registration. The resolver must support `IExtendedResolver` (`resolve(bytes,bytes)`, interface id `0x9061b923`). Both resolver versions above do.
+Under ENSv2 a name with no resolver of its own inherits the resolver of its closest ancestor, so `owner.<wallet>.eth` and every `agent<id>.<wallet>.eth` resolve through this resolver with no registration. The resolver must support `IExtendedResolver` (`resolve(bytes,bytes)`, interface id `0x9061b923`, confirmed from ENSIP-10). Both resolver versions above do: their `supportsInterface` returns true for `type(IExtendedResolver).interfaceId`.
 
 ### 7. Check resolution
 
@@ -117,7 +119,7 @@ Sanity check that the library follows CCIP-Read on Sepolia: `test.offchaindemo.e
 bun test names/test/gateway.test.ts
 ```
 
-The test runs the handler against a stubbed chain read. It recomputes `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))`, recovers the signer from the returned signature, and checks the decoded answers.
+The test runs the handler against a stubbed chain read. It recomputes `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))`, recovers the signer from the returned signature, and checks the decoded answers. One case replays `SignatureVerifier.verify` step by step: it builds `extraData` as `abi.encode(callData, resolver)` the way `OffchainResolver.resolve` does, decodes both sides, and recovers the signer from that.
 
 ## Trust
 
