@@ -1,4 +1,4 @@
-# Rotating key wallet: MVP spec
+# qsafewallet: MVP spec
 
 Status: draft for build. Date: 2026-12-06. Event: ETHGlobal Agentic Markets. Target prizes: Hedera "Smartest DeFi Agent" and ENS "Best Integration of AI Agents with ENSv2".
 
@@ -6,7 +6,7 @@ This is the cut down build. The full design is `../finalized_idea/rotating-key-w
 
 ## 1. What it is
 
-A quantum safe wallet for AI agents: a smart contract account on Hedera testnet that holds funds for one owner and lets AI agents trade them. Every signer key is a secp256k1 key that signs exactly once. The account stores only the address of each signer's current key, which is a hash of a public key that has never been published. Every action takes two transactions:
+qsafewallet is a quantum safe wallet for AI agents: a smart contract account on Hedera testnet that holds funds for one owner and lets AI agents trade them. Every signer key is a secp256k1 key that signs exactly once. The account stores only the address of each signer's current key, which is a hash of a public key that has never been published. Every action takes two transactions:
 
 1. **Commit.** A hash of the signed action. It shows no key, no signature and no trade.
 2. **Reveal.** After a short wait, the signed action. The account checks the signer, retires the key, installs the address of the next key, checks the agent's policy and executes.
@@ -364,13 +364,13 @@ One ENS name for the wallet and one subname per signer. An app resolves a name w
 
 | Name | `addr` | Text records |
 |---|---|---|
-| `<wallet>.eth` | The account address | `description`, `url` (the HashScan page), `key.retired` |
-| `owner.<wallet>.eth` | The owner's current key address | `signer.id`, `key.index` |
-| `agent<id>.<wallet>.eth` | That agent's current key address. Empty once the agent is removed | `signer.id`, `key.index`, `policy`, `spent`, `description` |
+| `qsafewallet.eth` | The account address | `description`, `url` (the HashScan page), `key.retired` |
+| `owner.qsafewallet.eth` | The owner's current key address | `signer.id`, `key.index` |
+| `agent<id>.qsafewallet.eth` | That agent's current key address. Empty once the agent is removed | `signer.id`, `key.index`, `policy`, `spent`, `description` |
 
 How it works:
 
-1. The wallet name is registered on Sepolia through the ENSv2 app at `sepolia.app.ens.domains`.
+1. The name `qsafewallet.eth` is registered on Sepolia through the ENSv2 app at `sepolia.app.ens.domains`.
 2. The ENS `OffchainResolver` contract (from `ensdomains/ccip-tools`) is deployed on Sepolia with the gateway's URL and signer address, and set as the name's resolver. Under ENSv2 a name with no resolver inherits the resolver of its closest ancestor, so every subname resolves through it with no registration.
 3. The gateway is one HTTPS handler in TypeScript with open CORS, hosted at a public address. For each lookup it decodes `resolve(name, data)`, reads `signers(id)`, `policyOf(id)`, `spentOf(id, token)` and `retired()` from the Hedera contract through the JSON-RPC relay, and returns a signed answer (CCIP-Read, ERC-3668). It answers 404 for a `sender` other than its configured resolver. No transaction is sent when a key rotates.
 4. The gateway signs the raw hash `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))` and returns `abi.encode(result, uint64 expires, signature)`. `expires` is 30 seconds ahead, because the answer changes with every action.

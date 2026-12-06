@@ -1,6 +1,6 @@
-# Build context
+# qsafewallet: build context
 
-Shared facts for every implementer. Read this and the SPEC.md sections your task names. Nothing else is required reading.
+Shared facts for every qsafewallet implementer. Read this and the SPEC.md sections your task names. Nothing else is required reading.
 
 ## Layout
 

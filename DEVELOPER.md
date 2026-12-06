@@ -1,4 +1,4 @@
-# Developer guide
+# qsafewallet: developer guide
 
 Goal: build, test and find your way in ten minutes. Design lives in `SPEC.md`, shared build rules in `CONTEXT.md`, the testnet runbook in `DEMO.md`.
 

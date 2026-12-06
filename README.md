@@ -1,6 +1,6 @@
-# Quantum Wallet: a quantum safe wallet for AI agents
+# qsafewallet: a quantum safe wallet for AI agents on Hedera
 
-Built for ETHGlobal Agentic Markets. Target prizes: Hedera "Smartest DeFi Agent" and ENS "Best Integration of AI Agents with ENSv2".
+qsafewallet was built for ETHGlobal Agentic Markets. Target prizes: Hedera "Smartest DeFi Agent" and ENS "Best Integration of AI Agents with ENSv2".
 
 ## What it is
 
@@ -87,11 +87,11 @@ One ENS name for the wallet and one subname per signer. An app resolves a name w
 
 | Name | `addr` |
 |---|---|
-| `<wallet>.eth` | The account address |
-| `owner.<wallet>.eth` | The owner's current key address |
-| `agent<id>.<wallet>.eth` | That agent's current key address. Empty once the agent is removed |
+| `qsafewallet.eth` | The account address |
+| `owner.qsafewallet.eth` | The owner's current key address |
+| `agent<id>.qsafewallet.eth` | That agent's current key address. Empty once the agent is removed |
 
-- The wallet name is registered on Sepolia through the ENSv2 app. The ENS `OffchainResolver` is deployed on Sepolia and set as its resolver, so subnames resolve through it.
+- The name `qsafewallet.eth` is registered on Sepolia through the ENSv2 app. The ENS `OffchainResolver` is deployed on Sepolia and set as its resolver, so subnames resolve through it.
 - The gateway is one HTTPS handler. For each lookup it reads the Hedera contract through the JSON-RPC relay and returns a signed answer (CCIP-Read, ERC-3668). No transaction is sent when a key rotates.
 - The gateway's signer is an ordinary key kept out of the repository. It can forge answers for the name and can move no funds. An app that needs certainty reads the Hedera contract itself.
 

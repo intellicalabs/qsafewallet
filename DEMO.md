@@ -1,6 +1,6 @@
-# Testnet demo runbook
+# qsafewallet: testnet demo runbook
 
-Run from the repository root. All commands use Bun. Hedera testnet only. HashScan base: `https://hashscan.io/testnet`.
+This runbook takes qsafewallet through a full run. Run from the repository root. All commands use Bun. Hedera testnet only. HashScan base: `https://hashscan.io/testnet`.
 
 ## 0. Fee wallet and HBAR
 

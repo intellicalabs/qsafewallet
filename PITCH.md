@@ -61,7 +61,7 @@ Requirement: "It should be obvious how ENS improves your agent's identity or dis
 - An agent's key changes after every action. Its ENS name is the one stable handle: it always resolves to the current key address, with `policy` and `spent` text records.
 
 Requirement: "Your agents' names must be registered on Sepolia or Mainnet and resolve."
-- The wallet name is registered on Sepolia in the ENSv2 app, with an `OffchainResolver`. `owner.<wallet>` and `agent<id>.<wallet>` resolve through it. Name `[fill after testnet run]`. Mainnet is not used.
+- The name `qsafewallet.eth` is registered on Sepolia in the ENSv2 app, with an `OffchainResolver`. `owner.qsafewallet.eth` and `agent<id>.qsafewallet.eth` resolve through it. Name `[fill after testnet run]`. Mainnet is not used.
 
 Requirement: "Demo must be functional (no hard-coded values)."
 - The UI and the agent resolve names live. The gateway keeps no table and reads signers and policy from the Hedera contract on every lookup.

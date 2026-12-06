@@ -1,8 +1,14 @@
-# Changelog
+# qsafewallet changelog
 
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Changed
+
+- Renamed the product to `qsafewallet` and its ENS name to `qsafewallet.eth` in every document, `.env.example` and the design tokens. Package names (`@rkw/*`), the `RotatingAccount` contract, file paths and commands are unchanged.
 
 ## [0.1.0] - 2026-12-06
 

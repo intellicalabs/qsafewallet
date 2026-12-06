@@ -1,12 +1,12 @@
-# @rkw/names
+# qsafewallet: names gateway (@rkw/names)
 
-A CCIP-Read (ERC-3668) gateway that makes an ENS name on Sepolia resolve live to the key addresses held in the Hedera account contract. See SPEC.md section 8.
+The qsafewallet names gateway is a CCIP-Read (ERC-3668) service that makes an ENS name on Sepolia resolve live to the key addresses held in the Hedera account contract. See SPEC.md section 8.
 
 | Name | `addr` | Text records |
 |---|---|---|
-| `<wallet>.eth` | The account address | `description`, `url`, `key.retired` |
-| `owner.<wallet>.eth` | Current key of signer 0 | `signer.id`, `key.index` |
-| `agent<id>.<wallet>.eth` | Current key of signer `<id>`. Empty once removed | `signer.id`, `key.index`, `policy`, `spent`, `description` |
+| `qsafewallet.eth` | The account address | `description`, `url`, `key.retired` |
+| `owner.qsafewallet.eth` | Current key of signer 0 | `signer.id`, `key.index` |
+| `agent<id>.qsafewallet.eth` | Current key of signer `<id>`. Empty once removed | `signer.id`, `key.index`, `policy`, `spent`, `description` |
 
 The gateway holds no table. The label gives the signer id and the chain gives everything else. An unknown or removed signer gets an empty answer: the zero address for `addr(bytes32)`, empty bytes for `addr(bytes32,uint256)`, and an empty string for `text`. The same 20 bytes are served for coin type 60 and `0x80000128` (chain id 296). Other coin types get empty bytes.
 
@@ -34,7 +34,7 @@ Note: coin type 60 means "Ethereum mainnet". The wallet name serves the Hedera a
 | `RPC_URL` | gateway, resolve | Hedera JSON-RPC relay, for example `https://testnet.hashio.io/api` |
 | `GATEWAY_SIGNER_KEY` | gateway | 32 byte hex private key that signs answers. Keep it out of the repository |
 | `RESOLVER_ADDRESS` | gateway | The `OffchainResolver` on Sepolia. Requests from any other sender are refused |
-| `ENS_NAME` | gateway, resolve | The wallet name, for example `mywallet.eth` |
+| `ENS_NAME` | gateway, resolve | The wallet name, for example `qsafewallet.eth` |
 | `PORT` | gateway | Listen port |
 | `SEPOLIA_RPC_URL` | resolve, scripts | A Sepolia JSON-RPC endpoint. The name scripts default to `https://ethereum-sepolia-rpc.publicnode.com` |
 | `SEPOLIA_DEPLOYER_KEY` | scripts | 32 byte hex key of the Sepolia wallet that owns the name and pays gas |
@@ -63,7 +63,7 @@ New `.eth` names on Sepolia go through the ENSv2 `ETHRegistrar` at `0xf633e7fc17
 2. Check and simulate, then register:
 
 ```sh
-export SEPOLIA_DEPLOYER_KEY=<0x 32 byte key> ENS_NAME=<label>.eth
+export SEPOLIA_DEPLOYER_KEY=<0x 32 byte key> ENS_NAME=qsafewallet.eth
 bun run names/script/register-name.ts --dry-run
 bun run names/script/register-name.ts
 ```
@@ -132,7 +132,7 @@ bun run names/script/set-resolver.ts
 
 It calls `setResolver(tokenId, resolver)` on the ENSv2 `ETHRegistry`, after checking that the resolver has code, reports `IExtendedResolver`, and that the deployer holds `ROLE_SET_RESOLVER` on the name (the registrar grants it at registration). ENSv2 has no NameWrapper. A name from the legacy ENSv1 contracts is reported and left alone.
 
-Under ENSv2 a name with no resolver of its own inherits the resolver of its closest ancestor, so `owner.<wallet>.eth` and every `agent<id>.<wallet>.eth` resolve through this resolver with no registration. The resolver must support `IExtendedResolver` (`resolve(bytes,bytes)`, interface id `0x9061b923`, confirmed from ENSIP-10). Both resolver versions above do: their `supportsInterface` returns true for `type(IExtendedResolver).interfaceId`.
+Under ENSv2 a name with no resolver of its own inherits the resolver of its closest ancestor, so `owner.qsafewallet.eth` and every `agent<id>.qsafewallet.eth` resolve through this resolver with no registration. The resolver must support `IExtendedResolver` (`resolve(bytes,bytes)`, interface id `0x9061b923`, confirmed from ENSIP-10). Both resolver versions above do: their `supportsInterface` returns true for `type(IExtendedResolver).interfaceId`.
 
 ### 7. Check resolution
 
