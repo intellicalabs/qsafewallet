@@ -226,7 +226,7 @@ export function createSigner(p: Options): {
         if (!(error instanceof BaseError)) throw error
         armOnce()
       }
-      await sleep(1000)
+      await sleep(2000)
     }
   }
 

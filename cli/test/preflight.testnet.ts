@@ -4,7 +4,7 @@ import {
   createPublicClient, http, decodeFunctionResult, encodeFunctionData, formatUnits, hexToBigInt,
   isAddressEqual, parseAbi, BaseError, type Address, type Hex,
   bytesToHex, decodeAbiParameters, encodeDeployData, getAddress, hexToBytes, numberToHex, pad, parseAbiParameters, size,
-  toFunctionSelector, zeroAddress,
+  toFunctionSelector, zeroAddress, getContractAddress,
 } from "viem"
 import { HBAR, hederaTestnet as net, quote, routerAbi, erc20Abi, domainOf } from "@rkw/core"
 
@@ -335,6 +335,53 @@ await check("13 gas price and HBAR cost", async () => {
     `reveal@${REVEAL_GAS} ${hbar(REVEAL_GAS).toFixed(4)} HBAR; demo (deploy + 12 commit+reveal) at full gas ` +
     `${used.toFixed(2)} HBAR; with 80% of limit charge floor ${charged.toFixed(2)} HBAR`]
 })
+
+// 14: log address form for a contract an EOA deployed through the relay. client.ts and chain.ts filter logs by
+// the address the deploy receipt returned, so the relay receipt, relay eth_getLogs and the mirror logs must all
+// report that address (the CREATE derived one), not the long zero form of the Hedera contract id.
+// A wrong address is a FAIL; no usable sample on testnet right now is INFO.
+let noSample: string | undefined
+const logAddressCheck = async (): Promise<[boolean, string]> => {
+  const recent = await mirror("/api/v1/contracts/results?limit=100&order=desc")
+  const longZero = (a: string) => a.toLowerCase().startsWith("0x000000000000000000000000")
+  const targets = [...new Set<string>((recent.results ?? []).filter((r: any) => r.result === "SUCCESS" && r.to && !longZero(r.to))
+    .map((r: any) => r.contract_id as string))]
+  for (const id of targets.slice(0, 15)) {
+    const info = await mirror(`/api/v1/contracts/${id}`)
+    if (info.file_id || !info.evm_address || longZero(info.evm_address)) continue
+    const first = (await mirror(`/api/v1/contracts/${id}/results?order=asc&limit=1`)).results?.[0]
+    if (!first?.created_contract_ids?.includes(id)) continue
+    const deployTx = await client.getTransaction({ hash: first.hash })
+    if (deployTx.to) continue
+    const deploy = await client.getTransactionReceipt({ hash: first.hash })
+    const configured = deploy.contractAddress
+    if (!configured) continue
+    const logs = (await mirror(`/api/v1/contracts/${id}/results/logs?order=desc&limit=1`)).logs ?? []
+    if (!logs.length) continue
+    const longForm = `0x${BigInt(id.split(".")[2]).toString(16).padStart(40, "0")}` as Address
+    const created = getContractAddress({ from: deployTx.from, nonce: BigInt(deployTx.nonce) })
+    const receipt = await client.getTransactionReceipt({ hash: logs[0].transaction_hash })
+    // Other contracts (tokens, routers) may log in the same receipt; keep this contract's logs in either form.
+    const receiptAddresses = receipt.logs.map(l => l.address)
+      .filter(a => isAddressEqual(a, configured) || isAddressEqual(a, longForm))
+    const rangeLogs = await client.getLogs({ address: configured, fromBlock: receipt.blockNumber, toBlock: receipt.blockNumber })
+    const mirrorAddress: Address = logs[0].address
+    const all = [...receiptAddresses, ...rangeLogs.map(l => l.address), mirrorAddress]
+    const ok = isAddressEqual(configured, created) && receiptAddresses.length > 0 && rangeLogs.length > 0 && all.every(a => isAddressEqual(a, configured))
+    return [ok, `${id} deployed by ${deployTx.from} nonce ${deployTx.nonce}; deploy receipt ${configured}, ` +
+      `CREATE(from, nonce) ${created}, long zero ${longForm}; log tx ${logs[0].transaction_hash}: receipt log ` +
+      `addresses ${receiptAddresses.join(",")}, eth_getLogs(address) ${rangeLogs.length} logs ` +
+      `${[...new Set(rangeLogs.map(l => l.address))].join(",")}, mirror ${mirrorAddress}`]
+  }
+  noSample = `no relay deployed contract with logs among ${targets.length} recent targets`
+  return [false, noSample]
+}
+try {
+  const [ok, seen] = await logAddressCheck()
+  line(ok, "14 log address of relay deployed contract", seen, noSample === undefined)
+} catch (error) {
+  line(false, "14 log address of relay deployed contract", `error: ${message(error)}`, false)
+}
 
 console.log(failures.length ? `\n${failures.length} required check(s) failed` : "\nall required checks passed")
 process.exit(failures.length ? 1 : 0)
