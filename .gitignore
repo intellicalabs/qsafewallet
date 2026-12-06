@@ -10,3 +10,4 @@ names/out/
 names/cache/
 ui/site/
 agent/test/.tick-local/
+agent/audit-*.jsonl
