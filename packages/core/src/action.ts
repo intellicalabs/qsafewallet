@@ -42,6 +42,18 @@ export function encodeAction(a: Action): { actionType: number, actionData: Hex }
 export function decodeAction(actionType: number, actionData: Hex): Action {
   const lengths: Record<number, number> = { 1: 128, 2: 96, 3: 256, 4: 32, 6: 32, 9: 32 }
   if (lengths[actionType] !== size(actionData)) throw new RangeError("Unexpected action type or data length")
+  // The ABI decoder ignores dirty high bits and out of range words, so only data that encodes back unchanged is accepted.
+  let action: Action
+  try {
+    action = decodeFields(actionType, actionData)
+    if (encodeAction(action).actionData === actionData.toLowerCase()) return action
+  } catch (error) {
+    throw new RangeError("Action data is not canonical", { cause: error })
+  }
+  throw new RangeError("Action data is not canonical")
+}
+
+function decodeFields(actionType: number, actionData: Hex): Action {
   switch (actionType) {
     case ACTION_TYPE.swap: {
       const [tokenIn, tokenOut, amountIn, minAmountOut] = decodeAbiParameters(swap, actionData)

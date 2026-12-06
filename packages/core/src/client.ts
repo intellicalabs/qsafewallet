@@ -159,6 +159,7 @@ export function createSigner(p: Options): {
     let readyAt: bigint | undefined
     let nextCommit = 0
     let nextReveal = 0
+    let skipped = false
     for (;;) {
       try {
         const result = await ending(r)
@@ -201,8 +202,12 @@ export function createSigner(p: Options): {
         }
         if (readyAt !== undefined && Date.now() >= nextReveal && (await rpc.getBlock()).timestamp >= readyAt) {
           const pendingNonce = await rpc.getTransactionCount({ address: payer.address, blockTag: "pending" })
-          const nonce = r.lastReveal && isAddressEqual(r.lastReveal.payer, payer.address)
-            ? Math.max(pendingNonce, r.lastReveal.nonce + 1) : pendingNonce
+          const ahead = r.lastReveal !== undefined && isAddressEqual(r.lastReveal.payer, payer.address)
+            && r.lastReveal.nonce >= pendingNonce
+          // A reveal that was accepted but never used its nonce leaves every later nonce too high,
+          // so every second attempt trusts the nonce the chain reports.
+          const nonce = ahead && !skipped ? r.lastReveal!.nonce + 1 : pendingNonce
+          skipped = ahead && !skipped
           if (r.exposedAt === undefined) {
             r.exposedAt = Date.now()
             r.phase = "revealing"
@@ -221,7 +226,7 @@ export function createSigner(p: Options): {
         if (!(error instanceof BaseError)) throw error
         armOnce()
       }
-      await sleep(250)
+      await sleep(1000)
     }
   }
 

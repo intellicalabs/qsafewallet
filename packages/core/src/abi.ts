@@ -12,6 +12,8 @@ export const rotatingAccountAbi = parseAbi([
   "error BadSigner()",
   "error OnlySelf()",
   "error InsufficientFunds()",
+  "error InvalidConfiguration()",
+  "error ExecutionFailed()",
   "event Committed(bytes32 indexed c, uint64 time)",
   "event KeyRetired(uint32 indexed signerId, uint64 index, address retiredKey, address nextKey)",
   "event ActionExecuted(uint32 indexed signerId, uint64 index, uint8 actionType, bytes actionData, bytes result)",

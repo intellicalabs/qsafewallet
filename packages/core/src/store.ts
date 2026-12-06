@@ -75,6 +75,7 @@ export function fileStore(path: string): Store {
       try {
         try {
           await handle.writeFile(JSON.stringify(Object.fromEntries(entries)))
+          await handle.sync()
         } finally {
           await handle.close()
         }
@@ -82,6 +83,14 @@ export function fileStore(path: string): Store {
       } catch (error) {
         await fs.unlink(temp)
         throw error
+      }
+      // The rename is durable only once the directory entry reaches the disk.
+      const { dirname } = await import("node:path")
+      const directory = await fs.open(dirname(file), "r")
+      try {
+        await directory.sync()
+      } finally {
+        await directory.close()
       }
     }
     const pending = previous ? previous.then(write, write) : write()

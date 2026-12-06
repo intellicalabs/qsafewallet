@@ -27,9 +27,9 @@ The wallet and each of its signers has an ENS name that always resolves to the c
 | Agent | One process per agent. A language model decides from live prices and acts through one tool |
 | Names | ENS names for the wallet, the owner and every agent, resolving live to the current key address (section 8) |
 | Wallet UI | A web app for the owner, modelled on Safe, hosted at a public link (section 9) |
-| CLI | Deploy, owner actions, audit topic, the replay attack |
+| CLI | Deploy, funding, status, owner actions, audit topic, the replay attack |
 | Audit | One Hedera Consensus Service message per finished agent action |
-| Tests | Foundry tests of the contract, including the attack cases of section 11 |
+| Tests | 18 Foundry tests of the contract in two suites, including the attack cases of section 11, a local Anvil end to end script and a keyless testnet preflight |
 
 ### Out, and why
 
@@ -152,7 +152,7 @@ Anyone may call it. The caller has no authority.
 |---|---|
 | `gasleft()` is at least `EXEC_GAS + RESERVE_GAS` | `GasTooLow()` |
 | `actionData` is at most 256 bytes | `DataTooLong()` |
-| No reveal of this account is already running | `Reentered()` |
+| No reveal of this account is already running. A guard only: a nested reveal gets at most `EXEC_GAS` and fails `GasTooLow` first | `Reentered()` |
 | `commits[c]` is not zero, with `c` rebuilt from the arguments | `CommitMissing()` |
 | `block.timestamp >= commits[c] + wait` | `CommitTooYoung(readyAt)` |
 | The signer exists, is active, and `index == signers[signerId].index` | `BadIndex()` |
@@ -178,7 +178,7 @@ Inside `handle`, the first failing row decides. A refusal emits `ActionRefused(s
 |---|---|---|---|
 | C1 | All | `actionType` is 1, 2, 3, 4, 6 or 9 | Refused, `unknown_action` |
 | C2 | All | Every type but 1 comes from signer 0 | Refused, `not_owner` |
-| C3 | All | The data has the exact length of section 4.2. `Swap`: exactly one of `tokenIn` and `tokenOut` is HBAR, `amountIn` above zero. `Transfer`: `amount` above zero, `to` neither zero nor the account. `AddAgent`: `firstKey` not zero, exactly one of the two rule tokens is HBAR | Refused, `bad_action_data` |
+| C3 | All | The data has the exact length of section 4.2, and every address or id word fits its type. `Swap`: exactly one of `tokenIn` and `tokenOut` is HBAR, `amountIn` above zero. `Transfer`: `amount` above zero, `to` neither zero nor the account. `AddAgent`: `firstKey` not zero, exactly one of the two rule tokens is HBAR | Refused, `bad_action_data` |
 | C4 | Agent swap | `tokenIn` and `tokenOut` both have a rule | Refused, `not_allowed_token` |
 | C5 | Agent swap | `amountIn` is at most `perAction` | Stored as pending. Emits `ApprovalNeeded(pendingId, signerId, index, actionData, expiresAt)`. Not a refusal |
 | C6 | Agent swap | The total in effect plus `amountIn` is at most `perDay` | Refused, `over_day_limit` |
@@ -214,8 +214,9 @@ The exchange is the SaucerSwap V1 router, a Uniswap V2 style router. The account
 - `received` is measured by the account from its own balance. The number the router returns is not trusted.
 - `receive() external payable {}` must stay empty. The router pays HBAR out with 2,300 gas, so a storage write or an event there reverts the swap.
 - `to` is always `address(this)`. A hand built long zero address fails for a contract that has its own EVM address.
+- Every outside call requires code at the target. A failed call, a short return or a wrong return value reverts `ExecutionFailed()`, which ends as `ActionFailed`. HTS tokens pass the code check: inside the EVM they report 23 bytes of code.
 
-Testnet values, confirmed on the mirror node on 2026-12-06. Each EVM address is read from the mirror node at deploy time and kept in `networks.ts`.
+Testnet values, confirmed on the mirror node on 2026-12-06. Each EVM address is fixed in `packages/core/src/networks.ts` (tokens in their long zero form), and the preflight checks it against the mirror node.
 
 | Item | Hedera id | Note |
 |---|---|---|
@@ -224,7 +225,7 @@ Testnet values, confirmed on the mirror node on 2026-12-06. Each EVM address is 
 | USDC | `0.0.5449` | 6 decimals. V1 pool with HBAR: `0.0.2661044` |
 | SAUCE (fallback token) | `0.0.1183558` | 6 decimals. V1 pool with HBAR: `0.0.2656382` |
 
-Testnet pool prices bear no relation to market prices.
+Testnet pool prices bear no relation to market prices. The HBAR to USDC pool price was about 47 times the Chainlink price when measured.
 
 **Token association.** The account must be associated with USDC before it can receive it. A contract deployed through the JSON-RPC relay copies its automatic association setting from the account that deployed it, and a faucet created account has unlimited slots. If the mirror node shows `max_automatic_token_associations = -1` for the account, nothing more is needed. Otherwise the owner sends `Associate{USDC}` once. No HTS call sits in the constructor, because Foundry's local simulation has no HTS system contracts.
 
@@ -233,7 +234,7 @@ Testnet pool prices bear no relation to market prices.
 | Constant | Value | Note |
 |---|---|---|
 | Default `wait` | 10 seconds | `block.timestamp` on Hedera is the start second of the block, and blocks last about 2 seconds. The real wait lies within 2 seconds of `wait` either way |
-| `MIN_WAIT`, `MAX_WAIT` | 8 and 600 seconds | The constructor reverts outside this range |
+| `MIN_WAIT`, `MAX_WAIT` | 8 and 600 seconds | The constructor reverts `InvalidConfiguration()` outside this range or for a zero owner key. `deploy` uses 10 |
 | Approval lifetime | 3,600 seconds | |
 | Window | 86,400 seconds | |
 | `EXEC_GAS` | 3,000,000 | A token sale uses about 871,000 gas plus about 705,000 for its HTS `approve`. A sale of HBAR uses about 144,000 |
@@ -246,6 +247,7 @@ Testnet pool prices bear no relation to market prices.
 error GasTooLow(); error DataTooLong(); error Reentered(); error CommitMissing();
 error CommitTooYoung(uint64 readyAt); error BadIndex(); error BadNextKey(); error BadSigner();
 error OnlySelf(); error InsufficientFunds();
+error InvalidConfiguration(); error ExecutionFailed();   // in RotatingAccount only, not in IRotatingAccount
 
 event Committed(bytes32 indexed c, uint64 time);
 event KeyRetired(uint32 indexed signerId, uint64 index, address retiredKey, address nextKey);
@@ -284,7 +286,7 @@ okm_i = HKDF-SHA256(ikm = seed, salt = none, info = info_i, length = 32)
 
 The owner's key 0 must exist before the account does, so for that one key the `account` field is 20 zero bytes. Every other key uses the real account address. Because of this, the deploy command creates a fresh owner seed for every deployment and never reuses one.
 
-A signer stores two things: its seed, and its outstanding action (section 6). The store is one small interface, `get`, `set`, `delete`, with two adapters: a file with mode 0600 for the agent and the CLI, and browser storage for the UI. A seed lives in one store at a time. The owner's seed starts in the CLI's file and moves to the UI when the UI imports it. The current index is always read from the chain.
+A signer stores two things: its seed, and its outstanding action (section 6). The store is one small interface, `get`, `set`, `delete`, with three adapters: a file with mode 0600 for the agent and the CLI, browser storage for the UI, and memory for tests. A seed lives in one store at a time. The owner's seed starts in the CLI's file and moves to the UI when the UI imports it. The current index is always read from the chain.
 
 ## 6. The client
 
@@ -297,7 +299,7 @@ One function, `submit(action)`, used by the UI, the CLI and the agent.
 5. **Commit, then check.** After `commit(c)`, the client itself reads `commits(c)` from the chain.
 6. **Never reveal early.** The client waits until it has seen a block whose timestamp is at least `commits(c) + wait`, then simulates the reveal with `eth_call` and broadcasts only if it would not revert. The exposure clock starts at that simulation.
 7. **Retry until finished.** The reveal is sent again every 3 seconds, as a new transaction from the fee payer, until one of the endings below. A duplicate that lands second reverts with `BadIndex` and costs gas only. On restart the client resumes from the recorded state.
-8. **Alarm.** If the reveal has not landed `wait - 2` seconds after the first simulation, the client raises `reveal_stalled` and keeps retrying. The agent stops deciding. The UI shows a banner.
+8. **Alarm.** If the reveal has not landed `wait - 2` seconds after the first simulation, the client raises `reveal_stalled` and keeps retrying. The agent waits for that reveal to finish and decides nothing meanwhile. The UI shows a banner.
 
 Endings, each of which clears the record:
 
@@ -309,7 +311,7 @@ Endings, each of which clears the record:
 
 Before signing, the client derives key `i` and key `i + 1` and checks that the address of key `i` equals `signers(id).key` on chain (`seed_mismatch` if not). It refuses to sign a digest whose `nextKey` is zero or equals the signing key's address.
 
-`submit` returns `{ commitTx, revealTx, outcome, reason?, pendingId?, received? }`.
+`submit` returns `{ index, commitTx, revealTx, outcome, reason?, pendingId?, received? }`.
 
 **Why a failed reveal is survivable.** A reveal that is shown to the network and does not land has published the signature. An attacker who derives the key must still commit a competing action after that moment and wait. So an honest reveal that lands within `wait - 2` seconds of first being shown cannot be beaten. After that it is a race. This rests on the submission path not withholding a reveal, and section 15 lists it as the main risk.
 
@@ -321,22 +323,27 @@ Before signing, the client derives key `i` and key `i + 1` and checks that the a
 
 One Bun process per agent. Every `AGENT_TICK_SECONDS` (default 60) it runs one tick:
 
-1. **Read.** From the chain: the account's balances, its own policy, its spent totals. Prices: the pool price from the router's `getAmountsOut` (the price it would trade at), sampled every tick with the last 20 samples kept, and the Chainlink HBAR/USD feed on testnet (`0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a`, 8 decimals) as outside context.
-2. **Decide.** One call to a language model. The system prompt is `agent/strategy.md`, the strategy in plain words. The input is the readings as JSON. The model answers by calling one of two tools: `swap { tokenIn, tokenOut, amountIn, why }` or `hold { why }`. The tool choice is left on automatic with a strict schema, since some models reject a forced tool choice. An answer with no tool call counts as hold. The default provider is the Anthropic Messages API, with the model named in `LLM_MODEL`.
+0. **Resume.** An outstanding action or an unwritten audit entry left by an earlier run is finished first, and that ends the tick. An agent that is not active on chain waits.
+1. **Read.** From the chain: the account's balances, its own policy, its spent totals, its pending swaps that have not expired. Prices: the pool price from the router's `getAmountsOut` (the price it would trade at), sampled every tick with the last 20 samples kept, and the Chainlink HBAR/USD feed on testnet (`0x59bC155EB6c6C415fE43255aF66EcF0523c92B4a`, 8 decimals). The readings carry precomputed numbers: the USDC share of the account's value at the pool price, the trade that brings it to 50 percent as `full`, `half` and `quarter` in base units, the largest pool move across the samples, and per token `perAction`, `perDay`, `spentToday` and `leftToday`.
+2. **Decide.** One call to a language model. The system prompt is `agent/strategy.md`, the strategy in plain words. The input is the readings as JSON. The model answers by calling one of two tools: `swap { tokenIn, tokenOut, amountIn, why }` or `hold { why }`. The tool choice is left on automatic with a strict schema and no parallel calls, since some models reject a forced tool choice. An answer with no tool call, or a call cut off before it ends, counts as hold. The default provider is the Anthropic Messages API, with the model named in `LLM_MODEL` (default `claude-sonnet-5-5`).
 3. **Act.** For a swap, the agent sets `minAmountOut` to the quote less `SLIPPAGE_BPS` (default 100) and calls `submit`. The model never sees the seed and can cause no action other than a swap.
 4. **Record.** One audit entry.
 
+The oracle price is context only and never gates a trade: the testnet pool price is about 47 times the oracle, so the strategy trades at the pool price and may only mention the gap. The oracle read must still succeed, or the tick fails and the next one retries.
+
+An outcome of `superseded` or `removed` stops the process for good. `agent run` ticks in a loop and `agent once` runs one tick.
+
 The agent does not filter the model's choice against the policy. The contract does that. The strategy tells the model its limits, and that a trade over the limit per action is allowed and goes to the owner.
 
-Default strategy: a treasury rebalancer. Hold a target share of the account's value in USDC, trade when the share drifts outside a band, and size the trade by the drift and by how much the pool price has moved across the samples.
+Default strategy: a treasury rebalancer. Hold 50 percent of the account's value in USDC, trade when the share leaves the band of 40 to 60 percent, and size the trade by the pool move: `full` under 2 percent, `half` from 2 to 5, `quarter` above 5. Keep 2 HBAR for fees. Hold while a swap of its own waits for the owner, or when the daily limit is used up.
 
 Example policy for the demo, tuned in build step 4: HBAR 5 per action and 30 per day, USDC 10 per action and 60 per day, on an account funded with 60 HBAR. The first rebalance of a fresh account is then over the limit per action and goes to the owner. A later small deposit produces a trade inside the limit.
 
 **Enrolment.** The owner's UI shows the next free agent id. `agent enroll` takes that id from `AGENT_ID`, creates the seed and prints the address of key 0. The owner adds the agent with that id, that address and a policy. The agent starts once the chain holds its key.
 
-**Forced action.** `agent once --force '<swap as JSON>'` signs the given swap through `submit` and the agent's own store, with the tick loop stopped. The demo uses it for the off policy attack.
+**Forced action.** `agent once --force '<swap as JSON>'` finishes any outstanding action, then signs the given swap through `submit` and the agent's own store, with the tick loop stopped. `minAmountOut` is optional. The demo uses it for the off policy attack.
 
-**Audit.** After an action is finished, the agent submits one JSON message to the Hedera Consensus Service topic in `AUDIT_TOPIC_ID`, using `@hiero-ledger/sdk`, and appends the same line to a local file. Nothing about an action is published before its reveal. The entry stays under 1,024 bytes, the size of one message chunk:
+**Audit.** The settings `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY` and `AUDIT_TOPIC_ID` are required at startup. Before `submit` the agent stores a draft of the entry, so a restart still writes it. After an action is finished, the agent appends one JSON line to a local file (`AUDIT_LOG_PATH`, default `agent/audit-<id>.jsonl`) and submits the same line to the Hedera Consensus Service topic, using `@hiero-ledger/sdk`. Nothing about an action is published before its reveal. The entry stays under 1,024 bytes, the size of one message chunk:
 
 ```ts
 type AuditEntry = {
@@ -365,7 +372,7 @@ How it works:
 
 1. The wallet name is registered on Sepolia through the ENSv2 app at `sepolia.app.ens.domains`.
 2. The ENS `OffchainResolver` contract (from `ensdomains/ccip-tools`) is deployed on Sepolia with the gateway's URL and signer address, and set as the name's resolver. Under ENSv2 a name with no resolver inherits the resolver of its closest ancestor, so every subname resolves through it with no registration.
-3. The gateway is one HTTPS handler in TypeScript with open CORS, hosted at a public address. For each lookup it decodes `resolve(name, data)`, reads `signers(id)`, `policyOf(id)` and `retired()` from the Hedera contract through the JSON-RPC relay, and returns a signed answer (CCIP-Read, ERC-3668). No transaction is sent when a key rotates.
+3. The gateway is one HTTPS handler in TypeScript with open CORS, hosted at a public address. For each lookup it decodes `resolve(name, data)`, reads `signers(id)`, `policyOf(id)`, `spentOf(id, token)` and `retired()` from the Hedera contract through the JSON-RPC relay, and returns a signed answer (CCIP-Read, ERC-3668). It answers 404 for a `sender` other than its configured resolver. No transaction is sent when a key rotates.
 4. The gateway signs the raw hash `keccak256(abi.encodePacked(hex"1900", resolver, expires, keccak256(callData), keccak256(result)))` and returns `abi.encode(result, uint64 expires, signature)`. `expires` is 30 seconds ahead, because the answer changes with every action.
 5. Clients use viem 2.35 or later: `getEnsAddress` on Sepolia follows CCIP-Read by default.
 
@@ -373,7 +380,7 @@ Rules:
 
 - The gateway holds no table. The label gives the signer id (`owner` is 0, `agent<id>` is that id), and existence and status come from the chain. An unknown or removed signer gets an empty answer.
 - The same 20 bytes are served for coin type 60, which libraries ask for by default, and for `0x80000128`, the coin type of chain id 296.
-- The UI and the agent name signers by ENS name and resolve them live. Nothing is hard coded.
+- The UI names signers by ENS name and resolves them live. Nothing is hard coded. The agent knows itself by `AGENT_ID` and does not resolve names.
 - The gateway's signer is an ordinary key, kept out of the repository. It can forge answers for the name and can move no funds. An app that needs certainty reads the Hedera contract itself.
 - A name gives the address to look up and display. A one time key signs nothing off chain, so an app cannot check a signed message against it.
 
@@ -410,17 +417,17 @@ Behaviour:
 ```
 quantum-wallet/
   SPEC.md
-  contracts/        RotatingAccount.sol, test/, script/
-  packages/core/    keys, action, client (submit), store, abi, networks
+  contracts/        RotatingAccount.sol, IRotatingAccount.sol, test/
+  packages/core/    keys, action, client (submit), store, chain, abi, networks
   agent/            tick, decide, prices, audit, strategy.md
-  names/            the ENS resolver and gateway of section 8
-  cli/              deploy, owner <action>, topic create, attack replay
+  names/            the ENS resolver contracts, its deploy script and the gateway of section 8
+  cli/              deploy, fund, status, owner <action>, topic create, attack replay
   ui/               the wallet
 ```
 
-One Bun workspace. Contracts are built and tested with Foundry. Libraries: `viem` (it ships a `hederaTestnet` chain, id 296), `@noble/curves`, `@noble/hashes`, `@hiero-ledger/sdk`. Build caches stay off the system disk and out of `/tmp`.
+One Bun workspace. Contracts are built and tested with Foundry: solc 0.8.24, via IR, EVM target `shanghai`. Libraries: `viem` (it ships a `hederaTestnet` chain, id 296), `@noble/curves`, `@noble/hashes`, `@hiero-ledger/sdk`. Build caches stay off the system disk and out of `/tmp`.
 
-CLI: `deploy` creates the owner seed, deploys, and runs the admin key and association checks. `owner send | swap | associate | add-agent | remove-agent | approve` each run one owner action through `submit`. `attack replay` reads the input of the last landed reveal from the mirror node and submits it again. It needs no key.
+CLI: `deploy` needs a fresh `SEED_PATH`, creates the owner seed, deploys, and runs the admin key and association checks. `fund <tinybars>` sends HBAR from the fee payer to the account. `status` prints balances, signers and pending swaps with their `pendingId`. `owner send | swap | associate | add-agent | remove-agent | approve` each run one owner action through `submit`. `attack replay` reads the input of the newest landed reveal from the mirror node, simulates it, and resends it from the fee payer only if the simulation reverts. It needs no signer key.
 
 | Setting | Used by | Meaning |
 |---|---|---|
@@ -430,13 +437,14 @@ CLI: `deploy` creates the owner seed, deploys, and runs the admin key and associ
 | `SEED_PATH` | Agent, CLI | The signer's store file |
 | `AGENT_ID`, `AGENT_TICK_SECONDS`, `SLIPPAGE_BPS` | Agent | |
 | `LLM_API_KEY`, `LLM_MODEL` | Agent | The decider |
-| `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY`, `AUDIT_TOPIC_ID` | Agent, CLI | For the audit topic |
-| `ENS_NAME`, `SEPOLIA_RPC_URL` | UI, agent | The wallet's name and where to resolve it |
-| `GATEWAY_SIGNER_KEY` | Gateway | Signs name answers |
+| `HEDERA_OPERATOR_ID`, `HEDERA_OPERATOR_KEY`, `AUDIT_TOPIC_ID` | Agent, CLI | For the audit topic. Required by the agent |
+| `AUDIT_LOG_PATH` | Agent | The local audit file |
+| `ENS_NAME`, `SEPOLIA_RPC_URL` | UI, gateway | The wallet's name and where to resolve it. The gateway needs only the name |
+| `GATEWAY_SIGNER_KEY`, `RESOLVER_ADDRESS`, `PORT` | Gateway | Signs name answers, the only `sender` served, the listen port |
 
 ## 11. Tests
 
-Foundry, against the real contract with a mock router and a mock token. Keys are made with `vm.sign`, time moves with `vm.warp`. Negative tests come first: each must fail if the forbidden effect happens.
+Foundry, 18 tests in two suites, `RotatingAccount.t.sol` (13) and `RotatingAccountEdge.t.sol` (5), against the real contract with a mock router, a mock token and a hostile callee. Keys are made with `vm.sign`, time moves with `vm.warp`. Negative tests come first: each must fail if the forbidden effect happens.
 
 | Test | Pass conditions |
 |---|---|
@@ -453,8 +461,11 @@ Foundry, against the real contract with a mock router and a mock token. Keys are
 | `stage_a_reverts` | `GasTooLow`, `DataTooLong`, `BadNextKey`, and `BadIndex` for a removed agent. A high `s`, a `v` of 0 and a length of 64 each revert with `BadSigner` |
 | `never_reverts_after_rotation` | Malformed data, a reverting router, a reentrant router, a router that returns a huge revert blob, and a swap that runs out of gas each end in `ActionFailed` or `ActionRefused` with the key retired |
 | `refusal_reasons` | `agent_exists`, `unknown_agent`, `unknown_pending`, `insufficient_funds`, `bad_action_data` each arise where section 4.5 says |
+| Edge: `huge_return_data_is_not_copied` | A 600 KB revert blob ends in `ActionFailed` and the reveal stays under 1,300,000 gas |
+| Edge: `nested_reveal_cannot_land` | A router that reveals inside the owner's swap gets `GasTooLow`. The inner reveal lands alone afterwards |
+| Edge: `out_of_gas_inside_handle`, `low_gas_caller_reverts_before_rotation`, `insufficient_funds_reason_is_decoded` | `ActionFailed` with the swap undone. `GasTooLow` with nothing changed, then the same reveal lands. `ActionRefused` with `insufficient_funds`, not `ActionFailed` |
 
-One TypeScript test derives keys, signs an action and checks the digest against `digestOf` on a local Anvil node.
+`cli/test/e2e.local.ts` runs the contract, the core library and the client on a local Anvil node: owner and agent actions, an approval, a refusal and a raw resend of a landed reveal, checking keys against `deriveKey` after each step. `cli/test/preflight.testnet.ts` makes read only checks against live testnet with no key: chain id, code at each address, the router quote both ways, the Chainlink feed, the addresses on the mirror node, and a simulated deployment.
 
 ## 12. Demo
 
@@ -496,7 +507,7 @@ The README covers setup, architecture and how the agent decides, and points at `
 | Risk | Status | Handling |
 |---|---|---|
 | A reveal is withheld past the wait by the JSON-RPC relay operator or the receiving node | Inherent in every commit then reveal scheme | Retry every 3 seconds, alarm, state it in the README. A second submission path is a later step |
-| No contract has been seen calling SaucerSwap. Section 4.6 comes from the router source and traces of calls by ordinary accounts | Unproven until step 3 | If it fails: a small constant price pool contract of our own with a plain ERC-20 token |
+| No contract has been seen calling SaucerSwap. Section 4.6 comes from the router source and traces of calls by ordinary accounts | Checked by the preflight: HTS token addresses report 23 bytes of code inside the EVM, the router quote works, the Chainlink feed answers. A real swap from the account is unproven until step 3 | If it fails: a small constant price pool contract of our own with a plain ERC-20 token |
 | `ecrecover` for keys that are not Hedera accounts | Confirmed on the mirror node's EVM only | Step 2 proves it in a real transaction |
 | A token sale costs about 2.7 HBAR in gas. The faucet gives 100 HBAR per address per day | Confirmed | Fund two or three addresses before the demo |
 | The public relay's rate limits are not published. The relay's default is 100 `eth_call` per address per minute | Unknown | The UI polls every 5 seconds with few reads |

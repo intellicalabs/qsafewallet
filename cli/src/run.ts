@@ -49,7 +49,7 @@ export async function run(command: ReturnType<typeof parse>) {
     const bytecode = await loadBytecode()
     const first = await prepareOwner(required("SEED_PATH"))
     const hash = await wallet.deployContract({ abi: constructorAbi, bytecode,
-      args: [first, 10n, hederaTestnet.router, hederaTestnet.whbar], gas: 8_000_000n })
+      args: [first, 10n, hederaTestnet.router, hederaTestnet.whbar], gas: 3_000_000n })
     console.error(`Deployment transaction ${hash}`)
     const receipt = await client.waitForTransactionReceipt({ hash })
     if (receipt.status !== "success" || !receipt.contractAddress) throw new CliError("Deployment failed: " + hash)
