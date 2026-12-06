@@ -34,3 +34,6 @@ Dockerfile
 docker-compose.yml
 Makefile
 docker
+
+# Demo video project, not part of any image.
+video

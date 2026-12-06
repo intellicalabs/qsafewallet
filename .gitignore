@@ -14,3 +14,10 @@ agent/audit-*.jsonl
 research_notes/
 reports/
 *.recovery.json
+
+# Demo video: installs, caches, captured clips, generated audio and renders stay local
+video/node_modules/
+video/.cache/
+video/out/
+video/public/clips/
+video/public/audio/
