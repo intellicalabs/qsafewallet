@@ -27,7 +27,7 @@ export function Lifeline({ id, name, used, live }: { id: number; name: string; u
   const keyWord = (k: number) => `${k} key${k === 1 ? "" : "s"}`;
   return (
     <div className="life">
-      <svg viewBox={`0 0 ${n * 12} 30`} preserveAspectRatio="xMaxYMid meet" role="img" aria-label={`${name} has used ${keyWord(total)}. Key ${total + 1} is live.`}>
+      <svg viewBox={`0 0 ${n * 12 + 2} 30`} preserveAspectRatio="xMaxYMid meet" role="img" aria-label={`${name} has used ${keyWord(total)}. Key ${total + 1} is live.`}>
         {marks}
         <rect className="halo" x={x - 5} y="1" width="14" height="28" rx="7" />
         <rect key={live.toString()} className={`lv ${fresh ? "enter" : ""}`} x={x} y="4" width="4" height="22" rx="2" />

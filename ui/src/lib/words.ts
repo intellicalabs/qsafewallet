@@ -74,13 +74,13 @@ export function lines(history: HistoryItem[], account: AccountState | null, name
         case "transfer":
           return { ...base, text: `You sent ${fmtToken(a.amount, a.token)} to ${shortAddr(a.to)}`, head: res === "Done" ? `Sent ${fmtToken(a.amount, a.token)}` : `Tried to send ${fmtToken(a.amount, a.token)}`, result: res, why: res === "Done" ? undefined : plainReason(h.reason, "You") };
         case "swap":
-          return { ...base, text: `You swapped ${swapWords(a, receivedOf(h.result))}`, head: `Swapped ${swapWords(a, receivedOf(h.result))}`, result: res };
+          return { ...base, text: `You swapped ${swapWords(a, receivedOf(h.result))}`, head: res === "Done" ? `Swapped ${swapWords(a, receivedOf(h.result))}` : `Tried to swap ${swapWords(a, receivedOf(h.result))}`, result: res };
         case "addAgent":
-          return { ...base, text: `You added ${name(a.id)} as an agent`, head: `Added ${name(a.id)}`, result: res };
+          return { ...base, text: `You added ${name(a.id)} as an agent`, head: res === "Done" ? `Added ${name(a.id)}` : `Tried to add ${name(a.id)}`, result: res };
         case "removeAgent":
-          return { ...base, text: `You removed ${name(a.id)}`, head: `Removed ${name(a.id)}`, result: res };
+          return { ...base, text: `You removed ${name(a.id)}`, head: res === "Done" ? `Removed ${name(a.id)}` : `Tried to remove ${name(a.id)}`, result: res };
         case "associate":
-          return { ...base, text: `You turned on ${tokenMeta(a.token).symbol} for this wallet`, head: `Turned on ${tokenMeta(a.token).symbol}`, result: res };
+          return { ...base, text: `You turned on ${tokenMeta(a.token).symbol} for this wallet`, head: res === "Done" ? `Turned on ${tokenMeta(a.token).symbol}` : `Tried to turn on ${tokenMeta(a.token).symbol}`, result: res };
         case "approve": {
           const req = requests.get(a.pendingId.toString());
           const ra = req ? safeDecode(req.actionType, req.actionData) : null;
